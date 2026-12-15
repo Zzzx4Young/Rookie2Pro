@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>入门派 · Rookie2Pro V1.0 需求原型</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23c8fa38'/><text x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='900' font-style='italic' font-size='14' fill='%23171915'>R2P</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#appMain">跳到正文内容</a>
+
+  <div class="site-header">
+    <header>
+      <a class="logo" href="#explore" aria-label="R2P 入门派 · Rookie2Pro 首页">
+        <span class="mark">R2P</span>
+        <span class="r2p-name">入门派<small>Rookie2Pro · V1.0</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="#explore" data-nav="explore">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+          <span>探索活动</span>
+        </a>
+        <a href="#catalog" data-nav="catalog">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>装备库</span>
+        </a>
+        <a href="#kits" data-nav="kits">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          <span>整套方案</span>
+        </a>
+        <a href="#compare" data-nav="compare">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>
+          <span>对比</span>
+          <span class="nav-badge" id="cmpBadge">2</span>
+        </a>
+        <a href="#community" data-nav="community">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>社区</span>
+        </a>
+        <a href="#account" data-nav="account">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          <span>我的</span>
+        </a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="ai-pill" id="openAiBtn" aria-label="打开 AI 选购与知识助手">
+          <svg class="icon icon-lime" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <span class="ai-text">AI 助手</span>
+        </button>
+        <select class="role-select" id="roleSwitcher" aria-label="切换演示身份">
+          <option value="guest">游客模式</option>
+          <option value="member_a">已登录·林小满(甲)</option>
+          <option value="member_b">已登录·陈远(乙)</option>
+          <option value="admin">管理员视角</option>
+        </select>
+      </div>
+    </header>
+  </div>
+
+  <div class="proto-bar" role="region" aria-label="原型演示工具条">
+    <div class="proto-bar-inner">
+      <div class="proto-label">
+        <span class="proto-dot" aria-hidden="true"></span>
+        <span><strong>V1.0 交互原型</strong> · 简体中文 / 人民币 (¥) / 模拟数据 · 无装备评分</span>
+      </div>
+      <div class="proto-bar-actions">
+        <a class="btn btn-outline btn-sm" href="#notifications" id="notifShortcut">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span>消息通知</span>
+          <span class="nav-badge" id="notifBadge">0</span>
+        </a>
+        <a class="btn btn-outline btn-sm" href="#wiki">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          <span>百科总览</span>
+        </a>
+        <a class="btn btn-outline btn-sm" href="#admin" id="adminShortcut">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+          <span>维护台</span>
+          <span class="nav-badge" id="adminBadge">0</span>
+        </a>
+        <button type="button" class="btn btn-ghost btn-sm" id="resetProtoBtn">重置演示数据</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="appMain" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div>
+      <strong>R2P 入门派 · Rookie2Pro</strong> — 让每一种兴趣，都有好的开始。
+      <div class="muted">本原型只提供公开信息与选购参考，不设购买导流、佣金、交易流程或装备评分。数据保存在当前浏览器 localStorage。</div>
+    </div>
+    <div class="row">
+      <a href="#explore">探索首页</a> ·
+      <a href="#wiki">专业百科</a> ·
+      <a href="#kits">方案搭配</a> ·
+      <a href="#admin">后台维护台 (8项职责)</a>
+    </div>
+  </footer>
+
+  <!-- Contextual AI Assistant Drawer -->
+  <div class="drawer-backdrop" id="aiBackdrop" hidden>
+    <aside class="ai-drawer" role="dialog" aria-modal="true" aria-labelledby="aiDrawerTitle">
+      <div class="ai-drawer-head">
+        <div>
+          <span class="eyebrow" style="color:var(--lime)">AI GUIDE &amp; SHOPPING ASSISTANT</span>
+          <h3 id="aiDrawerTitle" style="font-size:18px;margin-top:2px">入门派 AI 助手</h3>
+        </div>
+        <button type="button" class="btn btn-dark-outline btn-sm" id="closeAiBtn" aria-label="关闭 AI 助手">关闭 ×</button>
+      </div>
+      <div class="ai-drawer-body" id="aiBody"></div>
+      <div class="ai-drawer-foot" id="aiFoot"></div>
+    </aside>
+  </div>
+
+  <!-- Reusable Modal Dialog (Corrections / Share / Login Prompt) -->
+  <dialog class="r2p-modal" id="r2pModal" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow" id="modalEyebrow" style="color:var(--lime)"></span>
+        <h3 id="modalTitle" style="font-size:20px;margin-top:4px"></h3>
+      </div>
+      <button type="button" class="btn btn-dark-outline btn-sm" id="closeModalBtn" aria-label="关闭弹窗">关闭 ×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="v1_modules.js"></script>
+  <script src="v1_remediation.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

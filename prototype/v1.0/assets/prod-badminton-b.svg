@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+    <rect width="500" height="400" fill="#eeeeeb"/>
+    <g transform="translate(260,195) rotate(-35)">
+      <ellipse cx="0" cy="-78" rx="64" ry="82" fill="none" stroke="#1e3c5c" stroke-width="9"/>
+      <ellipse cx="0" cy="-78" rx="56" ry="74" fill="none" stroke="#e4572e" stroke-width="2.5"/>
+      <g stroke="#9ca39a" stroke-width="1.2">
+        <line x1="-36" y1="-140" x2="-36" y2="-16"/><line x1="-18" y1="-155" x2="-18" y2="-2"/><line x1="0" y1="-158" x2="0" y2="2"/><line x1="18" y1="-155" x2="18" y2="-2"/><line x1="36" y1="-140" x2="36" y2="-16"/>
+        <line x1="-58" y1="-108" x2="58" y2="-108"/><line x1="-62" y1="-78" x2="62" y2="-78"/><line x1="-58" y1="-48" x2="58" y2="-48"/>
+      </g>
+      <rect x="-4" y="4" width="8" height="126" rx="3" fill="#1e3c5c"/>
+      <rect x="-9" y="126" width="18" height="68" rx="5" fill="#171915"/>
+      <path d="M-9,138 L9,144 M-9,154 L9,160 M-9,170 L9,176" stroke="#e4572e" stroke-width="2"/>
+    </g>
+    <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">YONEX · 4U / G5</text>
+  </svg>
