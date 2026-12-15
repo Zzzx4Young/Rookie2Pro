@@ -6,7 +6,12 @@
 
 入门派（Rookie2Pro，简称 R2P）帮助新手安排第一次体验，判断哪些装备可以借、哪些值得买，也可以带着具体问题向其他玩家请教。
 
-[交互原型](rookie2pro.html) · [中文需求文档](docs/PRD.cn.md) · [English PRD](docs/PRD.md)
+[单文件演示](rookie2pro.html) · [中文需求文档](docs/PRD.cn.md) · [English PRD](docs/PRD.md)
+
+## 两套原型如何核验
+
+- **单文件演示**随仓库分发。下文的步骤和样本规模仅适用于根目录 HTML。在 Git 仓库根目录执行 `git show 79db238:rookie2pro.html | sha256sum` 可核对评审基准，摘要见[变动清单](docs/PROTOTYPE-V1-CHANGES.cn.md)。
+- **V1.0 多文件交互原型**用于对照跨页面流程。2026-12-15 核对的两份历史包均未随该提交分发。向交付方按清单中的 SHA256 索取对应包，核验后解压并打开包内的 `index.html`。仅凭本仓库无法复现当时的交互。两套演示均不代表正式功能验收通过。
 
 ## 快速体验
 

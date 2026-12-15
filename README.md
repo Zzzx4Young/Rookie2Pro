@@ -6,7 +6,12 @@
 
 Rookie2Pro helps beginners plan a first session, decide what to borrow or buy, and ask other players a specific question. The Chinese name is **入门派**, abbreviated **R2P**.
 
-[Interactive prototype](rookie2pro.html) · [Product requirements](docs/PRD.md) · [中文需求文档](docs/PRD.cn.md)
+[Single-file demo](rookie2pro.html) · [Product requirements](docs/PRD.md) · [中文需求文档](docs/PRD.cn.md)
+
+## Verifying the two prototypes
+
+- **Single-file demo** ships with this repository. The walkthrough and sample counts below apply only to the root HTML file. In a Git checkout, run `git show 79db238:rookie2pro.html | sha256sum` and compare the baseline digest with the [change log in Chinese](docs/PROTOTYPE-V1-CHANGES.cn.md).
+- **Multi-file V1.0 interactive prototype** illustrates flows across pages. Neither historical archive compared on 2026-12-15 ships in that commit. Request the archives from the publisher by SHA256 in the change log, verify them, extract each and open its `index.html`. The repository alone cannot reproduce those interactions. Neither demo establishes product acceptance.
 
 ## Quick start
 
