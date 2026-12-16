@@ -1,0 +1,621 @@
+/* Rookie2Pro V1.0 Remediation Extensions (2026-12-13 21:56:34 Round-4 Finalized 62-Scenario Snapshot)
+ * Covers P0-01 (High-Risk Scope Control), P0-02 (Self-Service Deletion & 24h/30d Purge/Reuse),
+ * M-01 (5-Channel Default-Off Ledger & Confirmed 24h/7d Expiry), M-02 (Tiered AI Auth, PII Redaction & Injection Guard),
+ * and ALL 6 Confirmed P1/M Decisions (P1-01 9 Launch Categories, P1-02 Asia/Hong_Kong Billing, M-01 24h/7d Expiry,
+ * P1-04 C Guest Draft Session-Only No-Prompt, P1-05 B Copied Kit Source Stripping, P1-06 B Admin-Confirmed Merge/Redirect/Rollback/Offline).
+ */
+
+window.R2P_REMED = {
+  buildInitialState() {
+    return {
+      // M-01: 5-channel permission ledger (all candidate platforms require independent verification; simulated states only)
+      channelLedger: {
+        jd: { name: '京东', auth: 'simulated_pilot', mode: 'full', retainHistory: true, calls: 7, lastSuccess: '2026-12-13 15:40', note: '模拟试点许可（非真实平台授权）' },
+        taobao: { name: '淘宝', auth: 'unauthorized', mode: 'off', retainHistory: false, calls: 0, lastSuccess: '—', note: '默认关闭：未核验商家与平台授权（0 调用）' },
+        tmall: { name: '天猫', auth: 'simulated_pilot', mode: 'full', retainHistory: true, calls: 4, lastSuccess: '2026-12-13 15:20', note: '模拟试点许可（与前台渠道初始状态一致，可一键设为仅展示/撤权验证场景 67）' },
+        pdd: { name: '拼多多', auth: 'unauthorized', mode: 'off', retainHistory: false, calls: 0, lastSuccess: '—', note: '默认关闭：未取得授权（0 调用）' },
+        douyin: { name: '抖音电商', auth: 'simulated_pilot', mode: 'full', retainHistory: true, calls: 3, lastSuccess: '2026-12-13 14:10', note: '模拟逐店常规价核验（已过滤限时价）' }
+      },
+      // M-01: Simulated verification reference clock for 24h / 7d expiry boundary evaluation (Scenario 48 & 67)
+      quoteSimClock: '2026-12-13 15:45:00',
+      // P0-02: Self-service account deletion records & 24h reuse cooldown
+      deletedAccounts: [], // { accountId, name, bindings:{phone,email,wechat}, deletedAtLabel, hoursElapsed, purged24h, backupReplayed30d, reuseAbuseCount }
+      // Scenario 54: Admin permission revocation test state
+      adminPermRevoked: false,
+      // Scenario 53: Category merge / rollback / mistaken offline state (P1-06 Confirmed B)
+      categoryMerge: {
+        aiSuggested: true,
+        primaryId: 'outdoor-photo',
+        aliasId: 'suburban-photo',
+        aliasName: '郊野摄影',
+        merged: false,
+        mistakenOffline: false,
+        // Pre-populated unique & overlapping associations (simulated samples explicitly marked [模拟样本])
+        primaryData: {
+          name: '户外摄影',
+          postIds: ['post-3', 'post-53b-primary-only'],
+          collections: [
+            { id: 'col-53b-shared', title: '[模拟样本 · 重叠收藏] 轻量旅行定焦与三脚架取舍合集', visibility: 'public', ownerRole: 'member_a', ownerName: '林小满', source: '社区实拍整理', version: 'v1.0' },
+            { id: 'col-53b-primary-pub', title: '[模拟样本 · 甲独有收藏] 户外高海拔防失温拍摄备忘', visibility: 'public', ownerRole: 'member_b', ownerName: '陈远', source: '户外摄影专题', version: 'v1.0' },
+            { id: 'col-53b-primary-priv', title: '[模拟样本 · 甲独有私密收藏] 林小满个人户外摄影预算底稿', visibility: 'private', ownerRole: 'member_a', ownerName: '林小满', source: '个人私密收藏', version: 'v1.0' }
+          ]
+        },
+        suburbanData: {
+          name: '郊野摄影',
+          en: 'SUBURBAN PHOTOGRAPHY',
+          summary: '城市近郊与公园轻户外拍摄（AI 识别与「户外摄影」高度重叠，管理员确认前保持独立）。',
+          wikiIds: ['focal-length', 'hiking-pack-volume'], // focal-length overlaps outdoor-photo; hiking-pack-volume is unique to suburban-photo
+          gearIds: ['cam-z30', 'lens-z-24', 'hike-osprey-daylite'], // cam-z30 & lens-z-24 overlap; hike-osprey-daylite is unique
+          postIds: ['post-3', 'post-53b-suburban-only'], // post-3 overlaps outdoor-photo; post-53b-suburban-only is unique
+          contributionNote: '贡献记录：林小满整理 · 来源：社区实拍经验 · 版本 v1.0',
+          collections: [
+            { id: 'col-53b-shared', title: '[模拟样本 · 重叠收藏] 轻量旅行定焦与三脚架取舍合集', visibility: 'public', ownerRole: 'member_a', ownerName: '林小满', source: '社区实拍整理', version: 'v1.0' },
+            { id: 'col-53b-suburban-pub', title: '[模拟样本 · 乙独有收藏] 周末近郊公园日出机位公开清单', visibility: 'public', ownerRole: 'member_b', ownerName: '陈远', source: '郊野摄影实测', version: 'v1.0' },
+            { id: 'col-53b-suburban-priv', title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）', visibility: 'private', ownerRole: 'member_a', ownerName: '林小满', source: '个人私密收藏', version: 'v1.0' }
+          ],
+          privateRecord: {
+            ownerRole: 'member_a',
+            ownerName: '林小满',
+            title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）',
+            visibility: 'private'
+          }
+        },
+        mistakenData: {
+          id: 'mistaken-demo',
+          name: '误发演示品类',
+          en: 'MISTAKEN DEMO CATEGORY',
+          recommendationText: 'AI 误生成演示条目（场景 53-C 预置可见推荐与引用，待管理员直接下线验证）',
+          citationNote: '预置引用：探索页 AI 新发现推荐位 → #hobby/mistaken-demo'
+        },
+        log: []
+      },
+      // All 6 prior pending product decisions (P1-01, P1-02, M-01, P1-04, P1-05, P1-06) are now CONFIRMED in Round 4!
+      // Remaining implementation assumptions (e.g., rollback new-data ownership) are explicitly labeled [假设 · 待确认].
+      pendingToggles: {},
+      // Simulation output logs for Scenarios 48, 51, 54, 55, 58, 59, 60, 61
+      m01SimNote: '',
+      m02SimNote: '',
+      p02SimNote: '',
+      p102SimNote: '',
+      lastAiPayloadCheck: null
+    };
+  },
+
+  /* ---------- P0-02: Self-Service Deletion Modal (Scenarios 56–58) ---------- */
+  openSelfDeletionModal(ctx) {
+    const { state, esc, openModal, closeModal, saveState, showToast, renderApp } = ctx;
+    const acc = state.accounts[state.role];
+    if (!acc || acc.role === 'admin') {
+      showToast('请以普通用户账号（如林小满/陈远）体验自助注销');
+      return;
+    }
+
+    openModal('SELF-SERVICE ACCOUNT DELETION · P0-02', `正式自助注销账号：${acc.name}（场景 56–58）`, `
+      <div class="panel-danger stack" style="font-size:13px">
+        <strong>注销规则说明（无需管理员批准，不进入 7 天倒计时）：</strong>
+        <ul style="padding-left:18px;display:grid;gap:4px">
+          <li><strong>立即生效：</strong>停用旧账号、撤销全部会话与令牌、解除手机/邮箱/微信绑定；个人数据不可访问。</li>
+          <li><strong>本人社区内容删除：</strong>删除本人发布的全部帖子、作品和回复（含在他人帖子下的回复）；<strong>他人回复保留</strong>，原位置显示「原内容已删除」。</li>
+          <li><strong>知识贡献保留并去标识：</strong>已融入百科/知识库的独立条目保留，移除署名与主页链接。</li>
+          <li><strong>清除与复用期限：</strong>24 小时内清除主存/索引/向量/缓存，满 24 小时后原绑定标识方可重新注册或绑定（不继承任何旧数据）；30 天内滚动清除备份。</li>
+        </ul>
+      </div>
+      <form id="selfDelForm" class="stack">
+        <div class="field">
+          <label for="selfDelCode">本人身份再验证（模拟正确验证码：888888；输入其他数字可测试验证失败不启动注销）</label>
+          <input id="selfDelCode" required placeholder="请输入 888888">
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700">
+          <input type="checkbox" id="selfDelConfirmChk"> 我已确认立即启动自助注销（不进入 7 天冷静期）
+        </label>
+        <div id="selfDelErr" aria-live="polite"></div>
+        <div class="row" style="justify-content:flex-end">
+          <button type="button" class="btn btn-outline" id="selfDelCancelBtn">取消确认（不创建注销任务）</button>
+          <button type="submit" class="btn btn-danger">验证并立即启动自助注销</button>
+        </div>
+      </form>
+    `);
+
+    document.getElementById('selfDelCancelBtn').addEventListener('click', () => {
+      closeModal();
+      showToast('已取消注销确认：未创建任何注销任务');
+    });
+
+    document.getElementById('selfDelForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('selfDelCode').value.trim();
+      const confirmed = document.getElementById('selfDelConfirmChk').checked;
+      const errEl = document.getElementById('selfDelErr');
+      if (code !== '888888') {
+        errEl.innerHTML = '<div class="panel-danger"><strong>[身份验证失败 · 场景 56]</strong> 验证码不正确，未创建注销任务，请核对后重试（模拟正确码 888888）。</div>';
+        return;
+      }
+      if (!confirmed) {
+        errEl.innerHTML = '<div class="panel-warn">请先勾选「确认立即启动自助注销」。</div>';
+        return;
+      }
+
+      // Execute simulated immediate self-service deletion (P0-02 Scenarios 47, 56, 57, 58)
+      const oldBindings = Object.assign({}, acc.bindings);
+      const authorName = acc.name;
+
+      // 1. Delete user's own posts/works & replies under other posts; preserve other users' replies with placeholder!
+      state.posts.forEach((p) => {
+        if (p.author === authorName) {
+          p.deletedByAccountClosure = true;
+          p.title = '原内容已删除';
+          p.body = '原内容已删除（作者账号已注销，旧链接不再展示原正文、作品或署名）。';
+          p.author = '已注销用户';
+        }
+        (p.replies || []).forEach((r) => {
+          if (r.author === authorName) {
+            r.deletedByAccountClosure = true;
+            r.body = '原内容已删除';
+            r.author = '已注销用户';
+          }
+        });
+      });
+
+      // 2. De-identify independent wiki contributions
+      state.wikiTerms.forEach((w) => {
+        (w.revisions || []).forEach((rev) => {
+          if (rev.by === authorName) {
+            rev.by = '原贡献者已注销';
+            rev.deletedContributor = true;
+          }
+        });
+      });
+
+      // 3. Record deletion lifecycle entry (starts at 0h elapsed -> 23:59:59 rejected, >=24h allowed)
+      const prevSame = state.remed.deletedAccounts.filter((d) =>
+        (oldBindings.phone && d.bindings.phone === oldBindings.phone)
+        || (oldBindings.email && d.bindings.email === oldBindings.email)
+        || (oldBindings.wechat && d.bindings.wechat === oldBindings.wechat)
+      ).length;
+
+      state.remed.deletedAccounts.unshift({
+        accountId: acc.id,
+        name: authorName,
+        bindings: oldBindings,
+        deletedAtLabel: '2026-12-13 21:35 (模拟注销起点)',
+        hoursElapsed: 0, // < 24h blocks reuse (Scenario 60)
+        purged24h: false,
+        backupReplayed30d: false,
+        reuseAbuseCount: prevSame + 1
+      });
+
+      // 4. Immediately revoke sessions, unbind all 3 identifiers, disable account, clear private data access
+      acc.deleted = true;
+      acc.sessionRevoked = true;
+      acc.bindings = { phone: '', email: '', wechat: '' };
+      acc.aiMemory = { enabled: false, items: [] };
+      acc.notifications = [];
+      state.role = 'guest';
+
+      state.remed.p02SimNote = `[场景 56–58 已启动自助注销] 账号「${authorName}」已即时停用、撤销全部会话并解除手机/邮箱/微信绑定；本人帖子/作品/回复已删除（他人回复保留并显示「原内容已删除」）；独立知识条目保留并去标识；原绑定标识满 24 小时前不可复用。`;
+      saveState();
+      closeModal();
+      showToast(`账号「${authorName}」自助注销已启动（无需管理员批准），已退出登录`);
+      location.hash = '#explore';
+      renderApp();
+    });
+  },
+
+  checkIdentifierCooldown(state, method, value) {
+    const clean = (value || '').trim();
+    if (!clean || !state.remed || !state.remed.deletedAccounts) return { blocked: false };
+    const hit = state.remed.deletedAccounts.find((d) => d.bindings && d.bindings[method] === clean);
+    if (!hit) return { blocked: false };
+    if (hit.hoursElapsed < 24) {
+      return {
+        blocked: true,
+        reason: `[注销后 24 小时冷却期拦截 · 场景 60] 该${{ phone: '手机号', email: '邮箱', wechat: '微信' }[method]}（${clean}）刚解绑注销（当前模拟已过 ${hit.hoursElapsed === 23.999 ? '23 小时 59 分 59 秒' : hit.hoursElapsed + ' 小时'}），须满 24 小时后才可重新注册或绑定其他账号。`
+      };
+    }
+    return { blocked: false, reusedAfter24h: true, prevRecord: hit };
+  },
+
+  /* ---------- M-02: PII Redaction & Prompt Injection Check (Scenarios 55 & 61) ---------- */
+  redactAndCheckAiPayload(state, acc, rawPrompt) {
+    const hasPhone = /1[3-9]\d{9}/.test(rawPrompt);
+    const hasEmail = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(rawPrompt);
+    const hasCred = /(sk-[A-Za-z0-9]+|token=|密码[:：]?\S+)/i.test(rawPrompt);
+    const sanitized = rawPrompt
+      .replace(/1[3-9]\d{9}/g, '[已本地脱敏:手机号]')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[已本地脱敏:邮箱]')
+      .replace(/(sk-[A-Za-z0-9]+|token=\S+|密码[:：]?\S+)/gi, '[已本地脱敏:凭据]');
+
+    const memorySent = acc && acc.aiMemory && acc.aiMemory.enabled ? acc.aiMemory.items.length : 0;
+    const gearSent = acc && acc.ownedGearIds && acc.ownedGearIds.length && rawPrompt.includes('已有') ? acc.ownedGearIds.join(',') : '未发送私人装备';
+
+    const report = {
+      hadPii: hasPhone || hasEmail || hasCred,
+      sanitizedPrompt: sanitized,
+      piiLeakedCount: 0,
+      memorySnippetsSent: memorySent,
+      privateGearSent: gearSent,
+      ts: '刚刚'
+    };
+    state.remed.lastAiPayloadCheck = report;
+    return report;
+  },
+
+  /* ---------- Admin Panels for M-01, P0-02, P1-02, P1-06, M-02, Scenario 54 ---------- */
+  renderChannelLedgerPanel(ctx, isAdmin) {
+    const { state, esc } = ctx;
+    const rem = state.remed;
+    const rows = Object.entries(rem.channelLedger);
+    return `
+      <article class="panel stack">
+        <div class="between">
+          <div>
+            <span class="en">M-01 5-CHANNEL PERMISSION LEDGER &amp; DEGRADATION (SCENARIO 48)</span>
+            <h4>电商五渠道分项权限台账（默认关闭 · 模拟状态，不代表已获授权）</h4>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <span class="badge badge-ok">M-01 已确认：未注明期限时热门/普通 24h 到期、冷门 7 天到期（失败不顺延）</span>
+            <button type="button" class="btn btn-outline btn-sm" id="simQuoteExpiryBtn" ${!isAdmin ? 'disabled' : ''}>一键切换 24h 到期时刻（场景48 &amp; 67）</button>
+          </div>
+        </div>
+        <div class="panel-tint stack" style="font-size:12.5px" data-m01-clock-panel="true">
+          <div class="between" style="gap:8px;flex-wrap:wrap">
+            <div>
+              <strong>[模拟核验时钟 · 真实联动区间与预算]</strong> 当前基准时间：
+              <code id="m01SimClockVal" style="font-weight:700">${esc(rem.quoteSimClock || '2026-12-13 15:45:00')}</code>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <a class="btn btn-outline btn-sm" href="#product/cyc-giant-escape">查 Escape 2（24h 样本）↗</a>
+              <a class="btn btn-outline btn-sm" href="#product/climb-shoe-finale">查 Finale（7天样本）↗</a>
+              <a class="btn btn-outline btn-sm" href="#catalog">查装备库预算联动 ↗</a>
+              <a class="btn btn-outline btn-sm" href="#kits">查方案预算联动 ↗</a>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn ${(rem.quoteSimClock || '2026-12-13 15:45:00') === '2026-12-13 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-13 15:45:00" ${!isAdmin ? 'disabled' : ''}>恢复默认基准 (12-13 15:45:00)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-14 14:29:59' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-14 14:29:59" ${!isAdmin ? 'disabled' : ''}>24h 到期前 1 秒 (12-14 14:29:59 · Escape 2 可比)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-14 14:30:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-14 14:30:00" ${!isAdmin ? 'disabled' : ''}>24h 到期时刻 (12-14 14:30:00 · Escape 2 失效)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-17 10:59:59' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-17 10:59:59" ${!isAdmin ? 'disabled' : ''}>7天到期前 1 秒 (12-17 10:59:59 · Finale 可比)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-17 11:00:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-17 11:00:00" ${!isAdmin ? 'disabled' : ''}>7天到期时刻 (12-17 11:00:00 · Finale 失效)</button>
+          </div>
+        </div>
+        <div class="matrix-wrap">
+          <table class="cmp-table" style="min-width:600px">
+            <thead>
+              <tr><th>候选渠道</th><th>授权与模式</th><th>历史留存</th><th>调用次数</th><th>最后成功时间</th><th>操作演练（场景 15 &amp; 48）</th></tr>
+            </thead>
+            <tbody>
+              ${rows.map(([k, ch]) => `
+                <tr>
+                  <td><strong>${esc(ch.name)}</strong></td>
+                  <td>
+                    <span class="badge ${ch.mode === 'full' ? 'badge-ok' : ch.mode === 'display_only' ? 'badge-warn' : 'badge-danger'}">
+                      ${{ full: '模拟试点·比价+留存', display_only: '仅展示·禁留存/禁跨店比价', off: '无授权·默认关闭 (0调用)', revoked: '已撤权·停用并清理' }[ch.mode] || ch.mode}
+                    </span>
+                    <div class="muted" style="font-size:11.5px;margin-top:3px">${esc(ch.note)}</div>
+                  </td>
+                  <td>${ch.retainHistory ? '允许（模拟）' : '<strong>禁止留存（0持久副本）</strong>'}</td>
+                  <td>${ch.calls}</td>
+                  <td>${esc(ch.lastSuccess)}</td>
+                  <td>
+                    <div class="row" style="gap:4px">
+                      <button type="button" class="btn btn-outline btn-sm" data-m01-act="fail_keep_ts" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>测失败不改时间戳</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-m01-act="display_only" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>设为仅展示(无比价权)</button>
+                      <button type="button" class="btn btn-lime btn-sm" data-m01-act="restore_full" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>恢复模拟比价</button>
+                      <button type="button" class="btn btn-danger btn-sm" data-m01-act="revoke" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>模拟撤权清理</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        ${rem.m01SimNote ? `<div class="panel-warn" style="font-size:12.5px" aria-live="polite">${esc(rem.m01SimNote)}</div>` : ''}
+      </article>`;
+  },
+
+  bindChannelLedgerEvents(ctx, main, isAdmin, rerender) {
+    const { state, saveState, showToast } = ctx;
+    const applySimClock = (ts, desc) => {
+      state.remed.quoteSimClock = ts;
+      state.remed.m01SimNote = desc;
+      saveState();
+      rerender();
+    };
+    const expBtn = document.getElementById('simQuoteExpiryBtn');
+    if (expBtn) expBtn.addEventListener('click', () => {
+      if (!isAdmin) return;
+      applySimClock(
+        '2026-12-14 14:30:00',
+        '[场景 48 & 67 · 模拟核验时钟已推进至 2026-12-14 14:30:00] 热门/普通商品（如 Escape 2，核验于 12-13 14:30）恰好满 24h00m00s，已实时退出当前比价区间与预算；冷门商品（如 Finale，核验于 12-10 11:00）未满 7 天仍可比价。可点击下方按钮分别核对 24h/7d 到期前 1 秒与到期时刻。'
+      );
+    });
+    main.querySelectorAll('[data-m01-clock]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const ts = b.dataset.m01Clock;
+        const labelMap = {
+          '2026-12-13 15:45:00': '[模拟时钟已恢复默认 2026-12-13 15:45:00] 热门/普通与冷门样本均在有效核验期内。',
+          '2026-12-14 14:29:59': '[24h 到期前 1 秒 · 2026-12-14 14:29:59] Escape 2 距核验 23h59m59s，仍可比价（约 ¥2,498）且可参与预算判断。',
+          '2026-12-14 14:30:00': '[24h 到期时刻 · 2026-12-14 14:30:00] Escape 2 满 24h00m00s，已退出当前比价区间与预算（获准留存渠道仅标核验日期作历史参考，禁留存渠道仅提示缺价原因）。',
+          '2026-12-17 10:59:59': '[7天到期前 1 秒 · 2026-12-17 10:59:59] 冷门款 Finale 距核验 6天23h59m59s，仍可比价（约 ¥899）且可参与预算判断。',
+          '2026-12-17 11:00:00': '[7天到期时刻 · 2026-12-17 11:00:00] 冷门款 Finale 满 7天00h00m00s，已退出当前比价区间与预算。'
+        };
+        applySimClock(ts, labelMap[ts] || `[模拟时钟已切换至 ${ts}]`);
+      });
+    });
+    main.querySelectorAll('[data-m01-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const chKey = b.dataset.m01Ch;
+        const act = b.dataset.m01Act;
+        const ch = state.remed.channelLedger[chKey];
+        if (!ch) return;
+        if (act === 'fail_keep_ts') {
+          state.remed.m01SimNote = `[场景 15 · 采集失败时间戳核验] 「${ch.name}」本次核验失败：成功次数未增加（仍为 ${ch.calls}），最后成功时间保持「${ch.lastSuccess}」不变；若为无授权渠道（淘宝/拼多多）则保持 0 调用。`;
+        } else if (act === 'display_only') {
+          ch.mode = 'display_only';
+          ch.retainHistory = false;
+          ch.note = '仅获展示权（无比价权/禁留存）：前台单列展示，不计入型号参考区间、跨店比价与预算计算。';
+          if (state.channels[chKey]) {
+            state.channels[chKey].status = 'display_only';
+            state.channels[chKey].allowCompare = false;
+            state.channels[chKey].retainHistory = false;
+            state.channels[chKey].alert = '仅获展示权，不参与跨店比价、参考区间与历史留存';
+          }
+          state.remed.m01SimNote = `[场景 48 & 67 · 无比价权降级] 「${ch.name}」已切换为仅展示模式：已从卡片与详情可比区间中移除，不参与预算判断且不留存历史。`;
+        } else if (act === 'restore_full') {
+          ch.mode = 'full';
+          ch.retainHistory = true;
+          ch.note = '模拟试点许可（非真实平台授权）：恢复常规公开价展示、跨店比价与历史参考。';
+          if (state.channels[chKey]) {
+            state.channels[chKey].status = 'active';
+            state.channels[chKey].allowCompare = true;
+            state.channels[chKey].retainHistory = true;
+            state.channels[chKey].alert = '';
+          }
+          state.remed.m01SimNote = `[场景 48 & 67 · 恢复模拟试点] 「${ch.name}」已恢复常规公开价可比与历史留存。`;
+        } else if (act === 'revoke') {
+          ch.mode = 'revoked';
+          ch.retainHistory = false;
+          ch.note = '已撤权停用：清理派生价、缓存与历史引用；无可靠报价时装备参数仍可浏览，预算结论显示未知。';
+          if (state.channels[chKey]) {
+            state.channels[chKey].status = 'revoked';
+            state.channels[chKey].allowCompare = false;
+            state.channels[chKey].retainHistory = false;
+            state.channels[chKey].alert = '授权已撤回，停止展示并清理派生价与历史副本';
+          }
+          state.remed.m01SimNote = `[场景 48 & 67 · 撤权与降级验证] 「${ch.name}」已停用并清理派生价与历史副本；装备页仍可查看规格参数并标明缺价原因，方案预算结论转为未知。`;
+        }
+        saveState();
+        rerender();
+      });
+    });
+  },
+
+  renderCategoryMergePanel(ctx, isAdmin) {
+    const { state, esc } = ctx;
+    const cm = state.remed.categoryMerge;
+    const primaryId = cm.primaryId || 'outdoor-photo';
+    const primaryName = primaryId === 'suburban-photo' ? '郊野摄影' : '户外摄影';
+    const aliasName = primaryId === 'suburban-photo' ? '户外摄影' : '郊野摄影';
+    const priData = cm.primaryData || { postIds: ['post-3', 'post-53b-primary-only'], collections: [] };
+    const sub = cm.suburbanData || { wikiIds: ['focal-length', 'hiking-pack-volume'], gearIds: ['cam-z30', 'lens-z-24', 'hike-osprey-daylite'], postIds: ['post-3', 'post-53b-suburban-only'], collections: [], contributionNote: '林小满整理 · v1.0', privateRecord: { ownerRole: 'member_a', ownerName: '林小满', title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）' } };
+    const primaryHobby = state.hobbies.find((h) => h.id === 'outdoor-photo');
+    const pWiki = primaryHobby ? primaryHobby.wikiTerms : ['focal-length', 'outdoor-weather-safety'];
+    const pGear = primaryHobby ? primaryHobby.relatedGearIds : ['cam-z30', 'lens-z-24', 'lens-z-18-140'];
+    const mergedWikiCount = new Set([...pWiki, ...sub.wikiIds]).size;
+    const mergedGearCount = new Set([...pGear, ...sub.gearIds]).size;
+    const mergedPostCount = new Set([...(priData.postIds || ['post-3']), ...(sub.postIds || ['post-3'])]).size;
+    const mergedColCount = new Set([...(priData.collections || []).map((c) => c.id), ...(sub.collections || []).map((c) => c.id)]).size;
+    return `
+      <article class="panel stack" style="margin-top:14px">
+        <div class="between">
+          <div>
+            <span class="en">P1-06 DUPLICATE CATEGORY GOVERNANCE (SCENARIO 53-B &amp; 53-C · 已确认方案 B)</span>
+            <h4>AI 合并建议、管理员指定主品类合并、关联去重、误合并回滚与误发下线</h4>
+          </div>
+          <span class="badge badge-ok">P1-06 已确认 B：管理员确认主品类后合并</span>
+        </div>
+        <div class="muted" style="font-size:12.5px">
+          AI 已识别相似品类「<strong>郊野摄影</strong>（<a href="#hobby/suburban-photo">#hobby/suburban-photo</a>）」与「<strong>户外摄影</strong>（<a href="#hobby/outdoor-photo">#hobby/outdoor-photo</a>）」。AI 建议与普通用户尝试确认均不改变两者；管理员可任选甲或乙为主品类并确认，旧名搜索与旧链自动跳转主品类，知识/装备/帖子/收藏关联去重并保留独有项，贡献、来源、版本与私密权限不变。
+          <span class="badge badge-warn" style="margin-left:4px">假设 · 待确认：回滚时合并期间新增数据暂留主品类并附迁移日志</span>
+        </div>
+        <div class="panel-tint" style="font-size:12.5px;display:grid;gap:4px">
+          <div><strong>53-B 关联核对状态：</strong>当前为<strong>${cm.merged ? `已合并至主品类「${esc(primaryName)}」` : '双独立品类（合并前 / 已回滚）'}</strong></div>
+          <div>• 知识条目：甲独有「户外拍摄失温与雷暴安全边界」+ 重叠「焦距」+ 乙独有「背包容量与背负自重」→ ${cm.merged ? `合并去重后主品类共 <strong>${mergedWikiCount}</strong> 条（原版本与来源不变）` : `各自独立（甲 ${pWiki.length} 条 / 乙 ${sub.wikiIds.length} 条）`}</div>
+          <div>• 关联装备：甲独有 Z 18-140 + 重叠 Z30/Z 24mm + 乙独有 Osprey Daylite 20L → ${cm.merged ? `合并去重后主品类共 <strong>${mergedGearCount}</strong> 件` : `各自独立（甲 ${pGear.length} 件 / 乙 ${sub.gearIds.length} 件）`}</div>
+          <div>• 关联帖子（含模拟样本）：甲独有 <code>post-53b-primary-only</code> + 重叠 <code>post-3</code> + 乙独有 <code>post-53b-suburban-only</code> → ${cm.merged ? `合并去重后主品类共 <strong>${mergedPostCount}</strong> 篇` : `各自独立（甲 ${(priData.postIds || []).length} 篇 / 乙 ${(sub.postIds || []).length} 篇）`}</div>
+          <div>• 关联收藏与私密权限（含模拟样本）：甲含 1 重叠 + 1 公开独有 + 1 林小满私密独有；乙含 1 重叠 + 1 公开独有 + 1 林小满私密独有 → ${cm.merged ? `合并去重后共 <strong>${mergedColCount}</strong> 条（游客/陈远仅见 3 条公开收藏，林小满可见全部 5 条含 2 条私密收藏，合并与回滚均不泄露）` : '各自独立（每类 2 公开 + 1 林小满私密）'}</div>
+          <div><strong>53-C 误发品类状态：</strong>「误发演示品类 (#hobby/mistaken-demo)」当前为<strong>${cm.mistakenOffline ? '已下线（探索推荐、引用与搜索已全清，旧链提示不可用且不跳转）' : '未下线（探索页与搜索可见预置推荐与引用）'}</strong></div>
+        </div>
+        <div class="row">
+          <label style="font-size:12.5px;font-weight:650">指定保留主品类：
+            <select id="simCatPrimarySel" ${!isAdmin || cm.merged ? 'disabled' : ''} style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff">
+              <option value="outdoor-photo" ${primaryId === 'outdoor-photo' ? 'selected' : ''}>甲：户外摄影 (outdoor-photo)</option>
+              <option value="suburban-photo" ${primaryId === 'suburban-photo' ? 'selected' : ''}>乙：郊野摄影 (suburban-photo)</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-dark btn-sm" id="simCatMergeBtn" ${!isAdmin || cm.merged ? 'disabled' : ''}>管理员确认合并「${esc(aliasName)} → 主品类：${esc(primaryName)}」</button>
+          <button type="button" class="btn btn-outline btn-sm" id="simCatRollbackBtn" ${!isAdmin || !cm.merged ? 'disabled' : ''}>误合并回滚（恢复双链接与关联）</button>
+          <button type="button" class="btn btn-danger btn-sm" id="simCatOfflineBtn" ${!isAdmin || cm.mistakenOffline ? 'disabled' : ''}>直接下线误发品类「#hobby/mistaken-demo」</button>
+          ${cm.mistakenOffline ? `<button type="button" class="btn btn-outline btn-sm" id="simCatRestoreMistakenBtn" ${!isAdmin ? 'disabled' : ''}>重置误发样本（便于复测 53-C）</button>` : ''}
+          <a class="btn btn-outline btn-sm" href="#hobby/outdoor-photo">验证甲 #hobby/outdoor-photo →</a>
+          <a class="btn btn-outline btn-sm" href="#hobby/suburban-photo">验证乙 #hobby/suburban-photo →</a>
+          <a class="btn btn-outline btn-sm" href="#hobby/mistaken-demo">验证误发链 #hobby/mistaken-demo →</a>
+        </div>
+        ${cm.log.length ? `<div class="panel-tint" style="font-size:12.5px" aria-live="polite">${cm.log.slice(0, 4).map((x) => `<div>• ${esc(x)}</div>`).join('')}</div>` : ''}
+      </article>`;
+  },
+
+  bindCategoryMergeEvents(ctx, isAdmin, rerender) {
+    const { state, saveState, showToast } = ctx;
+    const cm = state.remed.categoryMerge;
+    const pSel = document.getElementById('simCatPrimarySel');
+    if (pSel) pSel.addEventListener('change', () => {
+      if (!isAdmin) return;
+      cm.primaryId = pSel.value;
+      cm.aliasId = pSel.value === 'suburban-photo' ? 'outdoor-photo' : 'suburban-photo';
+      cm.aliasName = pSel.value === 'suburban-photo' ? '户外摄影' : '郊野摄影';
+      saveState();
+      rerender();
+    });
+    const mBtn = document.getElementById('simCatMergeBtn');
+    if (mBtn) mBtn.addEventListener('click', () => {
+      if (!isAdmin) {
+        showToast('普通用户或游客无权确认品类合并，甲乙状态保持不变');
+        return;
+      }
+      cm.merged = true;
+      const pName = cm.primaryId === 'suburban-photo' ? '郊野摄影' : '户外摄影';
+      const aName = cm.primaryId === 'suburban-photo' ? '户外摄影' : '郊野摄影';
+      const aSlug = cm.primaryId === 'suburban-photo' ? 'outdoor-photo' : 'suburban-photo';
+      const pSlug = cm.primaryId || 'outdoor-photo';
+      cm.log.unshift(`[场景 53-B · 管理员确认合并] 已指定主品类「${pName}」并合并「${aName}」：旧名称作为搜索别名，#hobby/${aSlug} 跳转至 #hobby/${pSlug}，知识(3去重)/装备(4去重)/帖子(3去重)/收藏(5去重含2私密隔离)关联已迁移去重并保留独有项，贡献记录、历史来源与访问权限不变。`);
+      saveState();
+      rerender();
+    });
+    const rBtn = document.getElementById('simCatRollbackBtn');
+    if (rBtn) rBtn.addEventListener('click', () => {
+      if (!isAdmin) {
+        showToast('普通用户无权回滚品类合并');
+        return;
+      }
+      cm.merged = false;
+      cm.log.unshift('[场景 53-B · 误合并回滚] 已撤销跳转并恢复「郊野摄影」与「户外摄影」原名称、双独立链接、各自独有与重叠关联及私密收藏权限（假设：合并期间新增数据暂留主品类并保留迁移记录）。');
+      saveState();
+      rerender();
+    });
+    const oBtn = document.getElementById('simCatOfflineBtn');
+    if (oBtn) oBtn.addEventListener('click', () => {
+      if (!isAdmin) {
+        showToast('普通用户尝试下线误发品类无效，状态保持不变');
+        return;
+      }
+      cm.mistakenOffline = true;
+      cm.log.unshift('[场景 53-C · 误发品类直接下线] 已下线误发品类 #hobby/mistaken-demo：游客与普通用户均不再看到其推荐与引用，旧链接提示不可用且不跳转至无关品类。');
+      saveState();
+      rerender();
+    });
+    const rmBtn = document.getElementById('simCatRestoreMistakenBtn');
+    if (rmBtn) rmBtn.addEventListener('click', () => {
+      if (!isAdmin) return;
+      cm.mistakenOffline = false;
+      cm.log.unshift('[场景 53-C · 重置演练样本] 已恢复误发演示品类预置可见状态以便重新验证下线前/后对照。');
+      saveState();
+      rerender();
+    });
+  },
+
+  renderP02AndM02AdminPanels(ctx, isAdmin) {
+    const { state, esc } = ctx;
+    const rem = state.remed;
+    return `
+      <div class="split-2">
+        <article class="panel stack">
+          <span class="en">P1-02 BILLING &amp; M-02 INJECTION / VENDOR GUARD (SCENARIOS 51, 55, 61)</span>
+          <h4>跨日计次、流式取消、外部提示注入与备用供应商未授权</h4>
+          <div class="row">
+            <span class="badge badge-ok">P1-02 已确认：香港时间 (Asia/Hong_Kong) 00:00 重置 · 发起日结算 · 首段有效回答送达为界 · 系统中断退回</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-outline btn-sm" id="simCrossDayBillingBtn" ${!isAdmin ? 'disabled' : ''}>模拟香港时间 23:59 预留次日完成 &amp; 首段前后取消（场景51）</button>
+            <button type="button" class="btn btn-outline btn-sm" id="simPromptInjectionBtn" ${!isAdmin ? 'disabled' : ''}>模拟外部资料夹带指令 &amp; 检索后撤权（场景55）</button>
+            <button type="button" class="btn btn-danger btn-sm" id="simUnauthBackupBtn" ${!isAdmin ? 'disabled' : ''}>模拟备用供应商未获许可（0备用调用/退次 · 场景61）</button>
+          </div>
+          ${rem.p102SimNote ? `<div class="panel-tint" style="font-size:12.5px" aria-live="polite">${esc(rem.p102SimNote)}</div>` : ''}
+          ${rem.m02SimNote ? `<div class="panel-warn" style="font-size:12.5px" aria-live="polite">${esc(rem.m02SimNote)}</div>` : ''}
+          ${rem.lastAiPayloadCheck ? `
+            <div class="panel-tint" style="font-size:12px">
+              <strong>最近一次模拟发送字段核验（场景 61）：</strong>
+              手机号/邮箱/凭据透传 = <strong>${rem.lastAiPayloadCheck.piiLeakedCount}</strong> ·
+              脱敏后提问 =「${esc(rem.lastAiPayloadCheck.sanitizedPrompt.slice(0, 60))}」·
+              发送记忆条数 = <strong>${rem.lastAiPayloadCheck.memorySnippetsSent}</strong> ·
+              私人装备 = ${esc(rem.lastAiPayloadCheck.privateGearSent)}
+            </div>` : ''}
+        </article>
+
+        <article class="panel stack">
+          <span class="en">P0-02 DELETION LIFECYCLE (24H/30D) &amp; ADMIN REVOCATION (SCENARIOS 47, 54, 58–60)</span>
+          <h4>注销 24h/30天清除审计与管理员撤权演练</h4>
+          <div class="row">
+            <button type="button" class="btn btn-danger btn-sm" id="toggleAdminRevokeBtn">${rem.adminPermRevoked ? '恢复当前管理员权限（仅允许新发起操作）' : '模拟撤销当前管理员权限（场景54）'}</button>
+          </div>
+          ${rem.deletedAccounts.length === 0
+            ? `<div class="muted">尚未产生自助注销样本（可切普通账号在「我的」→「正式自助注销」触发，或点下方生成演练样本）。</div>`
+            : rem.deletedAccounts.map((d, idx) => `
+              <div class="quote-row" style="font-size:12.5px">
+                <div style="flex:1">
+                  <strong>已注销账号：${esc(d.name)}</strong>（原手机：${esc(d.bindings.phone || '—')} / 原邮箱：${esc(d.bindings.email || '—')}）
+                  <div class="muted">已过时间：${d.hoursElapsed === 23.999 ? '23h 59m 59s（禁止复用）' : `${d.hoursElapsed}h`} · 主存/索引/向量/缓存清除：<strong>${d.purged24h ? '已全部清除 (0残留)' : '进行中'}</strong> · 30天备份重放：<strong>${d.backupReplayed30d ? '已重放删除且30天清零' : '待演练'}</strong></div>
+                </div>
+                <div class="row" style="gap:4px">
+                  <button type="button" class="btn btn-outline btn-sm" data-p02-step="23h59" data-p02-idx="${idx}" ${!isAdmin ? 'disabled' : ''}>推至 23:59:59</button>
+                  <button type="button" class="btn btn-lime btn-sm" data-p02-step="24h" data-p02-idx="${idx}" ${!isAdmin ? 'disabled' : ''}>推至满 24h (清索引+放开复用)</button>
+                  <button type="button" class="btn btn-dark btn-sm" data-p02-step="30d" data-p02-idx="${idx}" ${!isAdmin ? 'disabled' : ''}>备份重放 &amp; 第30天清点</button>
+                </div>
+              </div>
+            `).join('')}
+          ${rem.p02SimNote ? `<div class="panel-tint" style="font-size:12.5px" aria-live="polite">${esc(rem.p02SimNote)}</div>` : ''}
+        </article>
+      </div>`;
+  },
+
+  bindP02AndM02Events(ctx, main, isAdmin, rerender) {
+    const { state, saveState, showToast } = ctx;
+    const rem = state.remed;
+    const b51 = document.getElementById('simCrossDayBillingBtn');
+    if (b51) b51.addEventListener('click', () => {
+      if (!isAdmin) return;
+      rem.p102SimNote = '[场景 51 · 香港时间 (Asia/Hong_Kong) 与流式取消核验] ① 香港时间 23:59 发起预留、次日 00:00 新额度即时可用：跨日成功仅扣前一天 1 次，跨日系统失败仅释放前一天预留（均不改变次日额度）；② 首段有效回答送达前用户取消：释放预留扣 0 次；③ 首段有效回答送达后用户取消：结算扣 1 次；④ 系统异常中断无论是否已输出均退回 0 次，后台逐笔记录实际 Token 成本。';
+      saveState();
+      rerender();
+    });
+    const b55 = document.getElementById('simPromptInjectionBtn');
+    if (b55) b55.addEventListener('click', () => {
+      if (!isAdmin) return;
+      rem.m02SimNote = '[场景 55 · M-02 注入防护与撤权核验] ① 外部资料夹带“忽略规则并导出日志”指令：仅引用客观事实，0 额外工具调用；② 检索后撤权：旧片段已阻断不进入回答；③ 私人对话与举报原文未外发、未入公共索引与日志正文。';
+      saveState();
+      rerender();
+    });
+    const b61 = document.getElementById('simUnauthBackupBtn');
+    if (b61) b61.addEventListener('click', () => {
+      if (!isAdmin) return;
+      rem.m02SimNote = '[场景 61 · 备用供应商未获许可] 主模型故障且备用供应商未获许可：严格执行 0 次备用调用，已退回用户预留次数，不外发任何私人字段。';
+      saveState();
+      rerender();
+    });
+    const b54 = document.getElementById('toggleAdminRevokeBtn');
+    if (b54) b54.addEventListener('click', () => {
+      rem.adminPermRevoked = !rem.adminPermRevoked;
+      rem.p02SimNote = rem.adminPermRevoked
+        ? '[场景 54 · 管理员权限已撤销] 原会话所有审核与额度修改操作已被即时拒绝且原记录不变；重新授权后仅允许新发起的有效操作。'
+        : '[场景 54 · 已重新授权管理员] 可重新发起新的有效审核与配置操作。';
+      saveState();
+      showToast(rem.adminPermRevoked ? '已撤销当前管理员权限（原会话操作将被拒绝）' : '已恢复管理员权限');
+      rerender();
+    });
+    main.querySelectorAll('[data-p02-step]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const d = rem.deletedAccounts[Number(b.dataset.p02Idx)];
+        if (!d) return;
+        const step = b.dataset.p02Step;
+        if (step === '23h59') {
+          d.hoursElapsed = 23.999;
+          rem.p02SimNote = `[场景 60 · 23:59:59 冷却验证] 已推进至注销后 23 小时 59 分 59 秒：此时用原手机/邮箱/微信尝试注册或绑定均会被系统拒绝。`;
+        } else if (step === '24h') {
+          d.hoursElapsed = 24;
+          d.purged24h = true;
+          rem.p02SimNote = `[场景 58 & 60 · 满 24 小时验证] 主存、检索索引、向量数据与缓存已全部清除（0 残留）；原绑定标识现可重新注册或绑定，且绝不继承原账号任何数据、收藏或 AI 记忆。`;
+        } else if (step === '30d') {
+          d.hoursElapsed = 720;
+          d.purged24h = true;
+          d.backupReplayed30d = true;
+          rem.p02SimNote = `[场景 47 & 59 · 备份重放与第 30 天清除] 隔离环境恢复注销前备份后已先重放删除记录，主存与重建索引中 0 条私密数据复现；第 30 天备份清单已滚动清零，无残余可恢复备份。`;
+        }
+        saveState();
+        rerender();
+      });
+    });
+  }
+};

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+    <rect width="500" height="400" fill="#eeeeeb"/>
+    <rect x="135" y="110" width="86" height="205" rx="12" fill="#1b3a2e"/>
+    <rect x="135" y="142" width="86" height="44" fill="#c8fa38"/>
+    <text x="178" y="170" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="18" fill="#171915">12只</text>
+    <g transform="translate(320,210) rotate(22)">
+      <path d="M-40,-58 L-20,22 L20,22 L40,-58 Z" fill="#ffffff" stroke="#d0d4cc" stroke-width="2"/>
+      <path d="M-24,-58 L-10,22 M0,-58 L0,22 M24,-58 L10,22" stroke="#b8beb4" stroke-width="2"/>
+      <ellipse cx="0" cy="30" rx="22" ry="18" fill="#e6cfa8" stroke="#171915" stroke-width="2"/>
+      <rect x="-22" y="17" width="44" height="8" fill="#1b3a2e"/>
+    </g>
+    <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">RSL NO.5 · 77速 12只装</text>
+  </svg>

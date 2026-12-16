@@ -1,0 +1,696 @@
+#!/usr/bin/env node
+/**
+ * Rookie2Pro V1.0 Offline Regression & Screenshot Runner
+ * Runs positive & negative assertions for all 7 PR #2 review remediation items
+ * plus baseline health checks (0 console errors, 0 page errors, 0 broken images, 0 horizontal overflow)
+ * on:
+ *   1) Desktop source (1440x900) via file:// with all http/https blocked
+ *   2) Mobile unzipped ZIP (390x844) via file:// with all http/https blocked
+ *
+ * Usage:
+ *   node prototype/v1.0/verify_v1_regression.js [--mode desktop|mobile-zip|both] [--screenshots] [--zip /path/to.zip]
+ */
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execFileSync } = require('child_process');
+
+function loadPlaywright() {
+  const candidates = [
+    'playwright-core',
+    'playwright',
+    '/home/zzzx47/.nvm/versions/node/v22.23.1/lib/node_modules/@playwright/cli/node_modules/playwright-core'
+  ];
+  for (const mod of candidates) {
+    try {
+      return require(mod);
+    } catch (_) {}
+  }
+  throw new Error('Could not locate playwright-core or playwright.');
+}
+
+const { chromium } = loadPlaywright();
+
+const PROTO_DIR = __dirname;
+const DEFAULT_ZIP = path.join(PROTO_DIR, 'rookie2pro-v1.0-prototype.zip');
+
+function parseArgs(argv) {
+  const opts = { mode: 'both', screenshots: false, zipPath: DEFAULT_ZIP };
+  for (let i = 2; i < argv.length; i++) {
+    if (argv[i] === '--mode' && argv[i + 1]) opts.mode = argv[++i];
+    else if (argv[i] === '--screenshots') opts.screenshots = true;
+    else if (argv[i] === '--zip' && argv[i + 1]) opts.zipPath = argv[++i];
+  }
+  return opts;
+}
+
+function unzipToTemp(zipPath) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'r2p-v1-zip-'));
+  execFileSync('python3', ['-c', `
+import zipfile, sys
+with zipfile.ZipFile(sys.argv[1], 'r') as zf:
+    zf.extractall(sys.argv[2])
+`, zipPath, tmpDir]);
+  const indexPath = path.join(tmpDir, 'rookie2pro-v1.0-prototype', 'index.html');
+  if (!fs.existsSync(indexPath)) {
+    throw new Error(`Extracted index.html not found at ${indexPath}`);
+  }
+  return { tmpDir, indexPath };
+}
+
+async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
+  const results = [];
+  const consoleErrors = [];
+  const pageErrors = [];
+  const brokenImages = [];
+  const overflowRoutes = [];
+
+  const check = (item, name, cond, expected, actual) => {
+    results.push({ item, name, pass: Boolean(cond), expected, actual });
+    if (!cond) {
+      console.error(`  [FAIL] [${item}] ${name}\n    expected: ${expected}\n    actual:   ${actual}`);
+    }
+  };
+
+  function resolveChromiumExecutable() {
+    if (process.env.CHROMIUM_PATH && fs.existsSync(process.env.CHROMIUM_PATH)) return process.env.CHROMIUM_PATH;
+    const cacheDir = path.join(os.homedir(), '.cache', 'ms-playwright');
+    if (fs.existsSync(cacheDir)) {
+      const dirs = fs.readdirSync(cacheDir).filter((d) => d.startsWith('chromium-')).sort().reverse();
+      for (const d of dirs) {
+        const p = path.join(cacheDir, d, 'chrome-linux64', 'chrome');
+        if (fs.existsSync(p)) return p;
+      }
+    }
+    if (fs.existsSync('/snap/bin/chromium')) return '/snap/bin/chromium';
+    return undefined;
+  }
+
+  const executablePath = resolveChromiumExecutable();
+  const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
+  const context = await browser.newContext({ viewport });
+  await context.route('**/*', (route) => {
+    const url = route.request().url();
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return route.abort();
+    }
+    return route.continue();
+  });
+
+  const page = await context.newPage();
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => {
+    pageErrors.push(String(err));
+  });
+
+  const fileUrl = 'file://' + indexPath;
+  const gotoHash = async (hash) => {
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await page.waitForTimeout(120);
+  };
+  const setRole = async (role) => {
+    await page.selectOption('#roleSwitcher', role);
+    await page.waitForTimeout(100);
+  };
+  const resetApp = async () => {
+    await page.goto(fileUrl + '#explore', { waitUntil: 'load' });
+    await page.evaluate(() => localStorage.clear());
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(150);
+  };
+  const auditRouteHealth = async (routeHash) => {
+    await gotoHash(routeHash);
+    const audit = await page.evaluate(() => {
+      const imgs = [...document.querySelectorAll('img')];
+      const badImgs = imgs.filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.getAttribute('src'));
+      const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
+      return { badImgs, overflow, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth };
+    });
+    if (audit.badImgs.length) brokenImages.push({ routeHash, badImgs: audit.badImgs });
+    if (audit.overflow) overflowRoutes.push({ routeHash, scrollW: audit.scrollW, innerW: audit.innerW });
+  };
+
+  await resetApp();
+
+  // 0. Baseline route health
+  const healthRoutes = [
+    '#explore', '#catalog', '#product/tennis-pd-2025', '#product/bad-yonex-77play',
+    '#kits', '#community', '#thread/post-2', '#hobby/outdoor-photo', '#hobby/suburban-photo', '#admin'
+  ];
+  for (const r of healthRoutes) {
+    await auditRouteHealth(r);
+  }
+  check('Health', 'Zero console errors on baseline routes', consoleErrors.length === 0, '0 errors', `${consoleErrors.length}: ${consoleErrors.join('; ')}`);
+  check('Health', 'Zero uncaught page errors', pageErrors.length === 0, '0 errors', `${pageErrors.length}: ${pageErrors.join('; ')}`);
+  check('Health', 'Zero broken images', brokenImages.length === 0, '0 broken', JSON.stringify(brokenImages));
+  check('Health', `Zero horizontal overflow (${viewport.width}x${viewport.height})`, overflowRoutes.length === 0, '0 overflow', JSON.stringify(overflowRoutes));
+
+  // =========================================================================
+  // ITEM 1 (P1 · Scenario 68): Author permission on edit modal & retract/restore
+  // =========================================================================
+  await resetApp();
+  await setRole('member_b');
+  await gotoHash('#thread/post-2');
+  const p2BtnsForChen = await page.evaluate(() => ({
+    hasRetract: !!document.getElementById('retractPostBtn'),
+    hasEdit: !!document.getElementById('editPostBtn'),
+    hasGuard: !!document.querySelector('[data-author-guard="readonly"]')
+  }));
+  check('P1-1', 'Non-author (陈远) cannot see retract/edit on 阿舟 post-2',
+    !p2BtnsForChen.hasRetract && !p2BtnsForChen.hasEdit && p2BtnsForChen.hasGuard,
+    'hasRetract=false, hasEdit=false, hasGuard=true', JSON.stringify(p2BtnsForChen));
+
+  // Author 林小满 retracts & edits her own post
+  await setRole('member_a');
+  await gotoHash('#thread/post-53b-primary-only');
+  const ownBtns = await page.evaluate(() => ({
+    hasRetract: !!document.getElementById('retractPostBtn'),
+    hasEdit: !!document.getElementById('editPostBtn')
+  }));
+  check('P1-1', 'Author (林小满) sees retract & edit on own post',
+    ownBtns.hasRetract && ownBtns.hasEdit, 'both true', JSON.stringify(ownBtns));
+
+  await page.click('#editPostBtn');
+  await page.waitForTimeout(80);
+  const modalBodyVal = await page.inputValue('#epBody');
+  check('P1-1', 'Author can open edit modal and read own post body',
+    modalBodyVal.includes('场景 53-B 甲独有讨论'), 'contains original body', modalBodyVal.slice(0, 40));
+  await page.click('#closeModalBtn');
+  await page.waitForTimeout(60);
+
+  await page.click('#retractPostBtn');
+  await page.waitForTimeout(100);
+  const retractedByAuthor = await page.evaluate(() => document.body.innerText.includes('[本帖已撤回'));
+  check('P1-1', 'Author can retract own post', retractedByAuthor, 'retracted banner visible', String(retractedByAuthor));
+
+  // Switch to 陈远 (non-author) and visit retracted post
+  await setRole('member_b');
+  await gotoHash('#thread/post-53b-primary-only');
+  const retractedNonAuthor = await page.evaluate(() => {
+    const text = document.getElementById('appMain').innerText;
+    return {
+      showsUnavailable: text.includes('原内容已不可用'),
+      leaksOriginal: text.includes('场景 53-B 甲独有讨论') || text.includes('高山星野测光'),
+      hasRetract: !!document.getElementById('retractPostBtn'),
+      hasEdit: !!document.getElementById('editPostBtn'),
+      likeDisabled: !!document.getElementById('likePostBtn')?.disabled
+    };
+  });
+  check('P1-1', 'Non-author (陈远) blocked from retracted body, edit modal, and restore',
+    retractedNonAuthor.showsUnavailable && !retractedNonAuthor.leaksOriginal && !retractedNonAuthor.hasRetract && !retractedNonAuthor.hasEdit && retractedNonAuthor.likeDisabled,
+    'unavailable=true, leaks=false, no retract/edit, likeDisabled=true', JSON.stringify(retractedNonAuthor));
+
+  // Switch back to 林小满 and restore
+  await setRole('member_a');
+  await gotoHash('#thread/post-53b-primary-only');
+  await page.click('#retractPostBtn');
+  await page.waitForTimeout(100);
+  const restoredByAuthor = await page.evaluate(() => !document.body.innerText.includes('[本帖已撤回'));
+  check('P1-1', 'Author can restore own retracted post', restoredByAuthor, 'retracted banner cleared', String(restoredByAuthor));
+
+  // =========================================================================
+  // ITEM 2 (P1 · Scenario 67): Default auth consistency + display_only/revoked history suppression
+  // =========================================================================
+  await resetApp();
+  await setRole('admin');
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(100);
+  const defaultAuthCheck = await page.evaluate(() => {
+    const raw = localStorage.getItem('r2p_v1_proto_state_20261213');
+    const st = raw ? JSON.parse(raw) : null;
+    return {
+      ledgerTmallMode: st?.remed?.channelLedger?.tmall?.mode,
+      ledgerTmallRetain: st?.remed?.channelLedger?.tmall?.retainHistory,
+      chTmallStatus: st?.channels?.tmall?.status,
+      chTmallRetain: st?.channels?.tmall?.retainHistory
+    };
+  });
+  check('P1-2', 'Default Tmall authorization consistent between M-01 ledger and frontend channels',
+    defaultAuthCheck.ledgerTmallMode === 'full' && defaultAuthCheck.chTmallStatus === 'active' && defaultAuthCheck.ledgerTmallRetain === true && defaultAuthCheck.chTmallRetain === true,
+    'ledger=full/retain=true, channel=active/retain=true', JSON.stringify(defaultAuthCheck));
+
+  // Scenario 66 sanity check under consistent defaults
+  await gotoHash('#product/tennis-pd-2025');
+  const g2Range = await page.getAttribute('[data-detail-price-range]', 'data-detail-price-range');
+  await page.click('[data-select-variant="g3"]');
+  await page.waitForTimeout(100);
+  const g3Range = await page.getAttribute('[data-detail-price-range]', 'data-detail-price-range');
+  check('P1-2', 'Scenario 66 G2/G3 ranges intact under consistent default auth',
+    g2Range === '约 ¥1,480–1,520' && g3Range === '约 ¥1,540',
+    'G2=约 ¥1,480–1,520, G3=约 ¥1,540', `G2=${g2Range}, G3=${g3Range}`);
+
+  // Set Tmall -> display_only, JD -> revoked; switch to guest
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(100);
+  await page.click('[data-m01-act="display_only"][data-m01-ch="tmall"]');
+  await page.waitForTimeout(80);
+  await page.click('[data-m01-act="revoke"][data-m01-ch="jd"]');
+  await page.waitForTimeout(80);
+  await setRole('guest');
+
+  await gotoHash('#product/bad-yonex-77play');
+  const yonexCheck = await page.evaluate(() => {
+    const mainTxt = document.getElementById('appMain').innerText;
+    return {
+      hasSuppressedRow: !!document.querySelector('[data-quote-history-suppressed="true"]'),
+      hasHistRestricted: !!document.querySelector('[data-history-restricted="true"]'),
+      leaks329: mainTxt.includes('329'),
+      leaks339: mainTxt.includes('339')
+    };
+  });
+  check('P1-2', 'Display-only Tmall hides historical ¥329 quote & ¥339/329 history chart on bad-yonex-77play',
+    yonexCheck.hasSuppressedRow && yonexCheck.hasHistRestricted && !yonexCheck.leaks329 && !yonexCheck.leaks339,
+    'suppressed=true, histRestricted=true, leaks329=false, leaks339=false', JSON.stringify(yonexCheck));
+
+  await gotoHash('#product/lens-z-18-140');
+  const lens18140Check = await page.evaluate(() => {
+    const mainTxt = document.getElementById('appMain').innerText;
+    return {
+      hasMissingBanner: !!document.querySelector('[data-detail-price-status="missing"]'),
+      hasHistRestricted: !!document.querySelector('[data-history-restricted="true"]'),
+      leaks3899: mainTxt.includes('3,899') || mainTxt.includes('3899'),
+      leaks3799: mainTxt.includes('3,799') || mainTxt.includes('3799')
+    };
+  });
+  check('P1-2', 'Revoked JD removes current range AND derived ¥3,899/3,799 history chart on lens-z-18-140',
+    lens18140Check.hasMissingBanner && lens18140Check.hasHistRestricted && !lens18140Check.leaks3899 && !lens18140Check.leaks3799,
+    'missing=true, histRestricted=true, leaks3899=false, leaks3799=false', JSON.stringify(lens18140Check));
+
+  // =========================================================================
+  // ITEM 3 (P2 · Scenario 67): 24h / 7d real expiry boundaries linked to budget
+  // =========================================================================
+  await resetApp();
+  await setRole('admin');
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(100);
+
+  // 24h - 1s: Escape 2 still valid & matches <= 2500 budget
+  await page.click('[data-m01-clock="2026-12-14 14:29:59"]');
+  await page.waitForTimeout(80);
+  await gotoHash('#product/cyc-giant-escape');
+  const escBefore24 = await page.getAttribute('[data-detail-price-range]', 'data-detail-price-range');
+  await gotoHash('#catalog');
+  await page.fill('#catInlineQuery', 'Giant');
+  await page.selectOption('#catBudgetSelect', '2500');
+  await page.waitForTimeout(100);
+  const escCatBefore = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('r2p_v1_proto_state_20261213');
+    const st = JSON.parse(raw);
+    st.activeKit = {
+      id: 'user-kit-active',
+      name: '24h 时效联动预算测试方案',
+      hobbyId: 'cycling',
+      budget: 3000,
+      items: [{ productId: 'cyc-giant-escape', variantId: 'size-m-black', qty: 1, owned: false }]
+    };
+    localStorage.setItem('r2p_v1_proto_state_20261213', JSON.stringify(st));
+  });
+  await page.goto(fileUrl + '#kits', { waitUntil: 'load' });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(120);
+  const kitBudgetBefore24 = await page.evaluate(() => document.getElementById('appMain').innerText.includes('剩余 ¥502'));
+  check('P2-3', '24h-1s (2026-12-14 14:29:59): Escape 2 valid (约 ¥2,498), passes <= ¥2,500 catalog & kit budget (剩余 ¥502)',
+    escBefore24 === '约 ¥2,498' && escCatBefore === '1' && kitBudgetBefore24,
+    'range=约 ¥2,498, catalogCount=1, kitBudget=剩余 ¥502', `range=${escBefore24}, catalogCount=${escCatBefore}, kitBudgetBefore24=${kitBudgetBefore24}`);
+
+  // 24h exact: Escape 2 expires & fails <= 2500 budget
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(80);
+  await page.click('[data-m01-clock="2026-12-14 14:30:00"]');
+  await page.waitForTimeout(80);
+  if (captureScreenshots) {
+    await page.screenshot({ path: path.join(PROTO_DIR, 'screenshots', '18-remed-m01-ledger-desktop.png'), fullPage: false });
+  }
+  await gotoHash('#product/cyc-giant-escape');
+  const escAt24 = await page.evaluate(() => ({
+    status: document.querySelector('[data-detail-price-status]')?.getAttribute('data-detail-price-status'),
+    has24hBadge: document.getElementById('appMain').innerText.includes('满24h到期')
+  }));
+  await gotoHash('#catalog');
+  await page.fill('#catInlineQuery', 'Giant');
+  await page.selectOption('#catBudgetSelect', '2500');
+  await page.waitForTimeout(100);
+  const escCatAt24 = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
+  // Verify kit budget linkage when Escape 2 expires at 24h
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('r2p_v1_proto_state_20261213');
+    const st = JSON.parse(raw);
+    st.activeKit = {
+      id: 'user-kit-active',
+      name: '24h 时效联动预算测试方案',
+      hobbyId: 'cycling',
+      budget: 3000,
+      items: [{ productId: 'cyc-giant-escape', variantId: 'size-m-black', qty: 1, owned: false }]
+    };
+    localStorage.setItem('r2p_v1_proto_state_20261213', JSON.stringify(st));
+  });
+  await page.goto(fileUrl + '#kits', { waitUntil: 'load' });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(120);
+  const kitBudgetAt24 = await page.evaluate(() => document.getElementById('appMain').innerText.includes('待补价 · 不判预算符合'));
+  check('P2-3', '24h exact (2026-12-14 14:30:00): Escape 2 expires, exits <= ¥2,500 catalog budget & turns kit budget unknown',
+    escAt24.status === 'expired' && escAt24.has24hBadge && escCatAt24 === '0' && kitBudgetAt24,
+    'status=expired, has24hBadge=true, catalogCount=0, kitBudgetUnknown=true',
+    `${JSON.stringify(escAt24)}, catalogCount=${escCatAt24}, kitBudgetUnknown=${kitBudgetAt24}`);
+
+  // 7d - 1s: Finale still valid & matches <= 1000 budget
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(80);
+  await page.click('[data-m01-clock="2026-12-17 10:59:59"]');
+  await page.waitForTimeout(80);
+  await gotoHash('#product/climb-shoe-finale');
+  const finBefore7d = await page.getAttribute('[data-detail-price-range]', 'data-detail-price-range');
+  await gotoHash('#catalog');
+  await page.fill('#catInlineQuery', 'Finale');
+  await page.selectOption('#catBudgetSelect', '1000');
+  await page.waitForTimeout(100);
+  const finCatBefore = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
+  check('P2-3', '7d-1s (2026-12-17 10:59:59): Finale valid (约 ¥899) and passes <= ¥1,000 budget',
+    finBefore7d === '约 ¥899' && finCatBefore === '1',
+    'range=约 ¥899, catalogCount=1', `range=${finBefore7d}, catalogCount=${finCatBefore}`);
+
+  // 7d exact: Finale expires & exits <= 1000 budget
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(80);
+  await page.click('[data-m01-clock="2026-12-17 11:00:00"]');
+  await page.waitForTimeout(80);
+  await gotoHash('#product/climb-shoe-finale');
+  const finAt7d = await page.evaluate(() => ({
+    status: document.querySelector('[data-detail-price-status]')?.getAttribute('data-detail-price-status'),
+    has7dBadge: document.getElementById('appMain').innerText.includes('满7天到期')
+  }));
+  await gotoHash('#catalog');
+  await page.fill('#catInlineQuery', 'Finale');
+  await page.selectOption('#catBudgetSelect', '1000');
+  await page.waitForTimeout(100);
+  const finCatAt7d = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
+  check('P2-3', '7d exact (2026-12-17 11:00:00): Finale expires and exits <= ¥1,000 budget',
+    finAt7d.status === 'expired' && finAt7d.has7dBadge && finCatAt7d === '0',
+    'status=expired, has7dBadge=true, catalogCount=0', `${JSON.stringify(finAt7d)}, catalogCount=${finCatAt7d}`);
+
+  // =========================================================================
+  // ITEM 4 (P2 · Scenario 53-A): Variant- & quantity-aware kit lens deduplication
+  // =========================================================================
+  await resetApp();
+  await gotoHash('#kits');
+  await page.click('#preset53ADedupeBtn');
+  await page.waitForTimeout(120);
+  const dedupe1 = await page.evaluate(() => ({
+    total: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total'),
+    badge: document.querySelector('[data-dedupe-status]')?.getAttribute('data-dedupe-status'),
+    lineTotal: document.querySelector('[data-kit-line-total="1"]')?.innerText.trim(),
+    hasSimMark: document.getElementById('appMain').innerText.includes('[模拟样本]')
+  }));
+  check('P2-4', '53-A same-variant kit lens qty=1 deduped (total ¥4,199, labeled [模拟样本])',
+    dedupe1.total === '4199' && dedupe1.badge === 'full' && dedupe1.lineTotal.includes('¥0') && dedupe1.hasSimMark,
+    'total=4199, badge=full, lineTotal=¥0, hasSimMark=true', JSON.stringify(dedupe1));
+
+  if (captureScreenshots) {
+    await page.screenshot({ path: path.join(PROTO_DIR, 'screenshots', '05-kits-budget-desktop.png'), fullPage: false });
+  }
+
+  // Qty = 2 -> 1 deduped + 1 billed (4199 + 1199 = 5398)
+  await page.fill('[data-kit-qty="1"]', '2');
+  await page.dispatchEvent('[data-kit-qty="1"]', 'change');
+  await page.waitForTimeout(100);
+  const dedupe2 = await page.evaluate(() => ({
+    total: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total'),
+    badge: document.querySelector('[data-dedupe-status]')?.getAttribute('data-dedupe-status')
+  }));
+  check('P2-4', '53-A same-variant kit lens qty=2 charges extra 1 unit (total ¥5,398)',
+    dedupe2.total === '5398' && dedupe2.badge === 'partial',
+    'total=5398, badge=partial', JSON.stringify(dedupe2));
+
+  // Switch qty back to 1 and variant to silver -> different variant billed (4199 + 1299 = 5498)
+  await page.fill('[data-kit-qty="1"]', '1');
+  await page.dispatchEvent('[data-kit-qty="1"]', 'change');
+  await page.waitForTimeout(80);
+  await page.selectOption('[data-kit-variant="1"]', 'z-1650-silver');
+  await page.waitForTimeout(100);
+  const dedupeDiff = await page.evaluate(() => ({
+    total: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total'),
+    badge: document.querySelector('[data-dedupe-status]')?.getAttribute('data-dedupe-status')
+  }));
+  check('P2-4', '53-A different variant (silver) not deduped (total ¥5,498)',
+    dedupeDiff.total === '5498' && dedupeDiff.badge === 'diff-variant',
+    'total=5498, badge=diff-variant', JSON.stringify(dedupeDiff));
+
+  // 3-way compatibility check
+  await page.click('#swapCompatibleBtn');
+  await page.waitForTimeout(80);
+  const cCompat = await page.getAttribute('[data-kit-compat-status]', 'data-kit-compat-status');
+  await page.click('#swapIncompatibleBtn');
+  await page.waitForTimeout(80);
+  const cIncompat = await page.evaluate(() => ({
+    st: document.querySelector('[data-kit-compat-status]')?.getAttribute('data-kit-compat-status'),
+    usable: document.querySelector('[data-kit-compat-status]')?.getAttribute('data-kit-usable')
+  }));
+  await page.click('#swapUnknownCompatBtn');
+  await page.waitForTimeout(80);
+  const cUnknown = await page.evaluate(() => ({
+    st: document.querySelector('[data-kit-compat-status]')?.getAttribute('data-kit-compat-status'),
+    usable: document.querySelector('[data-kit-compat-status]')?.getAttribute('data-kit-usable')
+  }));
+  check('P2-4', '53-A 3-way compatibility (compatible / incompatible / unknown)',
+    cCompat === 'compatible' && cIncompat.st === 'incompatible' && cIncompat.usable === 'false' && cUnknown.st === 'unknown' && cUnknown.usable === 'false',
+    'compatible, incompatible(usable=false), unknown(usable=false)',
+    JSON.stringify({ cCompat, cIncompat, cUnknown }));
+
+  // =========================================================================
+  // ITEM 5 (P2 · Scenario 53-B): Unique + overlapping posts & collections, permissions, bidirectional merge & rollback
+  // =========================================================================
+  await resetApp();
+  const read53BCounts = async () => page.evaluate(() => {
+    const colEls = [...document.querySelectorAll('[data-collection-id]')];
+    const postLinks = [...document.querySelectorAll('.post-list a[href^="#thread/"]')].map((a) => a.getAttribute('href'));
+    const uniquePosts = [...new Set(postLinks)];
+    return {
+      hash: location.hash,
+      posts: uniquePosts,
+      colIds: colEls.map((e) => e.getAttribute('data-collection-id')),
+      privCount: colEls.filter((e) => e.getAttribute('data-collection-visibility') === 'private').length
+    };
+  });
+
+  // Pre-merge as member_a (林小满)
+  await setRole('member_a');
+  await gotoHash('#hobby/outdoor-photo');
+  const prePriA = await read53BCounts();
+  await gotoHash('#hobby/suburban-photo');
+  const preSubA = await read53BCounts();
+  check('P2-5', 'Pre-merge member_a sees 2 posts & 3 collections (1 private) on both outdoor-photo & suburban-photo',
+    prePriA.posts.length === 2 && prePriA.colIds.length === 3 && prePriA.privCount === 1 &&
+    preSubA.posts.length === 2 && preSubA.colIds.length === 3 && preSubA.privCount === 1,
+    'each: 2 posts, 3 cols, 1 private', JSON.stringify({ prePriA, preSubA }));
+
+  // Pre-merge as member_b (陈远): 0 private leaked, merge attempt blocked
+  await setRole('member_b');
+  await gotoHash('#hobby/suburban-photo');
+  const preSubB = await read53BCounts();
+  await page.click('#tryUserMergeBtn');
+  await page.waitForTimeout(80);
+  const blockedMsg = await page.evaluate(() => document.getElementById('suburbanMergeFb')?.innerText || '');
+  check('P2-5', 'Pre-merge member_b sees 0 private collections & cannot confirm merge',
+    preSubB.colIds.length === 2 && preSubB.privCount === 0 && blockedMsg.includes('权限拦截'),
+    '2 public cols, 0 private, blocked message', JSON.stringify({ preSubB, blockedMsg }));
+
+  // Admin merges into outdoor-photo (甲)
+  await setRole('admin');
+  await gotoHash('#admin');
+  await page.click('#simCatMergeBtn');
+  await page.waitForTimeout(100);
+  if (captureScreenshots) {
+    await page.screenshot({ path: path.join(PROTO_DIR, 'screenshots', '17-remed-p001-scope-desktop.png'), fullPage: false });
+  }
+
+  // Verify redirect & merged counts for member_a and member_b
+  await setRole('member_a');
+  await gotoHash('#hobby/suburban-photo');
+  const mergedPriA = await read53BCounts();
+  check('P2-5', 'Merged into outdoor-photo: redirect works, member_a sees 3 deduped posts & 5 deduped cols (2 private)',
+    mergedPriA.hash.startsWith('#hobby/outdoor-photo') && mergedPriA.posts.length === 3 && mergedPriA.colIds.length === 5 && mergedPriA.privCount === 2,
+    'hash=#hobby/outdoor-photo..., 3 posts, 5 cols, 2 private', JSON.stringify(mergedPriA));
+
+  await setRole('member_b');
+  await gotoHash('#hobby/outdoor-photo');
+  const mergedPriB = await read53BCounts();
+  check('P2-5', 'Merged into outdoor-photo: member_b sees 3 public cols & 0 private leaked',
+    mergedPriB.colIds.length === 3 && mergedPriB.privCount === 0,
+    '3 public cols, 0 private', JSON.stringify(mergedPriB));
+
+  // Admin rolls back
+  await setRole('admin');
+  await gotoHash('#admin');
+  await page.click('#simCatRollbackBtn');
+  await page.waitForTimeout(100);
+  await setRole('member_a');
+  await gotoHash('#hobby/suburban-photo');
+  const rolledSubA = await read53BCounts();
+  check('P2-5', 'Rollback restores suburban-photo independent link, 2 posts & 3 cols (1 private)',
+    rolledSubA.hash === '#hobby/suburban-photo' && rolledSubA.posts.length === 2 && rolledSubA.colIds.length === 3 && rolledSubA.privCount === 1,
+    'hash=#hobby/suburban-photo, 2 posts, 3 cols, 1 private', JSON.stringify(rolledSubA));
+
+  // Bidirectional check: Admin selects suburban-photo (乙) as primary and merges!
+  await setRole('admin');
+  await gotoHash('#admin');
+  await page.selectOption('#simCatPrimarySel', 'suburban-photo');
+  await page.waitForTimeout(80);
+  await page.click('#simCatMergeBtn');
+  await page.waitForTimeout(100);
+  await setRole('member_a');
+  await gotoHash('#hobby/outdoor-photo');
+  const mergedSubA = await read53BCounts();
+  check('P2-5', 'Bidirectional merge (suburban-photo as primary): outdoor-photo redirects & merges 3 posts / 5 cols',
+    mergedSubA.hash.startsWith('#hobby/suburban-photo') && mergedSubA.posts.length === 3 && mergedSubA.colIds.length === 5 && mergedSubA.privCount === 2,
+    'hash=#hobby/suburban-photo..., 3 posts, 5 cols, 2 private', JSON.stringify(mergedSubA));
+
+  // =========================================================================
+  // ITEM 6 (P2 · AI Modal Drawer Focus Management)
+  // =========================================================================
+  await resetApp();
+  await page.focus('#openAiBtn');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(120);
+  const aiOpenFocus = await page.evaluate(() => {
+    const drawer = document.querySelector('#aiBackdrop .ai-drawer');
+    return {
+      open: !document.getElementById('aiBackdrop').hidden,
+      inDrawer: !!(drawer && drawer.contains(document.activeElement)),
+      activeId: document.activeElement?.id || document.activeElement?.tagName
+    };
+  });
+  check('P2-6', 'AI drawer opens via keyboard Enter and moves focus inside drawer',
+    aiOpenFocus.open && aiOpenFocus.inDrawer, 'open=true, inDrawer=true', JSON.stringify(aiOpenFocus));
+
+  let escapedTrap = false;
+  const visitedIds = [];
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    const st = await page.evaluate(() => {
+      const drawer = document.querySelector('#aiBackdrop .ai-drawer');
+      return { inDrawer: !!(drawer && drawer.contains(document.activeElement)), id: document.activeElement?.id || document.activeElement?.tagName };
+    });
+    visitedIds.push(st.id);
+    if (!st.inDrawer) escapedTrap = true;
+  }
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Shift+Tab');
+    const st = await page.evaluate(() => {
+      const drawer = document.querySelector('#aiBackdrop .ai-drawer');
+      return { inDrawer: !!(drawer && drawer.contains(document.activeElement)) };
+    });
+    if (!st.inDrawer) escapedTrap = true;
+  }
+  check('P2-6', 'Tab / Shift+Tab stays trapped inside AI drawer (never leaks to background)',
+    !escapedTrap, 'escapedTrap=false', `escapedTrap=${escapedTrap}, sample=${visitedIds.slice(0, 5).join(',')}`);
+
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  const aiCloseFocus = await page.evaluate(() => ({
+    closed: document.getElementById('aiBackdrop').hidden,
+    activeId: document.activeElement?.id
+  }));
+  check('P2-6', 'Escape closes AI drawer and restores focus to #openAiBtn',
+    aiCloseFocus.closed && aiCloseFocus.activeId === 'openAiBtn',
+    'closed=true, activeId=openAiBtn', JSON.stringify(aiCloseFocus));
+
+  // =========================================================================
+  // ITEM 7 (P2 · Catalog Independent Brand & Scenario Filters)
+  // =========================================================================
+  await resetApp();
+  await gotoHash('#catalog');
+  const facetInit = await page.evaluate(() => ({
+    hasBrandSel: !!document.getElementById('catBrandSelect'),
+    hasScenarioSel: !!document.getElementById('catScenarioSelect'),
+    brandOpts: document.getElementById('catBrandSelect')?.options.length || 0,
+    scenarioOpts: document.getElementById('catScenarioSelect')?.options.length || 0
+  }));
+  check('P2-7', 'Catalog exposes independent Brand & Scenario selects to guests without login',
+    facetInit.hasBrandSel && facetInit.hasScenarioSel && facetInit.brandOpts > 5 && facetInit.scenarioOpts > 5,
+    'both visible with >5 options', JSON.stringify(facetInit));
+
+  await page.selectOption('#catBrandSelect', 'Babolat 百保力');
+  await page.waitForTimeout(100);
+  const babolatCount = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
+  await page.selectOption('#catScenarioSelect', '俱乐部比赛');
+  await page.waitForTimeout(100);
+  const babolatMatchCount = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
+  check('P2-7', 'Independent Brand (Babolat) + Scenario (俱乐部比赛) filters narrow catalog accurately',
+    babolatCount === '2' && babolatMatchCount === '1',
+    'babolat=2, babolat+match=1', `babolat=${babolatCount}, babolat+match=${babolatMatchCount}`);
+
+  if (captureScreenshots) {
+    await page.selectOption('#catBrandSelect', 'all');
+    await page.selectOption('#catScenarioSelect', 'all');
+    await page.waitForTimeout(80);
+    await page.screenshot({ path: path.join(PROTO_DIR, 'screenshots', '23-scenario66-67-pricing-policy-desktop.png'), fullPage: false });
+  }
+
+  // Category-adaptive scenarios: switch hobby to photography -> 俱乐部比赛 disappears, 旅行轻装 appears
+  await page.click('[data-cat-hobby="photography"]');
+  await page.waitForTimeout(120);
+  const photoScenarios = await page.evaluate(() =>
+    [...document.getElementById('catScenarioSelect').options].map((o) => o.value)
+  );
+  check('P2-7', 'Scenario options adapt to selected hobby (photography has 旅行轻装, drops 俱乐部比赛)',
+    photoScenarios.includes('旅行轻装') && !photoScenarios.includes('俱乐部比赛'),
+    'includes 旅行轻装, excludes 俱乐部比赛', JSON.stringify(photoScenarios));
+
+  // Final check: no new errors during all interactive flows
+  check('Health', 'Zero console/page errors across entire interactive run',
+    consoleErrors.length === 0 && pageErrors.length === 0,
+    '0 console, 0 page', `console=${consoleErrors.length}, page=${pageErrors.length}`);
+
+  await browser.close();
+
+  const passed = results.filter((r) => r.pass).length;
+  const failed = results.length - passed;
+  console.log(`\n[${label}] Summary: ${passed}/${results.length} PASSED, ${failed} FAILED`);
+  return { label, passed, failed, total: results.length, results };
+}
+
+(async () => {
+  const opts = parseArgs(process.argv);
+  const summaries = [];
+  let tmpCleanup = null;
+
+  try {
+    if (opts.mode === 'desktop' || opts.mode === 'both') {
+      const s = await runSuite({
+        label: 'Desktop Source (1440x900)',
+        indexPath: path.join(PROTO_DIR, 'index.html'),
+        viewport: { width: 1440, height: 900 },
+        captureScreenshots: opts.screenshots
+      });
+      summaries.push(s);
+    }
+    if (opts.mode === 'mobile-zip' || opts.mode === 'both') {
+      const extracted = unzipToTemp(opts.zipPath);
+      tmpCleanup = extracted.tmpDir;
+      const s = await runSuite({
+        label: 'Mobile Unzipped ZIP (390x844)',
+        indexPath: extracted.indexPath,
+        viewport: { width: 390, height: 844 },
+        captureScreenshots: false
+      });
+      summaries.push(s);
+    }
+  } finally {
+    if (tmpCleanup) {
+      fs.rmSync(tmpCleanup, { recursive: true, force: true });
+    }
+  }
+
+  const totalFailed = summaries.reduce((acc, s) => acc + s.failed, 0);
+  process.exit(totalFailed > 0 ? 1 : 0);
+})();

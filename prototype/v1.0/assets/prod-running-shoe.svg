@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+    <rect width="500" height="400" fill="#eeeeeb"/>
+    <g transform="translate(240,215)">
+      <path d="M-135,30 C-75,26 -40,-15 8,-45 C32,-60 55,-34 86,-6 C116,20 158,22 174,45 C182,58 172,72 138,72 L-130,72 C-150,72 -152,42 -135,30 Z" fill="#1e2a23"/>
+      <path d="M-142,56 L170,56 C178,72 162,88 134,88 L-128,88 C-148,88 -150,70 -142,56 Z" fill="#ffffff" stroke="#d5d9d0" stroke-width="2"/>
+      <path d="M-110,74 L145,74" stroke="#c8fa38" stroke-width="8" stroke-linecap="round"/>
+      <path d="M-8,-28 L34,-2 M12,-38 L52,-12" stroke="#c8fa38" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">CUSHIONED DAILY TRAINER · 265g</text>
+  </svg>

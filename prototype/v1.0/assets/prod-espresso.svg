@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+    <rect width="500" height="400" fill="#eeeeeb"/>
+    <rect x="135" y="75" width="230" height="245" rx="14" fill="#232623"/>
+    <rect x="155" y="95" width="190" height="62" rx="8" fill="#3a3f3a"/>
+    <circle cx="250" cy="126" r="20" fill="#f7f7f5" stroke="#c8fa38" stroke-width="4"/>
+    <line x1="250" y1="126" x2="262" y2="116" stroke="#c43c13" stroke-width="3" stroke-linecap="round"/>
+    <rect x="215" y="168" width="70" height="24" rx="4" fill="#b8beb6"/>
+    <rect x="278" y="176" width="78" height="10" rx="5" fill="#171915"/>
+    <rect x="165" y="274" width="170" height="24" rx="4" fill="#646961"/>
+    <path d="M225,228 L275,228 L268,274 L232,274 Z" fill="#f7f7f5"/>
+    <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">HOME ESPRESSO · 9 BAR PID</text>
+  </svg>
