@@ -4,59 +4,42 @@
 
 *Every hobby deserves a good start.*
 
-Rookie2Pro helps beginners try a hobby, decide what gear they actually need, and keep track of their first session. The Chinese brand is **入门派**, abbreviated **R2P**.
+Rookie2Pro helps beginners plan a first session, decide what to borrow or buy, and ask other players a specific question. The Chinese name is **入门派**, abbreviated **R2P**.
 
-[Open the prototype](rookie2pro.html) · [Quick start](#quick-start) · [Maintainer notes](#maintainer-notes)
+[Single-file demo](rookie2pro.html) · [Product requirements](docs/PRD.md) · [中文需求文档](docs/PRD.cn.md)
 
-The prototype is a single HTML file with a Simplified Chinese interface. The documentation is available in English and Chinese.
+## Verifying the two prototypes
+
+- **Single-file demo** ships with this repository. The walkthrough and sample counts below apply only to the root HTML file. In a Git checkout, run `git show 79db238:rookie2pro.html | sha256sum` and compare the baseline digest with the [change log in Chinese](docs/PROTOTYPE-V1-CHANGES.cn.md).
+- **Multi-file V1.0 interactive prototype** illustrates flows across pages. Neither historical archive compared on 2026-12-15 ships in that commit. Request the archives from the publisher by SHA256 in the change log, verify them, extract each and open its `index.html`. The repository alone cannot reproduce those interactions. Neither demo establishes product acceptance.
 
 ## Quick start
 
-Download `rookie2pro.html` and open it in a modern browser. The page includes its styles, scripts, catalog, and images. No build step, account, or backend is required. External references and retailer pages require internet access.
+Extract the project archive and open `rookie2pro.html` in a modern browser. The Simplified Chinese prototype includes its catalog, images and example discussions. No installation or account is required. External sources and retailer links require internet access.
 
-For a stable browser storage origin, run this command from the folder containing the HTML file using Python 3.
+1. Open **探索活动** (Explore), select table tennis and set the bat budget to zero. Try the borrowing path, save the guide and check one task.
+2. In **装备库** (Gear), open a bat, inspect its historical quotes and select two bats. In **对比** (Compare), toggle differences and save a favorite.
+3. Start a discussion from a product. Check its preselected activity and gear. Open **社区** (Community) to filter unanswered questions and try replying.
+4. Return to **我的** (My space) to resume the guide, reopen favorites and review your posts.
 
-```sh
-python -m http.server 8000 --bind 127.0.0.1
-```
+## What is in the prototype
 
-Visit [Rookie2Pro on localhost](http://127.0.0.1:8000/rookie2pro.html). On Windows, use `py` in place of `python` if needed. Press `Ctrl+C` to stop the server. A repository viewer may show the HTML source. Download the file to run it locally.
+**4 activities · 14 categories · 38 products · 12 example threads** as of 2026-12-13. Each activity has a three-task guide and three example threads.
 
-## Try a first ride
+| Activity | Categories | Products | Decision aid |
+| --- | --- | --- | --- |
+| Table tennis | Bats and blades, balls, shoes | 11 | Match purpose, grip and budget. Inspect historical price ranges and unit costs. |
+| Cycling | Bikes, helmets, front lights, bottles, bags | 12 | Review pre-ride checks, low-speed practice and safety questions. |
+| Pour-over coffee | Beans, drippers, kettles | 6 | Plan the full brew. Choose a dose to calculate the first pour and total water. |
+| Photography | Bodies, prime lenses, zoom lenses | 9 | Choose a subject and budget, then check kit cost, weight and field of view. |
 
-1. Open **探索活动** (Explore) and choose **骑行** (Cycling). Read the pre-ride checks and the guidance for starting, braking, and riding in traffic.
-2. Open **骑前清单** (Pre-ride checklist) and select **加入我的手册** (Add to my guide). Check off each step as you complete it.
-3. In **装备库** (Gear), select **自行车** (Bikes). Add the TILT 120 and RC100 V3 to **对比** (Compare). Toggle **只看差异** (Differences only) to compare their intended surfaces and storage needs.
-4. Save an item with the heart button. Open **我的收藏** (Saved) to revisit your guide and gear.
+## How the modules work together
 
-## What you can explore
+- **Explore and guides** let users try an activity before buying. Saving a guide and completing its tasks are independent.
+- **Gear and comparison** share product details. Filter by activity, category, stage and keyword. Compare up to four items in one category. Only table tennis currently aggregates historical quotes into ranges. Coffee uses US dollar references. Other activities use yuan. Prices can change.
+- **Community** groups help requests, experiences, reviews and tutorials by activity. A post may include one image and up to three products from the same activity. Users can reply, like, save, hide and restore threads.
+- **My space** brings together saved guides, gear, threads and personal posts. Data stays in the current browser. Changing the address, switching browsers or clearing browsing data can make records unavailable. Posts are visible locally only.
 
-The current catalog covers **4 activities, 14 categories, and 38 products**. Compare up to four items in the same category.
+## Reading the requirements
 
-| Activity | First decision | Gear categories | Items |
-| --- | --- | --- | ---: |
-| Table tennis | Choose a racket by grip, playing habits, and budget | Rackets, balls, shoes | 11 |
-| Cycling | Prepare for a first ride and check equipment | Bikes, helmets, front lights, bottles, bags | 12 |
-| Pour-over coffee | Pick a flavor profile and calculate water from a coffee dose | Beans, drippers, kettles | 6 |
-| Photography | Pair a camera and lens by subject, cost, and weight | Camera bodies, prime lenses, zoom lenses | 9 |
-
-## Data and limitations
-
-- **Prices** are snapshots. Some reflect promotions or entry prices for a product series. Coffee prices are in USD. The other three catalogs use CNY. Check the linked source for the exact variant, availability, and current price.
-- **Progress** stays in the current browser. Activity bookmarks and checklist entries use `r2p-v1`. Product favorites and comparisons use `r2p-store`. There is no account sync. Clearing site data removes these records. A local file and a localhost URL may have separate saved lists.
-- **Scope** includes introductory guidance and product comparison. Checkout, live inventory, and live price updates are outside the prototype.
-
-## Maintainer notes
-
-Keep [rookie2pro.html](rookie2pro.html), [README.md](README.md), and [README.cn.md](README.cn.md) together. The HTML file contains the application and its data.
-
-| Area | Code to inspect |
-| --- | --- |
-| Activity guides and checklists | `activities`, `guide()`, `tick()` |
-| URL fragments and navigation | `syncPage()`, `render()` |
-| Product cards and filtering | `goodsData`, `buildCatalog()`, `productCard()` |
-| Product details and comparisons | `traitSets`, `productPage()`, `comparePage()` |
-
-Saved items and links depend on numeric array positions. Preserve existing positions or migrate saved references when reordering items. When adding products, check the saved-ID bounds, comparison URL parser, category shortcuts, and matching image and stage entries.
-
-After an edit, test one complete flow on both mobile and desktop widths. Open a guide, save progress, filter gear, compare two products, and reload to verify the saved state.
+[English](docs/PRD.md) and [Simplified Chinese](docs/PRD.cn.md) follow the same structure. Sections 1–4 cover discovery, safety and gear decisions. Sections 5–7 cover AI, community, accounts and operations. Sections 8–9 define V1.0 scope, proposed acceptance scenarios and product metrics. The walkthrough above describes the prototype only.
