@@ -23,6 +23,64 @@
     firstKit.budget = 2500;
     firstKit.saved = false;
 
+    const remedInit = window.R2P_REMED ? window.R2P_REMED.buildInitialState() : {};
+    const initChannels = clone(DATA.channels);
+    if (remedInit && remedInit.channelLedger) {
+      Object.entries(remedInit.channelLedger).forEach(([k, l]) => {
+        if (!initChannels[k]) return;
+        if (l.mode === 'full') {
+          initChannels[k].status = 'active';
+          initChannels[k].allowCompare = true;
+          initChannels[k].retainHistory = l.retainHistory !== false;
+        } else if (l.mode === 'display_only') {
+          initChannels[k].status = 'display_only';
+          initChannels[k].allowCompare = false;
+          initChannels[k].retainHistory = false;
+        } else if (l.mode === 'revoked') {
+          initChannels[k].status = 'revoked';
+          initChannels[k].allowCompare = false;
+          initChannels[k].retainHistory = false;
+        } else {
+          initChannels[k].status = 'unauthorized';
+          initChannels[k].allowCompare = false;
+          initChannels[k].retainHistory = false;
+        }
+      });
+    }
+    const initPosts = clone(DATA.initialPosts);
+    initPosts.push(
+      {
+        id: 'post-53b-primary-only',
+        hobbyId: 'outdoor-photo',
+        type: '经验分享',
+        title: '[模拟样本 · 甲独有] 户外摄影高山星野测光与防寒装备清单',
+        author: '林小满',
+        createdAt: '2026-12-13 10:15',
+        updatedAt: null,
+        body: '【模拟样本 · 场景 53-B 甲独有讨论】本帖仅归属「户外摄影」，用于验证合并去重后保留甲独有帖子且回滚后恢复原归属，同时作为作者本人帖子用于验证场景 68 的撤回/修订权限。',
+        linkedGearIds: ['cam-z30', 'lens-z-18-140'],
+        linkedWikiIds: ['outdoor-weather-safety'],
+        linkedKitId: null,
+        likes: 9,
+        replies: []
+      },
+      {
+        id: 'post-53b-suburban-only',
+        hobbyId: 'suburban-photo',
+        type: '经验分享',
+        title: '[模拟样本 · 乙独有] 郊野公园轻装晨拍与便携反光板实测',
+        author: '林小满',
+        createdAt: '2026-12-13 11:20',
+        updatedAt: null,
+        body: '【模拟样本 · 场景 53-B 乙独有讨论】本帖仅归属「郊野摄影」，用于验证合并至主品类时迁移保留、不与重叠帖重复计数，并在回滚后恢复回「郊野摄影」。',
+        linkedGearIds: ['cam-z30', 'hike-osprey-daylite'],
+        linkedWikiIds: ['hiking-pack-volume'],
+        linkedKitId: null,
+        likes: 6,
+        replies: []
+      }
+    );
+
     return {
       role: 'guest', // guest | member_a | member_b | admin
       aiGov: {
@@ -82,8 +140,8 @@
       sharedSnapshots: {},
       hobbies: clone(DATA.hobbies),
       wikiTerms: clone(DATA.wikiTerms),
-      channels: clone(DATA.channels),
-      posts: clone(DATA.initialPosts),
+      channels: initChannels,
+      posts: initPosts,
       communityFilter: { hobby: 'all', type: 'all', q: '' },
       corrections: clone(DATA.initialCorrections),
       categoryProposals: clone(DATA.initialCategoryProposals),
@@ -95,7 +153,7 @@
       ],
       accounts: window.R2P_V1_EXT ? window.R2P_V1_EXT.buildInitialAccounts() : {},
       reports: window.R2P_V1_EXT ? window.R2P_V1_EXT.buildInitialReports() : [],
-      remed: window.R2P_REMED ? window.R2P_REMED.buildInitialState() : {},
+      remed: remedInit,
       guestDraftModified: false,
       cadenceSimResult: null,
       notifFilter: 'all',
@@ -174,6 +232,66 @@
 
   /* ---------- Pricing, Exact Model Matching & 4-Layer Unified Catalog Helpers ---------- */
 
+  const SIM_KIT_LENS_PRODUCT = {
+    id: 'lens-z-16-50-sim',
+    isSimulatedSample: true,
+    hobbyId: 'photography',
+    gearCategory: '微单镜头',
+    brand: 'Nikon 尼克尔',
+    model: 'Z DX 16-50mm f/3.5-6.3 VR (模拟样本)',
+    name: '[模拟样本] 尼克尔 Z DX 16-50mm f/3.5-6.3 VR 单镜（53-A 防重算验证）',
+    demandLevel: '入门便携变焦（模拟样本）',
+    mount: 'Nikon Z',
+    scenarios: ['旅行轻装', '日常扫街'],
+    image: 'assets/photo2.webp',
+    summary: '【模拟样本 · 仅用于场景 53-A 套机同款单镜去重与版本/数量边界验证】模拟 Z30 套机内含的 16-50mm 变焦单镜及不同颜色版本。',
+    safetyReminder: '模拟样本提示：仅用于演示套机展开去重与版本/数量防重算，不代表真实电商采集价。',
+    upgradeNote: '若已选 Z30 16-50mm 变焦套机，同版本单镜首支不重复计价；额外单买第 2 支或切换不同版本时单独计费。',
+    compareTraits: { weight: '135g（模拟）', fit: 'Z 卡口 APS-C 套机标配同款', limit: '光圈 f/3.5-6.3 偏小，暗光不如大光圈定焦' },
+    specs: [
+      { key: '卡口', val: 'Nikon Z (DX)', source: '模拟样本说明' },
+      { key: '重量', val: '135g', source: '模拟样本说明' }
+    ],
+    variants: [
+      {
+        id: 'z-1650-std',
+        label: 'Z卡口 · 黑色标配单镜（同套机内含版本 · 模拟）',
+        scopeNote: '模拟样本：与 Z30 16-50mm 变焦套机内含镜头同版本，同方案内首支自动去重不重复计价。',
+        history: [{ date: '12-13', jd: 1199 }],
+        skus: [
+          {
+            channel: 'jd',
+            store: '尼康模拟单镜测试店（模拟样本）',
+            rawTitle: '[模拟样本] Nikon Z DX 16-50mm f/3.5-6.3 VR 黑色单镜',
+            inStock: true,
+            shipping: '模拟免运费',
+            quotes: [
+              { kind: 'public', label: '模拟常规公开价', price: 1199, condition: '模拟样本报价（场景 53-A 同款单镜去重演示）', observedAt: '2026-12-13 15:40', expired: false }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'z-1650-silver',
+        label: 'Z卡口 · 银色限定版单镜（不同版本 · 不与黑版去重 · 模拟）',
+        scopeNote: '模拟样本：与套机黑色标配版本不同，加入同方案时按不同版本独立计费。',
+        history: [{ date: '12-13', jd: 1299 }],
+        skus: [
+          {
+            channel: 'jd',
+            store: '尼康模拟单镜测试店（模拟样本）',
+            rawTitle: '[模拟样本] Nikon Z DX 16-50mm f/3.5-6.3 VR 银色限定版单镜',
+            inStock: true,
+            shipping: '模拟免运费',
+            quotes: [
+              { kind: 'public', label: '模拟常规公开价', price: 1299, condition: '模拟样本报价（不同版本不与套机黑版去重）', observedAt: '2026-12-13 15:40', expired: false }
+            ]
+          }
+        ]
+      }
+    ]
+  };
+
   const BUNDLE_MANIFESTS = {
     'cam-z30:kit-1650': {
       bundleLabel: '尼康 Z30 + 16-50mm 变焦套机',
@@ -185,11 +303,12 @@
           priceNote: '计入套机总价'
         },
         {
-          name: '尼克尔 Z DX 16-50mm f/3.5-6.3 VR 变焦镜头',
+          name: '尼克尔 Z DX 16-50mm f/3.5-6.3 VR 变焦镜头（黑色标配）',
           qty: 1,
           role: '套机已含镜头',
-          priceNote: '已含于套机内，数量为 1，不重复计价',
-          dedupeProductIds: []
+          priceNote: '已含于套机内，数量为 1，同版本单镜首支不重复计价；额外数量或不同版本单独计费',
+          dedupeProductIds: ['lens-z-16-50-sim'],
+          dedupeSpecs: [{ productId: 'lens-z-16-50-sim', variantId: 'z-1650-std', qty: 1 }]
         }
       ]
     },
@@ -207,21 +326,26 @@
           qty: 1,
           role: '套装已含配件',
           priceNote: '已含于套装内，数量为 1，不重复计价',
-          dedupeProductIds: []
+          dedupeProductIds: [],
+          dedupeSpecs: []
         }
       ]
     }
   };
 
+  function getAllCatalogProducts() {
+    return [...DATA.products, SIM_KIT_LENS_PRODUCT];
+  }
+
   function getActiveProducts() {
     const withdrawn = new Set(state.withdrawnProductIds || []);
-    return DATA.products.filter((p) => !p.withdrawn && !withdrawn.has(p.id));
+    return getAllCatalogProducts().filter((p) => !p.withdrawn && !withdrawn.has(p.id));
   }
 
   function getProduct(id) {
     const withdrawn = new Set(state.withdrawnProductIds || []);
     if (withdrawn.has(id)) return null;
-    const p = DATA.products.find((x) => x.id === id);
+    const p = getAllCatalogProducts().find((x) => x.id === id);
     return (p && !p.withdrawn) ? p : null;
   }
 
@@ -414,11 +538,23 @@
 
       const isDisplayOnly = chStatus === 'display_only' || ch.allowCompare === false;
       const canRetainHistory = chStatus !== 'revoked' && chStatus !== 'unauthorized' && !isDisplayOnly && ch.retainHistory !== false;
+      const parseTs = (ts) => {
+        if (!ts) return NaN;
+        const norm = String(ts).trim().replace(' ', 'T');
+        const withSec = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(norm) ? `${norm}:00` : norm;
+        return Date.parse(`${withSec}+08:00`);
+      };
+      const simNowMs = parseTs(state.remed?.quoteSimClock || '2026-12-13 15:45:00');
 
       (sku.quotes || []).forEach((q) => {
         const isPromo = q.kind === 'promo' || q.kind === 'flash' || q.isPromo === true || /限时|秒杀|促销|补贴/.test(q.label || '');
         const isMember = q.kind === 'member' || q.isMember === true || /会员/.test(q.label || '');
-        const isExpired = Boolean(q.expired);
+        const isNicheCadence = product?.id === 'climb-shoe-finale' || product?.id === 'tennis-lite-275' || /冷门|7\s*天/.test(q.condition || '');
+        const ttlMs = (isNicheCadence ? 7 * 24 : 24) * 3600 * 1000;
+        const obsMs = parseTs(q.observedAt);
+        const ageMs = (Number.isFinite(simNowMs) && Number.isFinite(obsMs)) ? (simNowMs - obsMs) : NaN;
+        const expiredByAge = Number.isFinite(ageMs) && ageMs >= ttlMs;
+        const isExpired = Boolean(q.expired) || expiredByAge;
         const isOutOfStock = sku.inStock === false;
         const isCny = !q.currency || q.currency === 'CNY';
         const isRegularType = q.kind === 'public' || q.kind === 'kit';
@@ -426,7 +562,14 @@
         const comparableRegular = !isDisplayOnly && !isExpired && !isOutOfStock && !isPromo && !isMember && isCny && isRegularType;
         if (isDisplayOnly) exclusionReasons.add(`${ch.name}仅获展示权（无比价权），不计入区间与预算`);
         if (isOutOfStock && !isExpired) exclusionReasons.add('当前规格缺货，不计入有效常规价');
-        if (isExpired) exclusionReasons.add(canRetainHistory ? '报价已过期（仅作带日期历史参考）' : '报价已过期且无历史留存权限');
+        if (isExpired) {
+          const ttlText = isNicheCadence ? '冷门商品 7 天核验时效到期' : '热门/普通商品 24 小时核验时效到期';
+          exclusionReasons.add(
+            canRetainHistory
+              ? (expiredByAge ? `${ttlText}（仅作带日期历史参考）` : '报价已过期（仅作带日期历史参考）')
+              : (expiredByAge ? `${ttlText}且无历史留存权限` : '报价已过期且无历史留存权限')
+          );
+        }
         if (isMember && !comparableRegular) exclusionReasons.add('会员专享价不计入公开常规区间与预算');
         if (isPromo && !comparableRegular) exclusionReasons.add('促销/限时价不计入常规区间与预算');
 
@@ -439,6 +582,8 @@
           isPromo,
           isMember,
           isExpired,
+          expiredByAge,
+          isNicheCadence,
           isOutOfStock,
           canRetainHistory,
           validForBudget: comparableRegular,
@@ -462,7 +607,7 @@
 
     // Historical quotes ONLY when permitted for retention & display, sorted by observedAt desc
     const permittedExpired = entries
-      .filter((e) => !e.unavailable && e.quote && e.quote.expired && e.canRetainHistory)
+      .filter((e) => !e.unavailable && e.quote && e.isExpired && e.canRetainHistory)
       .sort((a, b) => String(b.quote.observedAt || '').localeCompare(String(a.quote.observedAt || '')));
     const expiredOnly = !lowestPublic && permittedExpired.length > 0;
     const latestExpired = expiredOnly ? permittedExpired[0] : null;
@@ -511,33 +656,49 @@
     const bundleDetails = [];
     let totalWeightNote = [];
 
-    // Identify bundle items & included components (Scenario 53-A: no double-counting of included components)
-    const coveredByBundle = new Set();
+    // Identify bundle items & included components (Scenario 53-A: variant- & quantity-aware deduplication)
+    const coveredBySpecQty = {};
+    const coveredProductIds = new Set();
     (kit.items || []).forEach((item) => {
       const prod = getProduct(item.productId);
       if (!prod) return;
       const variant = getVariant(prod, item.variantId);
+      const bQty = Math.max(1, Number(item.qty) || 1);
       const bKey = `${prod.id}:${variant?.id || ''}`;
       if (BUNDLE_MANIFESTS[bKey]) {
-        bundleDetails.push({ product: prod, variant, manifest: BUNDLE_MANIFESTS[bKey] });
+        bundleDetails.push({ product: prod, variant, qty: bQty, manifest: BUNDLE_MANIFESTS[bKey] });
         BUNDLE_MANIFESTS[bKey].includedComponents.forEach((comp) => {
-          (comp.dedupeProductIds || []).forEach((pid) => coveredByBundle.add(pid));
+          (comp.dedupeSpecs || []).forEach((sp) => {
+            const sk = `${sp.productId}:${sp.variantId}`;
+            coveredBySpecQty[sk] = (coveredBySpecQty[sk] || 0) + (sp.qty || 1) * bQty;
+            coveredProductIds.add(sp.productId);
+          });
         });
       }
     });
 
-    (kit.items || []).forEach((item) => {
+    const itemDedupeInfo = [];
+    (kit.items || []).forEach((item, idx) => {
       const prod = getProduct(item.productId);
-      if (!prod) return;
+      if (!prod) {
+        itemDedupeInfo[idx] = { qty: 0, dedupedQty: 0, billableQty: 0, differentVariant: false };
+        return;
+      }
       const variant = getVariant(prod, item.variantId);
       const qInfo = evaluateVariantQuotes(prod, variant);
       const qty = Math.max(1, Number(item.qty) || 1);
-      const includedInBundle = coveredByBundle.has(prod.id);
+      const specKey = `${prod.id}:${variant?.id || ''}`;
+      const availCover = coveredBySpecQty[specKey] || 0;
+      const dedupedQty = Math.min(qty, availCover);
+      const billableQty = qty - dedupedQty;
+      if (dedupedQty > 0) coveredBySpecQty[specKey] = availCover - dedupedQty;
+      const differentVariant = dedupedQty === 0 && coveredProductIds.has(prod.id);
+      itemDedupeInfo[idx] = { qty, dedupedQty, billableQty, differentVariant };
 
-      if (includedInBundle) {
-        // Already included in bundle item -> do not double-charge!
+      if (billableQty === 0) {
+        // Fully covered by bundle item (same variant & within included qty) -> do not double-charge!
       } else if (qInfo.hasValidPrice) {
-        const lineTotal = qInfo.lowestPublic.quote.price * qty;
+        const lineTotal = qInfo.lowestPublic.quote.price * billableQty;
         totalRef += lineTotal;
         if (item.owned) ownedRef += lineTotal;
         else newSpend += lineTotal;
@@ -592,6 +753,7 @@
       compatStatus,
       wholeKitUsable,
       bundleDetails,
+      itemDedupeInfo,
       totalWeightNote
     };
   }
@@ -688,17 +850,22 @@
     const computeExploreSearch = (rawQ) => {
       const term = String(rawQ || '').trim();
       const tl = term.toLowerCase();
+      const cmPrimaryId = cm.primaryId || 'outdoor-photo';
       const hitHobbies = published.filter((h) => {
-        const aliasMatch = cm.merged && h.id === (cm.primaryId || 'outdoor-photo') && ('郊野摄影'.includes(term) || term.includes('郊野摄影'));
+        if (cm.merged && cmPrimaryId === 'suburban-photo' && h.id === 'outdoor-photo') return false;
+        const aliasMatch = cm.merged && cmPrimaryId === 'outdoor-photo' && h.id === 'outdoor-photo' && ('郊野摄影'.includes(term) || term.includes('郊野摄影'));
         return h.name.includes(term) || h.en.toLowerCase().includes(tl) || h.summary.includes(term) || h.tags.some((t) => t.includes(term)) || aliasMatch;
       }).map((h) => ({
         id: h.id,
         name: h.name,
-        aliasHit: Boolean(cm.merged && h.id === (cm.primaryId || 'outdoor-photo') && ('郊野摄影'.includes(term) || term.includes('郊野摄影')))
+        aliasHit: Boolean(cm.merged && cmPrimaryId === 'outdoor-photo' && h.id === 'outdoor-photo' && ('郊野摄影'.includes(term) || term.includes('郊野摄影')))
       }));
-      // Scenario 53-B: Pre-merge / post-rollback suburban-photo is independently searchable
+      // Scenario 53-B: Pre-merge / post-rollback suburban-photo is independently searchable; when merged with suburban-photo as primary, 户外摄影 alias hits suburban-photo
       if (!cm.merged && ('郊野摄影'.includes(term) || term.includes('郊野摄影') || tl === 'suburban-photo')) {
         hitHobbies.push({ id: 'suburban-photo', name: '郊野摄影（独立品类 · 待管理员确认）', aliasHit: false });
+      } else if (cm.merged && cmPrimaryId === 'suburban-photo' && ('郊野摄影'.includes(term) || term.includes('郊野摄影') || '户外摄影'.includes(term) || term.includes('户外摄影') || tl === 'suburban-photo' || tl === 'outdoor-photo')) {
+        const isAlias = '户外摄影'.includes(term) || term.includes('户外摄影') || tl === 'outdoor-photo';
+        hitHobbies.push({ id: 'suburban-photo', name: '郊野摄影（已合并主品类）', aliasHit: isAlias });
       }
       // Scenario 53-C: Pre-offline mistaken-demo is searchable; once offline, completely hidden
       if (!cm.mistakenOffline && ('误发演示品类'.includes(term) || term.includes('误发') || tl.includes('mistaken'))) {
@@ -1154,36 +1321,79 @@
       });
       return;
     }
+    const filterVisibleCollections = (cols) => {
+      const deduped = [];
+      const seen = new Set();
+      (cols || []).forEach((c) => {
+        if (!c || seen.has(c.id)) return;
+        seen.add(c.id);
+        if (c.visibility === 'private' && state.role !== c.ownerRole) return;
+        deduped.push(c);
+      });
+      return deduped;
+    };
+    const renderCollectionsBlock = (cols, scopeAttr) => `
+      <div style="border-top:1px solid var(--line);padding-top:12px" data-collections-scope="${esc(scopeAttr)}" data-collections-count="${cols.length}">
+        <strong>关联收藏 (${cols.length} · 公开与私密权限隔离 · 场景 53-B)：</strong>
+        <div class="stack" style="margin-top:8px">
+          ${cols.map((c) => `
+            <div class="${c.visibility === 'private' ? 'panel-tint' : 'panel'}" style="padding:10px 12px;font-size:13px" data-collection-id="${esc(c.id)}" data-collection-visibility="${esc(c.visibility)}">
+              <div class="between" style="gap:8px;flex-wrap:wrap">
+                <div>
+                  <span class="badge ${c.visibility === 'private' ? 'badge-warn' : 'badge-ok'}">${c.visibility === 'private' ? '私密收藏 · 仅本人可见' : '公开收藏'}</span>
+                  <strong style="margin-left:6px">${esc(c.title)}</strong>
+                </div>
+                <span class="muted" style="font-size:12px">归属：${esc(c.ownerName)} · 来源：${esc(c.source || '社区整理')} · ${esc(c.version || 'v1.0')}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+
+    const cmPrimaryId = cm?.primaryId || 'outdoor-photo';
+    if (id === 'outdoor-photo' && cm && cm.merged && cmPrimaryId === 'suburban-photo') {
+      location.hash = '#hobby/suburban-photo?mergedFrom=outdoor-photo';
+      return;
+    }
+
     if (id === 'suburban-photo') {
-      if (cm && cm.merged) {
+      if (cm && cm.merged && cmPrimaryId !== 'suburban-photo') {
         // Redirect old link to primary category 'outdoor-photo' (Scenario 53-B)
-        location.hash = `#hobby/${cm.primaryId || 'outdoor-photo'}?mergedFrom=suburban-photo`;
+        location.hash = `#hobby/${cmPrimaryId}?mergedFrom=suburban-photo`;
         return;
       }
+      const priHobby = state.hobbies.find((h) => h.id === 'outdoor-photo');
+      const priData = cm?.primaryData || { postIds: ['post-3', 'post-53b-primary-only'], collections: [] };
       const sub = cm?.suburbanData || {
         name: '郊野摄影',
         summary: '城市近郊与公园轻户外拍摄（管理员确认前保持独立）。',
         wikiIds: ['focal-length', 'hiking-pack-volume'],
         gearIds: ['cam-z30', 'lens-z-24', 'hike-osprey-daylite'],
-        postIds: ['post-3'],
+        postIds: ['post-3', 'post-53b-suburban-only'],
+        collections: [],
         contributionNote: '贡献记录：林小满整理 · 来源：社区实拍经验 · 版本 v1.0',
-        privateRecord: { ownerRole: 'member_a', ownerName: '林小满', title: '仅本人可见私密收藏：京郊晨拍轻装清单笔记' }
+        privateRecord: { ownerRole: 'member_a', ownerName: '林小满', title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）' }
       };
-      const subWiki = state.wikiTerms.filter((w) => sub.wikiIds.includes(w.id));
-      const subGear = getActiveProducts().filter((p) => sub.gearIds.includes(p.id));
-      const subPosts = state.posts.filter((p) => isPostPublic(p) && sub.postIds.includes(p.id));
+      const isMergedAsSuburbanPrimary = Boolean(cm && cm.merged && cmPrimaryId === 'suburban-photo');
+      const effWikiIds = isMergedAsSuburbanPrimary ? [...new Set([...(sub.wikiIds || []), ...(priHobby?.wikiTerms || [])])] : (sub.wikiIds || []);
+      const effGearIds = isMergedAsSuburbanPrimary ? [...new Set([...(sub.gearIds || []), ...(priHobby?.relatedGearIds || [])])] : (sub.gearIds || []);
+      const effPostIds = isMergedAsSuburbanPrimary ? [...new Set([...(sub.postIds || []), ...(priData.postIds || [])])] : (sub.postIds || []);
+      const effCols = filterVisibleCollections(isMergedAsSuburbanPrimary ? [...(sub.collections || []), ...(priData.collections || [])] : (sub.collections || []));
+      const subWiki = state.wikiTerms.filter((w) => effWikiIds.includes(w.id));
+      const subGear = getActiveProducts().filter((p) => effGearIds.includes(p.id));
+      const subPosts = state.posts.filter((p) => isPostPublic(p) && effPostIds.includes(p.id));
       const canSeePrivate = state.role === (sub.privateRecord?.ownerRole || 'member_a');
       main.innerHTML = `
-        <div class="crumb"><a href="#explore">← 返回探索首页</a> &nbsp;/&nbsp; 艺术与创作 / 郊野摄影</div>
-        <div class="panel stack" data-suburban-independent="true">
-          <span class="badge badge-warn" style="justify-self:start">独立品类 · AI 建议合并入「户外摄影」（管理员确认前保持独立 · 场景 53-B）</span>
-          <h1>郊野摄影（场景 53-B 独立品类样本）</h1>
+        <div class="crumb"><a href="#explore">← 返回探索首页</a> &nbsp;/&nbsp; 艺术与创作 / ${isMergedAsSuburbanPrimary ? '郊野摄影（已由旧链「户外摄影」合并为主品类 · 场景 53-B）' : '郊野摄影'}</div>
+        <div class="panel stack" data-suburban-independent="${isMergedAsSuburbanPrimary ? 'false' : 'true'}" ${isMergedAsSuburbanPrimary ? 'data-merged-primary="suburban-photo"' : ''}>
+          <span class="badge ${isMergedAsSuburbanPrimary ? 'badge-ok' : 'badge-warn'}" style="justify-self:start">${isMergedAsSuburbanPrimary ? '已合并主品类 · 吸收「户外摄影」并去重关联（场景 53-B）' : '独立品类 · AI 建议合并入「户外摄影」（管理员确认前保持独立 · 场景 53-B）'}</span>
+          <h1>郊野摄影（${isMergedAsSuburbanPrimary ? '场景 53-B 已合并主品类' : '场景 53-B 独立品类样本'}）</h1>
           <p class="muted">${esc(sub.summary)}</p>
           <div class="muted" style="font-size:12.5px">${esc(sub.contributionNote)}</div>
-          ${canSeePrivate ? `<div class="panel-tint" style="font-size:13px" data-private-record="suburban"><strong>[私密收藏 · 仅本人可见]</strong> ${esc(sub.privateRecord.title)}（归属：${esc(sub.privateRecord.ownerName)}）</div>` : ''}
+          ${canSeePrivate ? `<div class="panel-tint" style="font-size:13px" data-private-record="${isMergedAsSuburbanPrimary ? 'merged' : 'suburban'}"><strong>[私密收藏 · 仅本人可见]</strong> ${esc(sub.privateRecord.title)}（归属：${esc(sub.privateRecord.ownerName)}）</div>` : ''}
           <div class="row">
-            <button type="button" class="btn btn-outline btn-sm" id="tryUserMergeBtn">${isAdminNow ? '前往维护台确认合并 →' : '普通用户尝试确认合并（验证无效）'}</button>
-            <a class="btn btn-outline btn-sm" href="#hobby/outdoor-photo">查看主品类「户外摄影」</a>
+            ${!isMergedAsSuburbanPrimary ? `<button type="button" class="btn btn-outline btn-sm" id="tryUserMergeBtn">${isAdminNow ? '前往维护台确认合并 →' : '普通用户尝试确认合并（验证无效）'}</button>` : `<a class="btn btn-outline btn-sm" href="#admin">前往维护台回滚或核对日志 →</a>`}
+            <a class="btn btn-outline btn-sm" href="#hobby/outdoor-photo">${isMergedAsSuburbanPrimary ? '测试旧链 #hobby/outdoor-photo 跳转' : '查看甲品类「户外摄影」'}</a>
           </div>
           <div id="suburbanMergeFb" aria-live="polite"></div>
           <div style="border-top:1px solid var(--line);padding-top:12px">
@@ -1196,6 +1406,7 @@
             <strong>关联装备 (${subGear.length})：</strong>
             <div class="card-grid" style="margin-top:10px">${subGear.map((p) => renderProductCard(p)).join('')}</div>
           </div>
+          ${renderCollectionsBlock(effCols, isMergedAsSuburbanPrimary ? 'suburban-merged' : 'suburban-independent')}
           <div style="border-top:1px solid var(--line);padding-top:12px">
             <strong>关联公开讨论 (${subPosts.length})：</strong>
             <div class="post-list" style="margin-top:8px">${subPosts.map((p) => renderPostCard(p)).join('')}</div>
@@ -1249,11 +1460,15 @@
 
     const isFollowed = state.userProfile.followedHobbies.includes(hobby.id);
     // Scenario 53-B: When suburban-photo is merged into primary outdoor-photo, deduplicate & include unique associations while preserving versions & permissions
-    const isMergedPrimary = Boolean(cm && cm.merged && hobby.id === (cm.primaryId || 'outdoor-photo'));
+    const isMergedPrimary = Boolean(cm && cm.merged && hobby.id === 'outdoor-photo' && cmPrimaryId === 'outdoor-photo');
     const subData = isMergedPrimary ? (cm.suburbanData || {}) : null;
+    const priData53b = hobby.id === 'outdoor-photo' ? (cm?.primaryData || { postIds: ['post-3', 'post-53b-primary-only'], collections: [] }) : null;
     const effectiveWikiIds = [...new Set([...(hobby.wikiTerms || []), ...(subData?.wikiIds || [])])];
     const effectiveGearIds = [...new Set([...(hobby.relatedGearIds || []), ...(subData?.gearIds || [])])];
     const canSeeMergedPrivate = Boolean(isMergedPrimary && subData?.privateRecord && state.role === subData.privateRecord.ownerRole);
+    const hobbyVisibleCollections = priData53b
+      ? filterVisibleCollections(isMergedPrimary ? [...(priData53b.collections || []), ...(subData?.collections || [])] : (priData53b.collections || []))
+      : [];
 
     const linkedTerms = state.wikiTerms.filter((w) => effectiveWikiIds.includes(w.id) || w.hobbyIds.includes(hobby.id));
     const linkedGear = getActiveProducts().filter((p) => effectiveGearIds.includes(p.id));
@@ -1408,10 +1623,11 @@
       `}
 
       <!-- Linked Community Threads -->
+      ${priData53b ? `<section class="panel stack" style="margin-top:16px">${renderCollectionsBlock(hobbyVisibleCollections, isMergedPrimary ? 'outdoor-merged' : 'outdoor-independent')}</section>` : ''}
       <div class="section-head">
         <div>
           <span class="en">COMMUNITY DISCUSSIONS</span>
-          <h3>${esc(hobby.name)}相关社区讨论</h3>
+          <h3>${esc(hobby.name)}相关社区讨论 (${linkedPosts.length})</h3>
         </div>
         <a class="btn btn-dark btn-sm" href="#community" data-go-hobby-forum="${hobby.id}">进入${esc(hobby.name)}社区 / 发帖 →</a>
       </div>
@@ -1841,13 +2057,40 @@
       return items;
     };
 
+    const DERIVED_SCENARIOS = {
+      photography: ['旅行轻装', '日常扫街'],
+      'outdoor-photo': ['户外远景', '旅行轻装'],
+      badminton: ['新手初学', '休闲打球'],
+      coffee: ['家用手冲', '日常意式'],
+      running: ['日常慢跑', '新手初学']
+    };
+    const getProductScenarios = (p) => {
+      if (Array.isArray(p.scenarios) && p.scenarios.length > 0) return p.scenarios;
+      if (p.id === 'lens-z-18-140' || p.id === 'lens-e-18-135') return ['户外远景', '旅行轻装'];
+      if (p.id === 'cof-espresso') return ['日常意式'];
+      if (p.id === 'cof-v60' || p.id === 'cof-kettle' || p.id === 'cof-bean-yirga') return ['家用手冲'];
+      return DERIVED_SCENARIOS[p.hobbyId] || ['日常入门'];
+    };
+
+    const scopeForFacets = activeProducts.filter((p) => {
+      if (cf.hobby !== 'all' && p.hobbyId !== cf.hobby) return false;
+      if (cf.category !== 'all' && p.gearCategory !== cf.category) return false;
+      return true;
+    });
+    const availableBrands = [...new Set(scopeForFacets.map((p) => p.brand).filter(Boolean))];
+    const availableScenarios = [...new Set(scopeForFacets.flatMap((p) => getProductScenarios(p)).filter(Boolean))];
+    if (cf.brand !== 'all' && !availableBrands.includes(cf.brand)) cf.brand = 'all';
+    if (cf.scenario && cf.scenario !== 'all' && cf.scenario !== '全部场景' && !availableScenarios.includes(cf.scenario)) {
+      cf.scenario = 'all';
+    }
+
     const getCatalogMatchResult = () => {
       const baseFiltered = activeProducts.filter((p) => {
         if (cf.hobby !== 'all' && p.hobbyId !== cf.hobby) return false;
         if (cf.category !== 'all' && p.gearCategory !== cf.category) return false;
         if (cf.brand !== 'all' && p.brand !== cf.brand) return false;
         if (cf.scenario && cf.scenario !== 'all' && cf.scenario !== '全部场景') {
-          if (!p.scenarios || !p.scenarios.includes(cf.scenario)) return false;
+          if (!getProductScenarios(p).includes(cf.scenario)) return false;
         }
         if (cf.maxPrice !== 'all') {
           // Strict budget check per selected/default variant: missing/expired/member/promo/revoked NEVER satisfies budget!
@@ -1973,6 +2216,14 @@
         </div>
         <div class="hobby-gear-controls">
           <input class="form-control" type="search" id="catInlineQuery" value="${esc(cf.q || '')}" placeholder="搜索品牌或完整型号（如 Z30 / CHA-9500）" aria-label="搜索品牌或完整型号">
+          <select class="form-select" aria-label="按品牌筛选" id="catBrandSelect">
+            <option value="all" ${cf.brand === 'all' ? 'selected' : ''}>全部品牌</option>
+            ${availableBrands.map((b) => `<option value="${esc(b)}" ${cf.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
+          </select>
+          <select class="form-select" aria-label="按用途场景筛选" id="catScenarioSelect">
+            <option value="all" ${!cf.scenario || cf.scenario === 'all' || cf.scenario === '全部场景' ? 'selected' : ''}>全部场景</option>
+            ${availableScenarios.map((sc) => `<option value="${esc(sc)}" ${cf.scenario === sc ? 'selected' : ''}>${esc(sc)}</option>`).join('')}
+          </select>
           <select class="form-select" aria-label="预算筛选（按具体版本常规价）" id="catBudgetSelect">
             <option value="all" ${cf.maxPrice === 'all' ? 'selected' : ''}>全部预算</option>
             <option value="500" ${String(cf.maxPrice) === '500' ? 'selected' : ''}>≤ ¥500</option>
@@ -2081,6 +2332,18 @@
       saveState();
       rerenderCatalogGrid();
     });
+    const catBrand = document.getElementById('catBrandSelect');
+    if (catBrand) catBrand.addEventListener('change', (e) => {
+      state.catalogFilter.brand = e.target.value;
+      saveState();
+      rerenderCatalogGrid();
+    });
+    const catScenario = document.getElementById('catScenarioSelect');
+    if (catScenario) catScenario.addEventListener('change', (e) => {
+      state.catalogFilter.scenario = e.target.value;
+      saveState();
+      rerenderCatalogGrid();
+    });
     const catBudget = document.getElementById('catBudgetSelect');
     if (catBudget) catBudget.addEventListener('change', (e) => {
       state.catalogFilter.maxPrice = e.target.value;
@@ -2123,15 +2386,34 @@
     const relatedPosts = state.posts.filter((post) => isPostPublic(post) && (post.linkedGearIds || []).includes(p.id));
     const jdStatus = state.channels.jd.status;
 
-    // Build history bars for selected variant
-    const hist = v.history || [];
-    let historyHtml = '<p class="muted">当前规格版本暂无可留存历史采样点（AI 不补造采样点）。</p>';
+    // Build history bars for selected variant (strictly filtered by channel history-retention & non-revoked permissions)
+    const canRetainChHistory = (chKey) => {
+      const ch = state.channels && state.channels[chKey];
+      if (!ch) return false;
+      const st = ch.status || 'active';
+      if (st === 'revoked' || st === 'unauthorized' || st === 'display_only') return false;
+      if (ch.allowCompare === false || ch.retainHistory === false) return false;
+      return true;
+    };
+    const allowJdHist = canRetainChHistory('jd');
+    const allowTmallHist = canRetainChHistory('tmall');
+    const rawHist = v.history || [];
+    const hist = rawHist
+      .map((h) => ({
+        date: h.date,
+        jd: allowJdHist && typeof h.jd === 'number' ? h.jd : undefined,
+        tmall: allowTmallHist && typeof h.tmall === 'number' ? h.tmall : undefined
+      }))
+      .filter((h) => typeof h.jd === 'number' || typeof h.tmall === 'number');
+    let historyHtml = rawHist.length > 0
+      ? '<p class="muted" data-history-restricted="true">当前规格版本的历史采样所属渠道为仅展示、未授权或已撤权，无历史留存权限，相关派生历史已同步隐藏（AI 不补造采样点）。</p>'
+      : '<p class="muted">当前规格版本暂无可留存历史采样点（AI 不补造采样点）。</p>';
     if (hist.length > 0) {
       const vals = hist.flatMap((h) => [h.jd, h.tmall].filter((x) => typeof x === 'number'));
       const maxVal = Math.max(...vals, 1);
       const minVal = Math.min(...vals);
       historyHtml = `
-        <div class="muted">当前版本历史公开价区间：<strong>¥${minVal.toLocaleString()} – ¥${maxVal.toLocaleString()}</strong>（仅展示获准留存渠道采样点，缺失日留空不补造）</div>
+        <div class="muted">当前版本历史公开价区间：<strong>¥${minVal.toLocaleString()} – ¥${maxVal.toLocaleString()}</strong>（仅展示获准留存渠道采样点，仅展示/撤权渠道历史已过滤，缺失日留空不补造）</div>
         <div class="history-bars">
           ${hist.map((h) => `
             <div class="hbar-col">
@@ -2189,7 +2471,7 @@
                 </button>
               `).join('')}
             </div>
-            <p class="muted" style="margin-top:6px"><strong>当前版本适用范围：</strong>${esc(v.scopeNote)}</p>
+            <p class="muted" style="margin-top:6px"><strong>当前版本适用范围：</strong>${esc(v.scopeNote || v.specDelta || p.demandLevel || '')}</p>
           </div>
 
           <!-- Layer 3 & 4: Store SKUs & Quotes -->
@@ -2234,6 +2516,19 @@
                     </div>`;
                 }
                 const q = entry.quote;
+                if (entry.isExpired && !entry.canRetainHistory) {
+                  return `
+                    <div class="quote-row expired" data-quote-history-suppressed="true">
+                      <div style="flex:1;min-width:220px">
+                        <div class="row">
+                          <span class="badge badge-warn">[无历史留存权限 · 已隐藏历史报价] ${esc(entry.channel.name)}</span>
+                          <strong>${esc(entry.sku.store)}</strong>
+                        </div>
+                        <div class="muted" style="margin-top:4px">${esc(entry.channel.name)}当前仅获展示权或禁止留存历史，已过期历史报价不再呈现金额，不参与当前区间与预算。</div>
+                      </div>
+                      <span class="badge badge-warn">不参与区间与预算</span>
+                    </div>`;
+                }
                 const isLowest = qInfo.lowestPublic && qInfo.lowestPublic.quote === q && qInfo.lowestPublic.sku === entry.sku;
                 const isHighest = qInfo.highestPublic && qInfo.highestPublic.quote === q && qInfo.highestPublic.sku === entry.sku && qInfo.minPrice !== qInfo.maxPrice;
                 const excludedTag = entry.isDisplayOnly
@@ -2242,11 +2537,11 @@
                     ? '<span class="badge badge-warn">[会员专享 · 不计入公开区间与预算]</span>'
                     : entry.isPromo
                       ? '<span class="badge badge-warn">[促销/限时 · 不计入常规区间与预算]</span>'
-                      : entry.isOutOfStock && !q.expired
+                      : entry.isOutOfStock && !entry.isExpired
                         ? '<span class="badge badge-danger">[缺货 · 不计入区间与预算]</span>'
                         : '';
                 return `
-                  <div class="quote-row ${isLowest ? 'lowest' : ''} ${q.expired || !entry.validForBudget ? 'expired' : ''}">
+                  <div class="quote-row ${isLowest ? 'lowest' : ''} ${entry.isExpired || !entry.validForBudget ? 'expired' : ''}">
                     <div style="flex:1;min-width:220px">
                       <div class="row">
                         <span class="badge badge-dark">${esc(entry.channel.name)}</span>
@@ -2254,7 +2549,7 @@
                         <span class="badge ${entry.validForBudget ? 'badge-ok' : 'badge-warn'}">${esc(q.label)}</span>
                         ${isLowest ? `<span class="badge badge-lime">区间最低端点</span>` : ''}
                         ${isHighest ? `<span class="badge badge-lime">区间最高端点</span>` : ''}
-                        ${q.expired ? `<span class="badge badge-warn">[历史参考 · ${esc(String(q.observedAt || '').slice(0, 10))}]</span>` : ''}
+                        ${entry.isExpired ? `<span class="badge badge-warn">[历史参考 · ${esc(String(q.observedAt || '').slice(0, 10))}${entry.expiredByAge ? (entry.isNicheCadence ? ' · 满7天到期' : ' · 满24h到期') : ''}]</span>` : ''}
                         ${excludedTag}
                       </div>
                       <div class="muted" style="margin-top:4px">原始店铺标题：${esc(entry.sku.rawTitle)}</div>
@@ -2264,8 +2559,8 @@
                       ${entry.sku.filteredPromoNote ? `<div class="badge badge-warn" style="margin-top:5px;white-space:normal">[限时价已过滤 · 场景15] ${esc(entry.sku.filteredPromoNote)}</div>` : ''}
                     </div>
                     <div style="text-align:right">
-                      <div class="${q.expired ? 'cost-expired' : 'cost'}">¥${q.price.toLocaleString()}</div>
-                      <div class="muted">${entry.sku.inStock ? '有货可购' : '缺货/失效'}</div>
+                      <div class="${entry.isExpired ? 'cost-expired' : 'cost'}">¥${q.price.toLocaleString()}</div>
+                      <div class="muted">${entry.isExpired ? '已过期/历史参考' : (entry.sku.inStock ? '有货可购' : '缺货/失效')}</div>
                     </div>
                   </div>`;
               }).join('')}
@@ -2303,18 +2598,21 @@
           <div class="matrix-wrap">
             <table class="cmp-table" style="min-width:0">
               <tbody>
-                ${Object.entries(Object.assign({}, p.commonSpecs, v.variantSpecs || {})).map(([k, val]) => `
+                ${Object.entries(Object.assign({}, p.commonSpecs || (p.specs && !Array.isArray(p.specs) ? p.specs : {}), v.variantSpecs || {})).map(([k, val]) => `
                   <tr><th style="width:34%;background:#f5f6f1">${esc(k)}</th><td>${esc(val)}</td></tr>
                 `).join('')}
-                <tr><th style="background:#f5f6f1">D 适用人群（具体需求与限制）</th><td>${esc(p.compareTraits.fitFor)}</td></tr>
+                ${Array.isArray(p.specs) ? p.specs.map((s) => `
+                  <tr><th style="width:34%;background:#f5f6f1">${esc(s.key)}</th><td>${esc(s.val)}${s.source ? ` <span class="muted">(${esc(s.source)})</span>` : ''}</td></tr>
+                `).join('') : ''}
+                <tr><th style="background:#f5f6f1">D 适用人群（具体需求与限制）</th><td>${esc(p.compareTraits?.fitFor || p.compareTraits?.fit || p.demandLevel || '—')}</td></tr>
                 ${p.updateTier ? `<tr><th style="background:#f5f6f1">报价更新周期</th><td>${esc(p.updateTier)}（V1.0 不采集限时优惠）</td></tr>` : ''}
               </tbody>
             </table>
           </div>
-          ${p.wikiTerms.length ? `
+          ${(p.wikiTerms || []).length ? `
             <div class="row">
               <span class="muted">I 相关知识与术语百科：</span>
-              ${p.wikiTerms.map((tid) => {
+              ${(p.wikiTerms || []).map((tid) => {
                 const t = state.wikiTerms.find((w) => w.id === tid);
                 return t ? `<a class="btn btn-outline btn-sm" href="#wiki/${t.id}?back=product/${p.id}">${esc(t.title)} →</a>` : '';
               }).join('')}
@@ -2333,7 +2631,7 @@
             </div>
           ` : `
             <div class="stack">
-              ${p.evidence.map((ev) => `
+              ${(p.evidence || []).length ? (p.evidence || []).map((ev) => `
                 <div style="border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:#fafbf8">
                   <div class="between">
                     <span class="badge ${ev.sourceType.includes('缺失') ? 'badge-warn' : ev.sourceType.includes('实测') ? 'badge-ok' : ''}">${esc(ev.sourceType)}</span>
@@ -2342,7 +2640,7 @@
                   <div style="font-weight:650;margin-top:5px">${esc(ev.label)}</div>
                   <div class="muted" style="margin-top:2px">来源：${esc(ev.detail)}</div>
                 </div>
-              `).join('')}
+              `).join('') : `<div class="muted" style="font-size:13px">${p.isSimulatedSample ? '模拟样本暂无真实玩家实测，仅用于场景 53-A 套机防重算验证。' : '当前版本暂无额外实测条目，请结合上方优缺点与适用人群判断。'}</div>`}
             </div>
           `}
           <div style="border-top:1px solid var(--line);padding-top:12px">
@@ -2358,7 +2656,7 @@
         <div class="split-2">
           <div>
             <h4>G 搭配建议与兼容性</h4>
-            <p class="muted" style="margin-top:6px">${esc(p.compareTraits.compatibility)}</p>
+            <p class="muted" style="margin-top:6px">${esc(p.compareTraits?.compatibility || p.compareTraits?.fit || p.upgradeNote || '按具体规格与接口核对兼容性。')}</p>
             <div class="row" style="margin-top:10px">
               <a class="btn btn-dark btn-sm" href="#kits">放进整套方案检查预算与兼容性 →</a>
             </div>
@@ -2856,6 +3154,7 @@
           <div class="row">
             <span class="muted" style="font-weight:700">快速验证替换与 53-A 场景：</span>
             <button type="button" class="btn btn-dark btn-sm" id="preset53ABundleBtn">53-A：Z30 变焦套机（含镜头仅计1次）</button>
+            <button type="button" class="btn btn-lime btn-sm" id="preset53ADedupeBtn">53-A：套机+同款单镜模拟去重</button>
             <button type="button" class="btn btn-outline btn-sm" id="swapCompatibleBtn">53-A 试配兼容（Z 24mm）</button>
             <button type="button" class="btn btn-outline btn-sm" id="swapIncompatibleBtn">换入不兼容（索尼 E 18-135）</button>
             <button type="button" class="btn btn-outline btn-sm" id="swapUnknownCompatBtn">53-A 试配未知（示范镜头 A）</button>
@@ -2870,20 +3169,32 @@
               if (!p) return '';
               const v = getVariant(p, item.variantId);
               const qi = evaluateVariantQuotes(p, v);
-              const swapCandidates = DATA.products.filter((cand) => cand.gearCategory === p.gearCategory || cand.hobbyId === p.hobbyId);
+              const di = (ev.itemDedupeInfo && ev.itemDedupeInfo[idx]) || { qty: Math.max(1, Number(item.qty) || 1), dedupedQty: 0, billableQty: Math.max(1, Number(item.qty) || 1), differentVariant: false };
+              const swapCandidates = getActiveProducts().filter((cand) => cand.gearCategory === p.gearCategory || cand.hobbyId === p.hobbyId);
+              const dedupeBadge = di.dedupedQty > 0 && di.billableQty === 0
+                ? `<span class="badge badge-lime" data-dedupe-status="full">[已含于套机 · 去重 ${di.dedupedQty} 支，计费 0 支]</span>`
+                : di.dedupedQty > 0 && di.billableQty > 0
+                  ? `<span class="badge badge-ok" data-dedupe-status="partial">[套机已含 ${di.dedupedQty} 支，额外单买 ${di.billableQty} 支计费]</span>`
+                  : di.differentVariant
+                    ? `<span class="badge badge-warn" data-dedupe-status="diff-variant">[不同版本 · 不与套机黑版去重 · 独立计费 ${di.billableQty} 支]</span>`
+                    : '';
               return `
-                <div class="quote-row" style="align-items:center">
+                <div class="quote-row" style="align-items:center" data-kit-item-id="${esc(p.id)}" data-kit-item-variant="${esc(v.id)}">
                   <div style="flex:1;min-width:230px">
                     <div class="row">
                       <span class="badge">${esc(p.gearCategory)}</span>
                       <a href="#product/${p.id}"><strong>${esc(p.name)}</strong> ↗</a>
                       ${item.owned ? `<span class="badge badge-ok">[已有沿用 · 不计新增支出]</span>` : ''}
+                      ${dedupeBadge}
                       ${!qi.hasValidPrice ? `<span class="badge badge-warn">[缺有效报价]</span>` : ''}
                     </div>
-                    <div class="muted" style="margin-top:4px">规格：${esc(v.label)} · ${qi.hasValidPrice ? `单价 ¥${qi.lowestPublic.quote.price.toLocaleString()}` : '暂无实时报价'}</div>
+                    <div class="muted" style="margin-top:4px">规格：${esc(v.label)} · ${qi.hasValidPrice ? `单价 ¥${qi.lowestPublic.quote.price.toLocaleString()} × 数量 ${di.qty}（计费 ${di.billableQty}）` : '暂无实时报价'}</div>
                     <div class="row" style="margin-top:8px">
                       <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:650">
                         <input type="checkbox" data-kit-owned="${idx}" ${item.owned ? 'checked' : ''}> 我已有 / 沿用
+                      </label>
+                      <label style="font-size:12.5px">数量：
+                        <input type="number" data-kit-qty="${idx}" value="${di.qty}" min="1" max="5" style="width:56px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff">
                       </label>
                       <label style="font-size:12.5px">替换单件：
                         <select data-kit-swap="${idx}" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff">
@@ -2899,8 +3210,8 @@
                     </div>
                   </div>
                   <div class="row">
-                    <strong class="${qi.hasValidPrice ? 'cost' : 'muted'}" style="font-size:18px">
-                      ${qi.hasValidPrice ? `¥${(qi.lowestPublic.quote.price * (item.qty || 1)).toLocaleString()}` : '待补价'}
+                    <strong class="${qi.hasValidPrice ? 'cost' : 'muted'}" style="font-size:18px" data-kit-line-total="${idx}">
+                      ${di.billableQty === 0 ? '¥0（套机已含）' : (qi.hasValidPrice ? `¥${(qi.lowestPublic.quote.price * di.billableQty).toLocaleString()}` : '待补价')}
                     </strong>
                     <button type="button" class="btn btn-ghost btn-sm" data-kit-remove="${idx}" aria-label="移除 ${esc(p.name)}">移除</button>
                   </div>
@@ -3037,6 +3348,16 @@
       });
     });
 
+    main.querySelectorAll('[data-kit-qty]').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const idx = Number(inp.dataset.kitQty);
+        state.activeKit.items[idx].qty = Math.max(1, Math.min(5, Number(inp.value) || 1));
+        if (state.role === 'guest') state.guestDraftModified = true;
+        saveState();
+        renderKits(main);
+      });
+    });
+
     main.querySelectorAll('[data-kit-remove]').forEach((b) => {
       b.addEventListener('click', () => {
         state.activeKit.items.splice(Number(b.dataset.kitRemove), 1);
@@ -3060,6 +3381,24 @@
       if (state.role === 'guest') state.guestDraftModified = true;
       saveState();
       showToast('已载入 Z30 变焦套机（含镜头数量为 1，总价 ¥4,199 不重复计价）');
+      renderKits(main);
+    });
+
+    const p53ADedupeBtn = document.getElementById('preset53ADedupeBtn');
+    if (p53ADedupeBtn) p53ADedupeBtn.addEventListener('click', () => {
+      state.activeKit = {
+        id: 'user-kit-active',
+        name: '临时方案：Z30 套机 + 同款单镜模拟去重（场景 53-A）',
+        hobbyId: 'photography',
+        budget: 6000,
+        items: [
+          { productId: 'cam-z30', variantId: 'kit-1650', qty: 1, owned: false, note: '套机已含 16-50mm 黑色标配镜头 ×1' },
+          { productId: 'lens-z-16-50-sim', variantId: 'z-1650-std', qty: 1, owned: false, note: '模拟同款单镜：首支自动去重不重算，增至 2 支或换银色版时单独计费' }
+        ]
+      };
+      if (state.role === 'guest') state.guestDraftModified = true;
+      saveState();
+      showToast('已载入 Z30 套机 + 同款模拟单镜（首支去重总价仍为 ¥4,199；可改数量=2 或切银色版验证差异）');
       renderKits(main);
     });
 
@@ -3877,6 +4216,7 @@
     const viewerAcc = currentAccount();
     const isThreadRestricted = Boolean((post.hiddenByAdmin || post.isPrivate || post.retracted) && state.role !== 'admin');
     const isViewerAuthor = Boolean(viewerAcc && viewerAcc.name === post.author);
+    const canAuthorManage = Boolean(isViewerAuthor && !post.deletedByAccountClosure);
     const hideBodyPreview = isThreadRestricted && !isViewerAuthor;
     const threadLiked = isPostLikedByCurrent(post.id);
     const hobby = state.hobbies.find((h) => h.id === post.hobbyId);
@@ -3889,9 +4229,11 @@
           ${hobby ? `&nbsp;/&nbsp; <a href="#hobby/${hobby.id}">${esc(hobby.name)}指南 ↗</a>` : ' &nbsp;/&nbsp; 暂未归类讨论'}
         </div>
         <div class="row">
-          <button type="button" class="btn btn-outline btn-sm" id="retractPostBtn">${post.retracted ? '恢复此帖（恢复 AI 引用）' : '撤回此帖（测试 AI 引用失效 · 场景19）'}</button>
-          <button type="button" class="btn btn-outline btn-sm" id="editPostBtn">模拟作者修订原帖</button>
-          <button type="button" class="btn ${threadLiked ? 'btn-lime' : 'btn-outline'} btn-sm like-btn" id="likePostBtn" aria-label="点赞" aria-pressed="${threadLiked ? 'true' : 'false'}" data-like-state="${threadLiked ? 'liked' : 'unliked'}">
+          ${canAuthorManage ? `
+            <button type="button" class="btn btn-outline btn-sm" id="retractPostBtn">${post.retracted ? '恢复此帖（恢复 AI 引用）' : '撤回此帖（测试 AI 引用失效 · 场景19）'}</button>
+            <button type="button" class="btn btn-outline btn-sm" id="editPostBtn">作者修订原帖</button>
+          ` : `<span class="badge" data-author-guard="readonly">仅原帖作者可撤回/修订</span>`}
+          <button type="button" class="btn ${threadLiked ? 'btn-lime' : 'btn-outline'} btn-sm like-btn" id="likePostBtn" aria-label="点赞" aria-pressed="${threadLiked ? 'true' : 'false'}" data-like-state="${threadLiked ? 'liked' : 'unliked'}" ${hideBodyPreview ? 'disabled' : ''}>
             <span class="like-icon" aria-hidden="true">${threadLiked ? '♥' : '♡'}</span>
             <span class="like-label">点赞</span>
             <span class="like-count" data-like-count="${post.id}">${post.likes || 0}</span>
@@ -3969,7 +4311,12 @@
       </section>
     `;
 
-    document.getElementById('retractPostBtn').addEventListener('click', () => {
+    const retractBtn = document.getElementById('retractPostBtn');
+    if (retractBtn) retractBtn.addEventListener('click', () => {
+      if (!canAuthorManage) {
+        showToast('仅原帖作者可撤回或恢复此帖');
+        return;
+      }
       post.retracted = !post.retracted;
       saveState();
       showToast(post.retracted ? '已撤回此帖：AI 再次回答时将不再引用该失效依据' : '已恢复此帖');
@@ -3977,6 +4324,10 @@
     });
 
     document.getElementById('likePostBtn').addEventListener('click', () => {
+      if (hideBodyPreview) {
+        showToast('原内容已不可用，无法点赞');
+        return;
+      }
       if (state.role === 'guest') {
         openLoginPrompt('为社区帖子点赞');
         return;
@@ -4036,7 +4387,12 @@
       });
     });
 
-    document.getElementById('editPostBtn').addEventListener('click', () => {
+    const editBtn = document.getElementById('editPostBtn');
+    if (editBtn) editBtn.addEventListener('click', () => {
+      if (!canAuthorManage) {
+        showToast('仅原帖作者可修订原帖');
+        return;
+      }
       openModal('EDIT POST', '修订原帖（全局、品类与装备页入口同步更新）', `
         <form id="editPostForm" class="stack">
           <div class="field"><label for="epBody">补充修订内容</label><textarea id="epBody" rows="4">${esc(post.body)}</textarea></div>
@@ -4045,6 +4401,11 @@
       `);
       document.getElementById('editPostForm').addEventListener('submit', (e) => {
         e.preventDefault();
+        if (!canAuthorManage) {
+          closeModal();
+          showToast('仅原帖作者可保存修订');
+          return;
+        }
         post.body = document.getElementById('epBody').value.trim();
         post.updatedAt = '2026-12-13 16:35';
         saveState();
@@ -4562,16 +4923,67 @@
 
   /* ---------- 10. Contextual AI Assistant Drawer ---------- */
 
-  function openAiWithContext(ctx) {
-    state.aiContext = ctx;
-    state.aiOpen = true;
-    saveState();
-    renderAiDrawer();
+  let aiDrawerReturnFocusEl = null;
+
+  function getFocusableElements(container) {
+    if (!container) return [];
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return [...container.querySelectorAll(selector)].filter((el) => {
+      if (el.hidden || el.closest('[hidden]')) return false;
+      const style = window.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden';
+    });
   }
 
-  function renderAiDrawer() {
+  function setBackgroundInertForAi(inertOn) {
+    ['header.topbar', 'main#appMain', 'footer.site-footer'].forEach((sel) => {
+      const node = document.querySelector(sel);
+      if (!node) return;
+      if (inertOn) {
+        node.setAttribute('aria-hidden', 'true');
+        node.inert = true;
+      } else {
+        node.removeAttribute('aria-hidden');
+        node.inert = false;
+      }
+    });
+  }
+
+  function openAiDrawer(ctx, triggerEl) {
+    const backdrop = document.getElementById('aiBackdrop');
+    const active = triggerEl || document.activeElement;
+    if (active && backdrop && !backdrop.contains(active) && typeof active.focus === 'function') {
+      aiDrawerReturnFocusEl = active;
+    }
+    if (ctx !== undefined) state.aiContext = ctx;
+    state.aiOpen = true;
+    saveState();
+    renderAiDrawer(true);
+  }
+
+  function closeAiDrawer() {
+    state.aiOpen = false;
+    saveState();
+    const backdrop = document.getElementById('aiBackdrop');
+    if (backdrop) backdrop.hidden = true;
+    setBackgroundInertForAi(false);
+    const target = (aiDrawerReturnFocusEl && document.contains(aiDrawerReturnFocusEl))
+      ? aiDrawerReturnFocusEl
+      : document.getElementById('openAiBtn');
+    aiDrawerReturnFocusEl = null;
+    if (target && typeof target.focus === 'function') {
+      target.focus();
+    }
+  }
+
+  function openAiWithContext(ctx) {
+    openAiDrawer(ctx, document.activeElement);
+  }
+
+  function renderAiDrawer(moveFocusOnOpen = false) {
     const backdrop = document.getElementById('aiBackdrop');
     backdrop.hidden = !state.aiOpen;
+    setBackgroundInertForAi(!!state.aiOpen);
     if (!state.aiOpen) return;
 
     const body = document.getElementById('aiBody');
@@ -4753,9 +5165,7 @@
     });
     body.querySelectorAll('[data-ai-cite]').forEach((a) => {
       a.addEventListener('click', () => {
-        state.aiOpen = false;
-        saveState();
-        document.getElementById('aiBackdrop').hidden = true;
+        closeAiDrawer();
       });
     });
     const clearCtx = document.getElementById('clearAiCtxBtn');
@@ -4799,6 +5209,15 @@
     });
 
     bindCommonButtons(body);
+
+    const drawer = backdrop.querySelector('.ai-drawer');
+    if (drawer && (moveFocusOnOpen || !drawer.contains(document.activeElement))) {
+      const focusables = getFocusableElements(drawer);
+      const firstTarget = document.getElementById('closeAiBtn') || focusables[0] || drawer;
+      if (firstTarget && typeof firstTarget.focus === 'function') {
+        firstTarget.focus();
+      }
+    }
   }
 
   function submitAiPrompt(q, fromGuide = false) {
@@ -5116,21 +5535,15 @@
 
   /* ---------- Global Chrome Listeners ---------- */
 
-  document.getElementById('openAiBtn').addEventListener('click', () => {
-    state.aiOpen = true;
-    saveState();
-    renderAiDrawer();
+  document.getElementById('openAiBtn').addEventListener('click', (e) => {
+    openAiDrawer(undefined, e.currentTarget);
   });
   document.getElementById('closeAiBtn').addEventListener('click', () => {
-    state.aiOpen = false;
-    saveState();
-    document.getElementById('aiBackdrop').hidden = true;
+    closeAiDrawer();
   });
   document.getElementById('aiBackdrop').addEventListener('click', (e) => {
     if (e.target.id === 'aiBackdrop') {
-      state.aiOpen = false;
-      saveState();
-      e.target.hidden = true;
+      closeAiDrawer();
     }
   });
   document.getElementById('closeModalBtn').addEventListener('click', closeModal);
@@ -5168,10 +5581,33 @@
 
   window.addEventListener('hashchange', renderApp);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.aiOpen) {
-      state.aiOpen = false;
-      saveState();
-      document.getElementById('aiBackdrop').hidden = true;
+    if (!state.aiOpen) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeAiDrawer();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const drawer = document.querySelector('#aiBackdrop .ai-drawer');
+      if (!drawer) return;
+      const focusables = getFocusableElements(drawer);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        drawer.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!drawer.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 

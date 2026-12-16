@@ -1329,6 +1329,7 @@ dialog.r2p-modal::backdrop { background: rgba(14, 24, 18, .64); backdrop-filter:
 @media (max-width: 700px) {
   .hobby-gear-controls { width: 100%; }
   .hobby-gear-controls .form-control { flex: 1; min-width: 0; }
+  .hobby-gear-controls .form-select { max-width: 100%; }
 }
 
 /* ---------- Scalable Single-Row Category Bar + Grouped Popover ---------- */

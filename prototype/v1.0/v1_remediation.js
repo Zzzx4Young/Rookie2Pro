@@ -12,10 +12,12 @@ window.R2P_REMED = {
       channelLedger: {
         jd: { name: '京东', auth: 'simulated_pilot', mode: 'full', retainHistory: true, calls: 7, lastSuccess: '2026-12-13 15:40', note: '模拟试点许可（非真实平台授权）' },
         taobao: { name: '淘宝', auth: 'unauthorized', mode: 'off', retainHistory: false, calls: 0, lastSuccess: '—', note: '默认关闭：未核验商家与平台授权（0 调用）' },
-        tmall: { name: '天猫', auth: 'simulated_pilot', mode: 'display_only', retainHistory: false, calls: 4, lastSuccess: '2026-12-13 15:20', note: '模拟仅展示禁留存：不入历史曲线、日志或方案快照' },
+        tmall: { name: '天猫', auth: 'simulated_pilot', mode: 'full', retainHistory: true, calls: 4, lastSuccess: '2026-12-13 15:20', note: '模拟试点许可（与前台渠道初始状态一致，可一键设为仅展示/撤权验证场景 67）' },
         pdd: { name: '拼多多', auth: 'unauthorized', mode: 'off', retainHistory: false, calls: 0, lastSuccess: '—', note: '默认关闭：未取得授权（0 调用）' },
         douyin: { name: '抖音电商', auth: 'simulated_pilot', mode: 'full', retainHistory: true, calls: 3, lastSuccess: '2026-12-13 14:10', note: '模拟逐店常规价核验（已过滤限时价）' }
       },
+      // M-01: Simulated verification reference clock for 24h / 7d expiry boundary evaluation (Scenario 48 & 67)
+      quoteSimClock: '2026-12-13 15:45:00',
       // P0-02: Self-service account deletion records & 24h reuse cooldown
       deletedAccounts: [], // { accountId, name, bindings:{phone,email,wechat}, deletedAtLabel, hoursElapsed, purged24h, backupReplayed30d, reuseAbuseCount }
       // Scenario 54: Admin permission revocation test state
@@ -28,19 +30,33 @@ window.R2P_REMED = {
         aliasName: '郊野摄影',
         merged: false,
         mistakenOffline: false,
-        // Pre-populated unique & overlapping associations (referencing existing data.js IDs only, zero fabricated real data)
+        // Pre-populated unique & overlapping associations (simulated samples explicitly marked [模拟样本])
+        primaryData: {
+          name: '户外摄影',
+          postIds: ['post-3', 'post-53b-primary-only'],
+          collections: [
+            { id: 'col-53b-shared', title: '[模拟样本 · 重叠收藏] 轻量旅行定焦与三脚架取舍合集', visibility: 'public', ownerRole: 'member_a', ownerName: '林小满', source: '社区实拍整理', version: 'v1.0' },
+            { id: 'col-53b-primary-pub', title: '[模拟样本 · 甲独有收藏] 户外高海拔防失温拍摄备忘', visibility: 'public', ownerRole: 'member_b', ownerName: '陈远', source: '户外摄影专题', version: 'v1.0' },
+            { id: 'col-53b-primary-priv', title: '[模拟样本 · 甲独有私密收藏] 林小满个人户外摄影预算底稿', visibility: 'private', ownerRole: 'member_a', ownerName: '林小满', source: '个人私密收藏', version: 'v1.0' }
+          ]
+        },
         suburbanData: {
           name: '郊野摄影',
           en: 'SUBURBAN PHOTOGRAPHY',
           summary: '城市近郊与公园轻户外拍摄（AI 识别与「户外摄影」高度重叠，管理员确认前保持独立）。',
           wikiIds: ['focal-length', 'hiking-pack-volume'], // focal-length overlaps outdoor-photo; hiking-pack-volume is unique to suburban-photo
           gearIds: ['cam-z30', 'lens-z-24', 'hike-osprey-daylite'], // cam-z30 & lens-z-24 overlap; hike-osprey-daylite is unique
-          postIds: ['post-3'],
+          postIds: ['post-3', 'post-53b-suburban-only'], // post-3 overlaps outdoor-photo; post-53b-suburban-only is unique
           contributionNote: '贡献记录：林小满整理 · 来源：社区实拍经验 · 版本 v1.0',
+          collections: [
+            { id: 'col-53b-shared', title: '[模拟样本 · 重叠收藏] 轻量旅行定焦与三脚架取舍合集', visibility: 'public', ownerRole: 'member_a', ownerName: '林小满', source: '社区实拍整理', version: 'v1.0' },
+            { id: 'col-53b-suburban-pub', title: '[模拟样本 · 乙独有收藏] 周末近郊公园日出机位公开清单', visibility: 'public', ownerRole: 'member_b', ownerName: '陈远', source: '郊野摄影实测', version: 'v1.0' },
+            { id: 'col-53b-suburban-priv', title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）', visibility: 'private', ownerRole: 'member_a', ownerName: '林小满', source: '个人私密收藏', version: 'v1.0' }
+          ],
           privateRecord: {
             ownerRole: 'member_a',
             ownerName: '林小满',
-            title: '仅本人可见私密收藏：京郊晨拍轻装清单笔记',
+            title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）',
             visibility: 'private'
           }
         },
@@ -238,7 +254,28 @@ window.R2P_REMED = {
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <span class="badge badge-ok">M-01 已确认：未注明期限时热门/普通 24h 到期、冷门 7 天到期（失败不顺延）</span>
-            <button type="button" class="btn btn-outline btn-sm" id="simQuoteExpiryBtn" ${!isAdmin ? 'disabled' : ''}>测 24h/7d 到期前一秒与到期退出（场景48）</button>
+            <button type="button" class="btn btn-outline btn-sm" id="simQuoteExpiryBtn" ${!isAdmin ? 'disabled' : ''}>一键切换 24h 到期时刻（场景48 &amp; 67）</button>
+          </div>
+        </div>
+        <div class="panel-tint stack" style="font-size:12.5px" data-m01-clock-panel="true">
+          <div class="between" style="gap:8px;flex-wrap:wrap">
+            <div>
+              <strong>[模拟核验时钟 · 真实联动区间与预算]</strong> 当前基准时间：
+              <code id="m01SimClockVal" style="font-weight:700">${esc(rem.quoteSimClock || '2026-12-13 15:45:00')}</code>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <a class="btn btn-outline btn-sm" href="#product/cyc-giant-escape">查 Escape 2（24h 样本）↗</a>
+              <a class="btn btn-outline btn-sm" href="#product/climb-shoe-finale">查 Finale（7天样本）↗</a>
+              <a class="btn btn-outline btn-sm" href="#catalog">查装备库预算联动 ↗</a>
+              <a class="btn btn-outline btn-sm" href="#kits">查方案预算联动 ↗</a>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn ${(rem.quoteSimClock || '2026-12-13 15:45:00') === '2026-12-13 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-13 15:45:00" ${!isAdmin ? 'disabled' : ''}>恢复默认基准 (12-13 15:45:00)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-14 14:29:59' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-14 14:29:59" ${!isAdmin ? 'disabled' : ''}>24h 到期前 1 秒 (12-14 14:29:59 · Escape 2 可比)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-14 14:30:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-14 14:30:00" ${!isAdmin ? 'disabled' : ''}>24h 到期时刻 (12-14 14:30:00 · Escape 2 失效)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-17 10:59:59' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-17 10:59:59" ${!isAdmin ? 'disabled' : ''}>7天到期前 1 秒 (12-17 10:59:59 · Finale 可比)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-17 11:00:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-17 11:00:00" ${!isAdmin ? 'disabled' : ''}>7天到期时刻 (12-17 11:00:00 · Finale 失效)</button>
           </div>
         </div>
         <div class="matrix-wrap">
@@ -278,12 +315,33 @@ window.R2P_REMED = {
 
   bindChannelLedgerEvents(ctx, main, isAdmin, rerender) {
     const { state, saveState, showToast } = ctx;
+    const applySimClock = (ts, desc) => {
+      state.remed.quoteSimClock = ts;
+      state.remed.m01SimNote = desc;
+      saveState();
+      rerender();
+    };
     const expBtn = document.getElementById('simQuoteExpiryBtn');
     if (expBtn) expBtn.addEventListener('click', () => {
       if (!isAdmin) return;
-      state.remed.m01SimNote = '[场景 48 · M-01 已确认报价期限核验] ① 热门/普通商品（如 Escape 2）：满 23h59m59s 仍可比价，满 24h00m00s 立即退出当前比价与预算；② 冷门商品（如 Finale 攀岩鞋）：满 6天23h59m59s 可比，满 7天 立即退出；③ 更新失败不顺延；④ 获准留存展示渠道标注核验日期作历史参考，禁留存渠道（如天猫）仅提示缺价原因。';
-      saveState();
-      rerender();
+      applySimClock(
+        '2026-12-14 14:30:00',
+        '[场景 48 & 67 · 模拟核验时钟已推进至 2026-12-14 14:30:00] 热门/普通商品（如 Escape 2，核验于 12-13 14:30）恰好满 24h00m00s，已实时退出当前比价区间与预算；冷门商品（如 Finale，核验于 12-10 11:00）未满 7 天仍可比价。可点击下方按钮分别核对 24h/7d 到期前 1 秒与到期时刻。'
+      );
+    });
+    main.querySelectorAll('[data-m01-clock]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const ts = b.dataset.m01Clock;
+        const labelMap = {
+          '2026-12-13 15:45:00': '[模拟时钟已恢复默认 2026-12-13 15:45:00] 热门/普通与冷门样本均在有效核验期内。',
+          '2026-12-14 14:29:59': '[24h 到期前 1 秒 · 2026-12-14 14:29:59] Escape 2 距核验 23h59m59s，仍可比价（约 ¥2,498）且可参与预算判断。',
+          '2026-12-14 14:30:00': '[24h 到期时刻 · 2026-12-14 14:30:00] Escape 2 满 24h00m00s，已退出当前比价区间与预算（获准留存渠道仅标核验日期作历史参考，禁留存渠道仅提示缺价原因）。',
+          '2026-12-17 10:59:59': '[7天到期前 1 秒 · 2026-12-17 10:59:59] 冷门款 Finale 距核验 6天23h59m59s，仍可比价（约 ¥899）且可参与预算判断。',
+          '2026-12-17 11:00:00': '[7天到期时刻 · 2026-12-17 11:00:00] 冷门款 Finale 满 7天00h00m00s，已退出当前比价区间与预算。'
+        };
+        applySimClock(ts, labelMap[ts] || `[模拟时钟已切换至 ${ts}]`);
+      });
     });
     main.querySelectorAll('[data-m01-act]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -337,12 +395,18 @@ window.R2P_REMED = {
   renderCategoryMergePanel(ctx, isAdmin) {
     const { state, esc } = ctx;
     const cm = state.remed.categoryMerge;
-    const sub = cm.suburbanData || { wikiIds: ['focal-length', 'hiking-pack-volume'], gearIds: ['cam-z30', 'lens-z-24', 'hike-osprey-daylite'], postIds: ['post-3'], contributionNote: '林小满整理 · v1.0', privateRecord: { ownerRole: 'member_a', ownerName: '林小满', title: '仅本人可见私密收藏：京郊晨拍轻装清单笔记' } };
-    const primaryHobby = state.hobbies.find((h) => h.id === (cm.primaryId || 'outdoor-photo'));
+    const primaryId = cm.primaryId || 'outdoor-photo';
+    const primaryName = primaryId === 'suburban-photo' ? '郊野摄影' : '户外摄影';
+    const aliasName = primaryId === 'suburban-photo' ? '户外摄影' : '郊野摄影';
+    const priData = cm.primaryData || { postIds: ['post-3', 'post-53b-primary-only'], collections: [] };
+    const sub = cm.suburbanData || { wikiIds: ['focal-length', 'hiking-pack-volume'], gearIds: ['cam-z30', 'lens-z-24', 'hike-osprey-daylite'], postIds: ['post-3', 'post-53b-suburban-only'], collections: [], contributionNote: '林小满整理 · v1.0', privateRecord: { ownerRole: 'member_a', ownerName: '林小满', title: '[模拟样本 · 乙独有私密收藏] 京郊晨拍轻装清单笔记（仅本人可见）' } };
+    const primaryHobby = state.hobbies.find((h) => h.id === 'outdoor-photo');
     const pWiki = primaryHobby ? primaryHobby.wikiTerms : ['focal-length', 'outdoor-weather-safety'];
     const pGear = primaryHobby ? primaryHobby.relatedGearIds : ['cam-z30', 'lens-z-24', 'lens-z-18-140'];
     const mergedWikiCount = new Set([...pWiki, ...sub.wikiIds]).size;
     const mergedGearCount = new Set([...pGear, ...sub.gearIds]).size;
+    const mergedPostCount = new Set([...(priData.postIds || ['post-3']), ...(sub.postIds || ['post-3'])]).size;
+    const mergedColCount = new Set([...(priData.collections || []).map((c) => c.id), ...(sub.collections || []).map((c) => c.id)]).size;
     return `
       <article class="panel stack" style="margin-top:14px">
         <div class="between">
@@ -353,27 +417,30 @@ window.R2P_REMED = {
           <span class="badge badge-ok">P1-06 已确认 B：管理员确认主品类后合并</span>
         </div>
         <div class="muted" style="font-size:12.5px">
-          AI 已识别相似品类「<strong>郊野摄影</strong>（<a href="#hobby/suburban-photo">#hobby/suburban-photo</a>）」与「<strong>户外摄影</strong>（<a href="#hobby/outdoor-photo">#hobby/outdoor-photo</a>）」。AI 建议与普通用户尝试确认均不改变两者；管理员指定主品类并确认后，旧名搜索与旧链自动跳转主品类，知识/装备/帖子/收藏关联去重并保留独有项，贡献、来源、版本与私密权限不变。
+          AI 已识别相似品类「<strong>郊野摄影</strong>（<a href="#hobby/suburban-photo">#hobby/suburban-photo</a>）」与「<strong>户外摄影</strong>（<a href="#hobby/outdoor-photo">#hobby/outdoor-photo</a>）」。AI 建议与普通用户尝试确认均不改变两者；管理员可任选甲或乙为主品类并确认，旧名搜索与旧链自动跳转主品类，知识/装备/帖子/收藏关联去重并保留独有项，贡献、来源、版本与私密权限不变。
           <span class="badge badge-warn" style="margin-left:4px">假设 · 待确认：回滚时合并期间新增数据暂留主品类并附迁移日志</span>
         </div>
         <div class="panel-tint" style="font-size:12.5px;display:grid;gap:4px">
-          <div><strong>53-B 关联核对状态：</strong>当前为<strong>${cm.merged ? '已合并至主品类「户外摄影」' : '双独立品类（合并前 / 已回滚）'}</strong></div>
+          <div><strong>53-B 关联核对状态：</strong>当前为<strong>${cm.merged ? `已合并至主品类「${esc(primaryName)}」` : '双独立品类（合并前 / 已回滚）'}</strong></div>
           <div>• 知识条目：甲独有「户外拍摄失温与雷暴安全边界」+ 重叠「焦距」+ 乙独有「背包容量与背负自重」→ ${cm.merged ? `合并去重后主品类共 <strong>${mergedWikiCount}</strong> 条（原版本与来源不变）` : `各自独立（甲 ${pWiki.length} 条 / 乙 ${sub.wikiIds.length} 条）`}</div>
           <div>• 关联装备：甲独有 Z 18-140 + 重叠 Z30/Z 24mm + 乙独有 Osprey Daylite 20L → ${cm.merged ? `合并去重后主品类共 <strong>${mergedGearCount}</strong> 件` : `各自独立（甲 ${pGear.length} 件 / 乙 ${sub.gearIds.length} 件）`}</div>
-          <div>• 帖子与私密收藏：保留原对象链接、作者贡献记录（${esc(sub.contributionNote)}）与私密收藏权限（仅林小满本人可见，合并与回滚均不泄露给游客/陈远）。</div>
+          <div>• 关联帖子（含模拟样本）：甲独有 <code>post-53b-primary-only</code> + 重叠 <code>post-3</code> + 乙独有 <code>post-53b-suburban-only</code> → ${cm.merged ? `合并去重后主品类共 <strong>${mergedPostCount}</strong> 篇` : `各自独立（甲 ${(priData.postIds || []).length} 篇 / 乙 ${(sub.postIds || []).length} 篇）`}</div>
+          <div>• 关联收藏与私密权限（含模拟样本）：甲含 1 重叠 + 1 公开独有 + 1 林小满私密独有；乙含 1 重叠 + 1 公开独有 + 1 林小满私密独有 → ${cm.merged ? `合并去重后共 <strong>${mergedColCount}</strong> 条（游客/陈远仅见 3 条公开收藏，林小满可见全部 5 条含 2 条私密收藏，合并与回滚均不泄露）` : '各自独立（每类 2 公开 + 1 林小满私密）'}</div>
           <div><strong>53-C 误发品类状态：</strong>「误发演示品类 (#hobby/mistaken-demo)」当前为<strong>${cm.mistakenOffline ? '已下线（探索推荐、引用与搜索已全清，旧链提示不可用且不跳转）' : '未下线（探索页与搜索可见预置推荐与引用）'}</strong></div>
         </div>
         <div class="row">
           <label style="font-size:12.5px;font-weight:650">指定保留主品类：
             <select id="simCatPrimarySel" ${!isAdmin || cm.merged ? 'disabled' : ''} style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff">
-              <option value="outdoor-photo" ${(cm.primaryId || 'outdoor-photo') === 'outdoor-photo' ? 'selected' : ''}>甲：户外摄影 (outdoor-photo)</option>
+              <option value="outdoor-photo" ${primaryId === 'outdoor-photo' ? 'selected' : ''}>甲：户外摄影 (outdoor-photo)</option>
+              <option value="suburban-photo" ${primaryId === 'suburban-photo' ? 'selected' : ''}>乙：郊野摄影 (suburban-photo)</option>
             </select>
           </label>
-          <button type="button" class="btn btn-dark btn-sm" id="simCatMergeBtn" ${!isAdmin || cm.merged ? 'disabled' : ''}>管理员确认合并「郊野摄影 → 主品类：户外摄影」</button>
+          <button type="button" class="btn btn-dark btn-sm" id="simCatMergeBtn" ${!isAdmin || cm.merged ? 'disabled' : ''}>管理员确认合并「${esc(aliasName)} → 主品类：${esc(primaryName)}」</button>
           <button type="button" class="btn btn-outline btn-sm" id="simCatRollbackBtn" ${!isAdmin || !cm.merged ? 'disabled' : ''}>误合并回滚（恢复双链接与关联）</button>
           <button type="button" class="btn btn-danger btn-sm" id="simCatOfflineBtn" ${!isAdmin || cm.mistakenOffline ? 'disabled' : ''}>直接下线误发品类「#hobby/mistaken-demo」</button>
           ${cm.mistakenOffline ? `<button type="button" class="btn btn-outline btn-sm" id="simCatRestoreMistakenBtn" ${!isAdmin ? 'disabled' : ''}>重置误发样本（便于复测 53-C）</button>` : ''}
-          <a class="btn btn-outline btn-sm" href="#hobby/suburban-photo">验证旧链 #hobby/suburban-photo →</a>
+          <a class="btn btn-outline btn-sm" href="#hobby/outdoor-photo">验证甲 #hobby/outdoor-photo →</a>
+          <a class="btn btn-outline btn-sm" href="#hobby/suburban-photo">验证乙 #hobby/suburban-photo →</a>
           <a class="btn btn-outline btn-sm" href="#hobby/mistaken-demo">验证误发链 #hobby/mistaken-demo →</a>
         </div>
         ${cm.log.length ? `<div class="panel-tint" style="font-size:12.5px" aria-live="polite">${cm.log.slice(0, 4).map((x) => `<div>• ${esc(x)}</div>`).join('')}</div>` : ''}
@@ -387,7 +454,10 @@ window.R2P_REMED = {
     if (pSel) pSel.addEventListener('change', () => {
       if (!isAdmin) return;
       cm.primaryId = pSel.value;
+      cm.aliasId = pSel.value === 'suburban-photo' ? 'outdoor-photo' : 'suburban-photo';
+      cm.aliasName = pSel.value === 'suburban-photo' ? '户外摄影' : '郊野摄影';
       saveState();
+      rerender();
     });
     const mBtn = document.getElementById('simCatMergeBtn');
     if (mBtn) mBtn.addEventListener('click', () => {
@@ -396,7 +466,11 @@ window.R2P_REMED = {
         return;
       }
       cm.merged = true;
-      cm.log.unshift('[场景 53-B · 管理员确认合并] 已指定主品类「户外摄影」并合并「郊野摄影」：旧名称作为搜索别名，#hobby/suburban-photo 跳转至 #hobby/outdoor-photo，知识(3去重)/装备(4去重)/帖子/私密收藏关联已迁移去重并保留独有项，贡献记录、历史来源与访问权限不变。');
+      const pName = cm.primaryId === 'suburban-photo' ? '郊野摄影' : '户外摄影';
+      const aName = cm.primaryId === 'suburban-photo' ? '户外摄影' : '郊野摄影';
+      const aSlug = cm.primaryId === 'suburban-photo' ? 'outdoor-photo' : 'suburban-photo';
+      const pSlug = cm.primaryId || 'outdoor-photo';
+      cm.log.unshift(`[场景 53-B · 管理员确认合并] 已指定主品类「${pName}」并合并「${aName}」：旧名称作为搜索别名，#hobby/${aSlug} 跳转至 #hobby/${pSlug}，知识(3去重)/装备(4去重)/帖子(3去重)/收藏(5去重含2私密隔离)关联已迁移去重并保留独有项，贡献记录、历史来源与访问权限不变。`);
       saveState();
       rerender();
     });

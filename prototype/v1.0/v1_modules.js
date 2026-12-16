@@ -1329,4 +1329,3 @@ window.R2P_V1_EXT = {
       </article>`;
   }
 };
-
