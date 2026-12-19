@@ -939,6 +939,7 @@
 
   <div class="toast-bar" id="toastBar"></div>
 
+  <script src="kit-math.js"></script>
   <script>
     const GEAR_POOL = [
       {
@@ -1108,8 +1109,12 @@
         ]
       }
     ];
-    let activeKitId = myKits[0].id;
-    let kitState = myKits[0];
+    const displayName = name => name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+    const previewKey = 'r2p-kits-preview-saved';
+    const savedPreview = JSON.parse(localStorage.getItem(previewKey) || 'null');
+    if (savedPreview) myKits = savedPreview.kits;
+    let activeKitId = savedPreview?.active || myKits[0].id;
+    let kitState = myKits.find(k => k.id === activeKitId);
     const setActiveKit = (kitObj) => {
       activeKitId = kitObj.id;
       kitState = kitObj;
@@ -1131,59 +1136,56 @@
       showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    function evaluate() {
+    const quantity = (id, except) => kitState.items.reduce((n, it, i) => n + (i !== except && it.gearId === id ? it.qty : 0), 0);
+
+    function evaluate(kit = kitState) {
       // Check bundle-included lenses to avoid double-counting
-      const bundledLensIds = new Set();
-      kitState.items.forEach(it => {
+      let covered = 0;
+      kit.items.forEach(it => {
         const g = getGear(it.gearId);
         const v = getVariant(g, it.variantId);
-        if (v.includesLens) bundledLensIds.add(v.includesLens);
+        if (v.includesLens === "cam-z-1650") covered += it.qty;
       });
 
-      let totalMin = 0, totalMax = 0;
-      let ownedMin = 0, ownedMax = 0;
-      let newMin = 0, newMax = 0;
+      let total = 0, credit = 0, spend = 0;
       let missingItems = [];
 
       // Check mount compatibility
       const mounts = new Set();
-      const itemMeta = kitState.items.map((it) => {
+      const itemMeta = kit.items.map((it) => {
         const g = getGear(it.gearId);
         const v = getVariant(g, it.variantId);
         if (g.mount) mounts.add(g.mount);
 
-        const isDeduped = bundledLensIds.has(g.id) && it.qty === 1;
-        const billableQty = isDeduped ? 0 : (bundledLensIds.has(g.id) ? Math.max(0, it.qty - 1) : it.qty);
-        const hasPrice = v.min != null && v.max != null;
-
-        if (!hasPrice) {
-          if (!it.owned && billableQty > 0) missingItems.push(g.name);
-        } else {
-          const lineMin = v.min * billableQty;
-          const lineMax = v.max * billableQty;
-          totalMin += lineMin;
-          totalMax += lineMax;
-          if (it.owned) {
-            ownedMin += lineMin;
-            ownedMax += lineMax;
-          } else {
-            newMin += lineMin;
-            newMax += lineMax;
+        const included = g.id === 'cam-z-1650' && v.id === 'black' ? Math.min(it.qty, covered) : 0;
+        covered -= included;
+        const billableQty = it.qty - included;
+        const isDeduped = !billableQty;
+        const hasPrice = v.min != null;
+        const buy = KitMath.buy(it, billableQty);
+        if (billableQty && !hasPrice) {
+          missingItems.push(`${g.name}（${v.label}）×${billableQty}：${v.missingReason || '缺价'}`);
+        } else if (billableQty) {
+          total += v.min * billableQty;
+          if (buy == null) missingItems.push(g.name + '：套装覆盖归属待确认');
+          else {
+            credit += v.min * (billableQty - buy);
+            spend += v.min * buy;
           }
         }
-        return { g, v, isDeduped, billableQty, hasPrice };
+        return { g, v, isDeduped, billableQty, hasPrice, buy };
       });
 
       const incompat = mounts.size > 1;
       const mountList = Array.from(mounts);
 
-      return { totalMin, totalMax, ownedMin, ownedMax, newMin, newMax, missingItems, incompat, mountList, itemMeta };
+      return { total, credit, spend, missingItems, incompat, mountList, itemMeta };
     }
 
     function render() {
       const app = document.getElementById('app');
       const ev = evaluate();
-      const budget = Math.max(0, Number(kitState.budget) || 0);
+      const budget = kitState.budget;
       const origTpl = TEMPLATES.find(t => t.id === kitState.sourceTemplateId);
 
       // Compute diff vs template
@@ -1201,26 +1203,7 @@
       }
 
       // Budget meter calculation
-      let pct = 0, barClass = '', budgetStatus = '';
-      if (ev.missingItems.length) {
-        pct = budget > 0 ? Math.min(100, Math.round((ev.newMax / budget) * 100)) : 50;
-        barClass = 'is-warn';
-        budgetStatus = `含 ${ev.missingItems.length} 件待补价装备，暂不判定是否超预算`;
-      } else if (budget <= 0) {
-        pct = 0;
-        budgetStatus = '输入你的预期预算，自动核算余量';
-      } else if (ev.newMax <= budget) {
-        pct = Math.min(100, Math.round((ev.newMax / budget) * 100));
-        budgetStatus = `符合预算 · 预计剩余 ¥${(budget - ev.newMax).toLocaleString()}–${(budget - ev.newMin).toLocaleString()}`;
-      } else if (ev.newMin <= budget) {
-        pct = 92;
-        barClass = 'is-warn';
-        budgetStatus = `接近预算上限（高区间略超 ¥${(ev.newMax - budget).toLocaleString()}）`;
-      } else {
-        pct = 100;
-        barClass = 'is-over';
-        budgetStatus = `超出预算约 ¥${(ev.newMin - budget).toLocaleString()}–${(ev.newMax - budget).toLocaleString()}`;
-      }
+      const { pct, barClass, budgetStatus } = KitMath.meter(budget, ev.spend, ev.missingItems.length);
 
       app.innerHTML = `
         <div class="kits-topbar">
@@ -1228,14 +1211,14 @@
             <div class="kits-title-row">
               ${isEditingTitle ? `
                 <span class="badge badge-dark">${kitState.hobby}</span>
-                <input class="kits-title-input" id="kitNameInput" value="${kitState.name}" aria-label="方案名称">
+                <input class="kits-title-input" id="kitNameInput" value="${displayName(kitState.name)}" aria-label="方案名称">
                 <button type="button" class="btn btn-dark btn-sm" id="saveKitTitleBtn">确定</button>
                 <button type="button" class="btn btn-ghost btn-sm" id="cancelKitTitleBtn">取消</button>
               ` : `
                 <div class="kit-switcher-wrap">
                   <button type="button" class="kit-switcher-trigger" id="toggleAllKitsBtn" aria-expanded="false" title="点击切换或管理我的方案">
                     <span class="badge badge-dark">${kitState.hobby}</span>
-                    <h1 class="kits-title-heading">${kitState.name}</h1>
+                    <h1 class="kits-title-heading">${displayName(kitState.name)}</h1>
                     <span class="kit-switcher-caret">${myKits.length} 套方案 ⌄</span>
                   </button>
                   <button type="button" class="kits-rename-btn" id="renameKitBtn" title="修改方案名称">✎ 重命名</button>
@@ -1288,7 +1271,7 @@
               </div>
             ` : `
               ${kitState.items.map((it, idx) => {
-                const { g, v, isDeduped, billableQty, hasPrice } = ev.itemMeta[idx];
+                const { g, v, isDeduped, billableQty, hasPrice, buy } = ev.itemMeta[idx];
                 const isIncompatItem = ev.incompat && g.mount && g.mount !== ev.mountList[0];
                 const sameCatPeers = GEAR_POOL.filter(x => x.cat === g.cat);
                 return `
@@ -1316,6 +1299,7 @@
                         <button type="button" class="kit-owned-toggle ${it.owned ? 'active' : ''}" data-owned-idx="${idx}">
                           ${it.owned ? '✓ 我已有' : '+ 标记已有'}
                         </button>
+                        ${KitMath.control(it, idx, billableQty)}
                         <div class="kit-qty" aria-label="数量">
                           <button type="button" data-qty-delta="-1" data-qty-idx="${idx}">−</button>
                           <span>${it.qty}</span>
@@ -1325,13 +1309,13 @@
                     </div>
                     <div class="kit-item-right">
                       <div>
-                        ${it.owned
+                        ${buy == null ? '套装覆盖归属待确认' : buy === 0 && !isDeduped
                           ? `<div class="kit-item-price is-zero">已有 · ¥0</div><div class="kit-item-subprice">原参考 ${fmtRange(v.min, v.max)}</div>`
                           : isDeduped
                             ? `<div class="kit-item-price is-zero">套机已含 · ¥0</div><div class="kit-item-subprice">避免重复计入</div>`
                             : hasPrice
-                              ? `<div class="kit-item-price">${fmtRange(v.min * billableQty, v.max * billableQty)}</div><div class="kit-item-subprice">${billableQty > 1 ? `单件 ${fmtRange(v.min, v.max)}` : '常规公开参考区间'}</div>`
-                              : `<div class="kit-item-price is-missing">待补价</div><div class="kit-item-subprice">不计入本次预算</div>`
+                              ? `<div class="kit-item-price">${fmtRange(v.min * buy, v.min * buy)}</div><div class="kit-item-subprice">${billableQty > 1 ? `单件 ${fmtRange(v.min, v.max)}` : '常规公开参考区间'}</div>`
+                              : `<div class="kit-item-price is-missing">待补价</div><div class="kit-item-subprice">仅统计已知小计</div>`
                         }
                       </div>
                       <button type="button" class="kit-remove-btn" data-remove-idx="${idx}">移除</button>
@@ -1359,21 +1343,21 @@
           <!-- Right: Sticky Budget & Compatibility Summary Card -->
           <aside class="kits-summary-card">
             <div class="summary-spend-box">
-              <span class="summary-spend-label">本次需新增参考支出</span>
+              <span class="summary-spend-label">本次需新增参考支出${ev.missingItems.length ? '（已知小计）' : ''}</span>
               <div class="summary-spend-num">
-                ${kitState.items.length === 0 ? '¥0' : (ev.newMin === 0 && ev.newMax === 0 && !ev.missingItems.length ? '¥0（均已拥有）' : fmtRange(ev.newMin, ev.newMax))}
+                ¥${ev.spend.toLocaleString()}
               </div>
-              <span class="muted" style="font-size:12px">基于各渠道常规公开价区间估算 · 无导购返佣</span>
+              <span class="muted" style="font-size:12px">基于模拟最低常规公开价估算 · 无导购返佣</span>
             </div>
 
             <div class="summary-breakdown">
               <div class="summary-row">
-                <span>方案装备总参考</span>
-                <strong>${fmtRange(ev.totalMin, ev.totalMax)}</strong>
+                <span>方案装备总参考${ev.missingItems.length ? '（已知小计）' : ''}</span>
+                <strong>¥${ev.total.toLocaleString()}</strong>
               </div>
               <div class="summary-row is-deduct">
-                <span>已有装备抵扣</span>
-                <strong>${ev.ownedMax > 0 ? `− ${fmtRange(ev.ownedMin, ev.ownedMax)}` : '¥0'}</strong>
+                <span>已有装备抵扣${ev.missingItems.length ? '（已知小计）' : ''}</span>
+                <strong>− ¥${ev.credit.toLocaleString()}</strong>
               </div>
             </div>
 
@@ -1382,18 +1366,19 @@
                 <span style="font-weight:600;color:var(--ink)">我的本次预算</span>
                 <label class="budget-input-inline">
                   <span>¥</span>
-                  <input type="number" id="budgetInput" value="${budget}" min="0" step="100" aria-label="本次预算金额">
+                  <input type="number" id="budgetInput" value="${budget ?? ''}" min="0" step="any" placeholder="留空不限" aria-label="本次预算金额">
                 </label>
               </div>
               <div class="budget-bar"><div class="budget-bar-fill ${barClass}" style="width:${pct}%"></div></div>
               <div class="budget-status-text ${barClass === 'is-over' ? 'is-over' : barClass === 'is-warn' ? 'is-warn' : ''}">${budgetStatus}</div>
+              ${ev.missingItems.length ? '<div>仅列已知小计 · ' + ev.missingItems.join('、') + '</div>' : ''}
             </div>
 
             <div class="compat-box ${ev.incompat ? 'is-danger' : ev.missingItems.length ? 'is-warn' : ''}">
               ${ev.incompat
                 ? `<strong>⚠ 检测到接口不兼容</strong><span>方案中同时包含 ${ev.mountList.join(' 与 ')} 卡口，机身与镜头无法直接配合使用，请替换同卡口镜头。</span>`
                 : ev.missingItems.length
-                  ? `<strong>ℹ 兼容性正常 · 存在待补价项</strong><span>${ev.missingItems.join('、')} 暂无实时公开报价，预算判断已自动保留待定。</span>`
+                  ? `<strong>ℹ 兼容性正常 · 估算待补充</strong><span>预算判断待定。</span>`
                   : `<strong>✓ 接口与搭配核验通过</strong><span>${kitState.items.length ? '当前已选装备无冲突，可放心保存或分享求助。' : '添加装备后将自动校验接口兼容性。'}</span>`
               }
             </div>
@@ -1498,8 +1483,11 @@
         modalBody.querySelectorAll('[data-pick-gear]').forEach(btn => {
           btn.onclick = () => {
             const g = getGear(btn.dataset.pickGear);
-            const existing = kitState.items.find(i => i.gearId === g.id);
-            if (existing) existing.qty += 1;
+            if (quantity(g.id) >= 5) return showToast('同商品累计最多 5 件');
+            const existing = kitState.items.find(i => i.gearId === g.id && i.variantId === g.variants[0].id);
+            if (existing) {
+              if (!KitMath.combine(existing, { qty: 1 }, g.variants[0].label)) return;
+            }
             else kitState.items.push({ gearId: g.id, variantId: g.variants[0].id, qty: 1, owned: false });
             kitState.hobby = g.hobby;
             document.getElementById('modalBackdrop').classList.remove('open');
@@ -1538,16 +1526,8 @@
       let activeHobby = isKitEmpty ? '全部' : kitState.hobby;
 
       const calcTplRange = (t) => {
-        let mn = 0, mx = 0;
-        t.items.forEach(it => {
-          const g = getGear(it.gearId);
-          const v = getVariant(g, it.variantId);
-          if (v && v.min != null && v.max != null) {
-            mn += v.min * (it.qty || 1);
-            mx += v.max * (it.qty || 1);
-          }
-        });
-        return fmtRange(mn, mx);
+        const ev = evaluate(t);
+        return (ev.missingItems.length ? '已知小计 ' : '') + fmtRange(ev.total, ev.total);
       };
 
       const renderTemplates = () => {
@@ -1672,23 +1652,14 @@
         const q = kw.trim().toLowerCase();
         const rows = myKits.filter(k => !q || (k.name + k.hobby).toLowerCase().includes(q));
         listEl.innerHTML = rows.map(k => {
-          let mn = 0, mx = 0;
-          k.items.forEach(it => {
-            if (it.owned) return;
-            const g = getGear(it.gearId);
-            const v = getVariant(g, it.variantId);
-            if (v && v.min != null && v.max != null) {
-              mn += v.min * (it.qty || 1);
-              mx += v.max * (it.qty || 1);
-            }
-          });
-          const spendLabel = k.items.length === 0 ? '空白方案' : (mx === 0 ? '均已拥有' : `需新增 ${fmtRange(mn, mx)}`);
+          const ev = evaluate(k);
+          const spendLabel = k.items.length === 0 ? '空白方案' : (ev.missingItems.length ? '已知小计 ' : '需新增 ') + fmtRange(ev.spend, ev.spend);
           return `
             <div class="mk-pop-row ${k.id === activeKitId ? 'active' : ''}">
               <button type="button" class="mk-pop-main" data-pop-switch="${k.id}">
                 <span class="mk-pop-title">
                   ${k.id === activeKitId ? `<span class="mk-pop-check">✓</span>` : ''}
-                  <span class="mk-pop-title-text">${k.name}</span>
+                  <span class="mk-pop-title-text">${displayName(k.name)}</span>
                 </span>
                 <span class="mk-pop-meta">
                   <span>${k.hobby}</span>
@@ -1819,7 +1790,7 @@
       }
 
       const budgetInput = document.getElementById('budgetInput');
-      if (budgetInput) budgetInput.addEventListener('change', (e) => { kitState.budget = Math.max(0, Number(e.target.value) || 0); render(); });
+      if (budgetInput) budgetInput.addEventListener('change', (e) => { kitState.budget = e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0); render(); });
 
       const openAddBtn = document.getElementById('openAddBtn');
       const inlineAddBtn = document.getElementById('inlineAddBtn');
@@ -1841,10 +1812,17 @@
         btn.addEventListener('click', () => applyTemplate(btn.dataset.applyTpl));
       });
 
+      document.querySelectorAll('[data-reuse]').forEach(sel => {
+        sel.onchange = () => {
+          KitMath.set(kitState.items[sel.dataset.reuse], Number(sel.value));
+          render();
+        };
+      });
       document.querySelectorAll('[data-owned-idx]').forEach(btn => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.ownedIdx);
-          kitState.items[idx].owned = !kitState.items[idx].owned;
+          const row = kitState.items[idx];
+          KitMath.set(row, row.owned ? 0 : row.qty);
           render();
         });
       });
@@ -1853,14 +1831,16 @@
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.qtyIdx);
           const delta = Number(btn.dataset.qtyDelta);
-          kitState.items[idx].qty = Math.max(1, Math.min(5, kitState.items[idx].qty + delta));
+          const row = kitState.items[idx];
+          KitMath.resize(row, Math.max(1, Math.min(5 - quantity(row.gearId, idx), row.qty + delta)));
           render();
         });
       });
 
       document.querySelectorAll('[data-variant-idx]').forEach(sel => {
         sel.addEventListener('change', () => {
-          kitState.items[Number(sel.dataset.variantIdx)].variantId = sel.value;
+          const idx = Number(sel.dataset.variantIdx);
+          KitMath.replace(kitState.items, idx, { gearId: kitState.items[idx].gearId, variantId: sel.value }, sel.selectedOptions[0].text);
           render();
         });
       });
@@ -1869,8 +1849,11 @@
         sel.addEventListener('change', () => {
           const idx = Number(sel.dataset.swapIdx);
           const ng = getGear(sel.value);
-          kitState.items[idx].gearId = ng.id;
-          kitState.items[idx].variantId = ng.variants[0].id;
+          if (quantity(ng.id, idx) + kitState.items[idx].qty > 5) {
+            showToast('同商品累计最多 5 件');
+            return render();
+          }
+          if (!KitMath.replace(kitState.items, idx, { gearId: ng.id, variantId: ng.variants[0].id }, ng.name + ng.variants[0].label)) return render();
           render();
           showToast(`已替换为「${ng.name}」`);
         });
@@ -1883,13 +1866,16 @@
         });
       });
 
-      document.getElementById('saveBtn')?.addEventListener('click', () => showToast('方案已保存（预览演示态）'));
+      document.getElementById('saveBtn')?.addEventListener('click', () => {
+        localStorage.setItem(previewKey, JSON.stringify({ active: activeKitId, kits: myKits }));
+        showToast('预览方案已保存至本机');
+      });
       document.getElementById('shareBtn')?.addEventListener('click', () => showToast('已生成脱敏分享卡片，可附带至社区求助帖'));
 
       // Demo quick states
       document.getElementById('demoBadminton')?.addEventListener('click', () => {
         applyTemplate('tpl-badminton');
-        kitState.items[1].owned = true;
+        KitMath.set(kitState.items[1], kitState.items[1].qty);
         render();
       });
       document.getElementById('demoBundle')?.addEventListener('click', () => {

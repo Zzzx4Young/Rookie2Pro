@@ -933,6 +933,133 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     const times=[...document.querySelectorAll('[data-post-id]')].map(c=>posts.find(p=>p.id===c.dataset.postId).createdAt);
     return times.length>1 && times.every((t,i)=>!i || t<=times[i-1]);
   }));
+  // Design 6a–6c. Seed inputs only, then drive the rendered controls.
+  await resetApp();
+  await setRole('member_a');
+  await gotoHash('#kits');
+  const seedCamera = async owned => {
+    await page.evaluate(owned => {
+      const key = 'r2p_v1_proto_state_20261219';
+      const s = JSON.parse(sessionStorage.getItem(key));
+      Object.assign(s.activeKit, { hobbyId:'photography', budget:0,
+        items:['body-only','kit-1650'].map((variantId,i) =>
+          ({productId:'cam-z30',variantId,qty:1,owned:i===owned})) });
+      sessionStorage.setItem(key, JSON.stringify(s));
+    }, owned);
+    await page.reload();
+  };
+  const spendIs = async n => (await page.innerText('.summary-spend-num')).replace(/,/g,'').includes('¥'+n);
+  for (const target of [1,0]) for (const owned of [0,1]) {
+    const selector = '[data-kit-variant="'+(1-target)+'"]';
+    const spec = target ? 'kit-1650' : 'body-only';
+    const price = target ? 4199 : 3000;
+    for (const count of [0,2,1]) {
+      await seedCamera(owned);
+      const before = JSON.stringify((await stateOf()).activeKit);
+      const answers = [null,'-1','0.5','3',String(count)];
+      const answer = d => {
+        const value = answers.shift();
+        return value == null ? d.dismiss() : d.accept(value);
+      };
+      page.on('dialog',answer);
+      await page.selectOption(selector,spec);
+      const restored = before === JSON.stringify((await stateOf()).activeKit) &&
+        await page.inputValue(selector) !== spec && await spendIs(owned ? 3000 : 4199);
+      await page.selectOption(selector,spec);
+      page.off('dialog',answer);
+      const rows = (await stateOf()).activeKit.items;
+      expectCase('6a',spec+' owned='+owned+' reuse='+count,restored && !answers.length &&
+        rows.length===1 && rows[0].ownedQty===count && rows[0].qty===2 &&
+        await page.getAttribute('[data-kit-total]','data-kit-total')===String(2*price) &&
+        await spendIs((2-count)*price));
+    }
+  }
+  for (const [delta,cost] of [[1,6000],[-1,3000],[-1,0],[1,3000]]) {
+    await click('[data-kit-qty-delta="'+delta+'"]');
+    expectCase('6b','resize '+delta+' to '+cost,await spendIs(cost) && await page.inputValue('[data-reuse]')==='1');
+  }
+  const limits = [['','未设预算上限'],['0','超出预算 ¥3,000'],['3000','恰好'],['3500','剩余 ¥500'],['2500','超出预算 ¥500']];
+  for (const [value,status] of limits) {
+    await page.fill('#kitBudgetInput',value);
+    await page.locator('#kitBudgetInput').blur();
+    await click('#saveKitBtn');
+    const id = (await stateOf()).savedKits.find(k=>k.budget===(value===''?null:Number(value))).id;
+    await gotoHash('#compare');
+    await click('[data-cmp-tab="kit"]');
+    await page.selectOption('#cmpKitA',id);
+    const compared = (await mainText()).includes('沿用 1 件 · 需购 1 件') && (await mainText()).includes(status);
+    await gotoHash('#kits/'+id);
+    expectCase('6c','save compare restore '+value,compared && await spendIs(3000) &&
+      await page.inputValue('#kitBudgetInput')===value && (await page.innerText('.budget-status-text')).includes(status));
+  }
+  await gotoHash('#kits');
+  await page.evaluate(()=>{
+    const key='r2p_v1_proto_state_20261219';
+    const s=JSON.parse(sessionStorage.getItem(key));
+    s.activeKit.items=[
+      {productId:'cam-z30',variantId:'body-only',qty:1,owned:false},
+      {productId:'lens-z-18-140',variantId:'z-mount',qty:1,owned:false}
+    ];
+    sessionStorage.setItem(key,JSON.stringify(s));
+  });
+  await page.reload();
+  const partial = await page.innerText('.kits-summary-card');
+  expectCase('6c','expired lens',await spendIs(3000) && partial.includes('已知小计') &&
+    partial.includes('暂不判定') && !partial.includes('符合预算') &&
+    await page.getAttribute('[data-kit-total]','data-kit-total')==='3000');
+  const previewPath = path.join(PROTO_DIR,'kits-preview.html');
+  if (fs.existsSync(previewPath)) {
+    // The standalone preview is deliberately outside the ZIP. Use its own mock prices.
+    await page.goto('file://' + previewPath);
+    await page.evaluate(()=>document.querySelector('#demoMissing').click());
+    expectCase('6c','preview missing',await spendIs(4199) && (await page.innerText('.kits-summary-card')).includes('暂不判定'));
+    await page.evaluate(()=>{
+      document.querySelector('#demoBundle').click();
+      getGear('cam-z30-body').variants[1].min=4000;
+      getGear('cam-z-1650').variants[0].min=1000;
+      render();
+    });
+    await click('[data-qty-idx="1"][data-qty-delta="1"]');
+    expectCase('6b','preview bundle',await spendIs(5000) && (await page.innerText('.summary-breakdown')).includes('5,000'));
+    await page.selectOption('[data-reuse="1"]','1');
+    expectCase('6b','unresolved coverage', (await page.innerText('.kits-summary-card')).includes('覆盖归属待确认') &&
+      !(await page.innerText('.budget-status-text')).includes('符合预算'));
+    for (const target of [0,1]) {
+      await page.evaluate(()=>{
+        kitState.items=['body','kit1650'].map((variantId,i)=>({gearId:'cam-z30-body',variantId,qty:1,owned:i===0}));
+        kitState.budget=0;
+        render();
+      });
+      const selector = '[data-variant-idx="'+(1-target)+'"]';
+      const spec = target ? 'kit1650' : 'body';
+      const snapshot = () => page.evaluate(()=>JSON.stringify(kitState));
+      const before = await snapshot();
+      page.once('dialog',d=>d.dismiss());
+      await page.selectOption(selector,spec);
+      const restored = before===await snapshot() && await page.inputValue(selector)!==spec;
+      page.once('dialog',d=>d.accept('1'));
+      await page.selectOption(selector,spec);
+      expectCase('6a','preview '+spec,restored && await spendIs(target?4000:4199) &&
+        (await page.innerText('.budget-status-text')).includes('超出预算'));
+      await page.selectOption('[data-reuse]','2');
+      expectCase('6c','preview zero '+spec,await spendIs(0) && (await page.innerText('.budget-status-text')).includes('恰好'));
+    }
+    await page.evaluate(()=>{
+      kitState.items=[{gearId:'cam-z30-body',variantId:'body',qty:2,owned:false}];
+      render();
+    });
+    await page.selectOption('[data-reuse]','1');
+    for (const [value,status] of limits) {
+      await page.fill('#budgetInput',value);
+      await page.locator('#budgetInput').blur();
+      await click('#saveBtn');
+      await page.reload();
+      const restored = await page.inputValue('#budgetInput')===value && await spendIs(4199);
+      await page.evaluate(()=>{ getGear('cam-z30-body').variants[0].min=3000; render(); });
+      expectCase('6c','preview restore '+value,restored && await spendIs(3000) &&
+        (await page.innerText('.budget-status-text')).includes(status));
+    }
+  } else console.log('Standalone preview outside package, preview checks skipped');
   // Final check: no new errors during all interactive flows
   check('Health', 'Zero console/page errors across entire interactive run',
     consoleErrors.length === 0 && pageErrors.length === 0,
