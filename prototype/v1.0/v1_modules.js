@@ -232,6 +232,7 @@ window.R2P_V1_EXT = {
             </div>
             <div id="authErr" style="width:100%" aria-live="polite"></div>
             <div class="row">
+              <button type="button" class="btn btn-outline btn-sm" id="wxFailBtn">模拟扫码失败</button>
               <button type="button" class="btn btn-outline btn-sm" id="wxCancelBtn">模拟扫码取消（保持未登录）</button>
               <button type="button" class="btn btn-lime" id="wxConfirmBtn">模拟微信扫码确认登录 →</button>
             </div>
@@ -312,6 +313,7 @@ window.R2P_V1_EXT = {
         saveState();
         closeModal();
         renderApp();
+        ctx.resumeLogin?.();
       };
 
       if (activeTab === 'sms') {
@@ -347,6 +349,7 @@ window.R2P_V1_EXT = {
           finishLogin('email', email);
         });
       } else {
+        document.getElementById("wxFailBtn").onclick = () => { document.getElementById("authErr").textContent = "扫码失败，请重试"; };
         document.getElementById('wxCancelBtn').addEventListener('click', () => {
           document.getElementById('authErr').innerHTML = '<div class="panel-warn"><strong>[扫码已取消]</strong> 你在微信端取消了授权，当前保持未登录状态，可随时重新扫码重试。</div>';
         });

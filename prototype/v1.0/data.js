@@ -17,7 +17,7 @@ window.R2P_DATA = {
     { id: 'creative', name: '艺术与创作', en: 'ART & CREATION' },
     { id: 'taste', name: '味觉生活', en: 'TASTE & CRAFT' },
     { id: 'outdoor', name: '户外与体能', en: 'OUTDOOR & FITNESS' },
-    { id: 'mind', name: '静心文化', en: 'MINDFUL & CULTURE' }
+
   ],
 
   hobbies: [
@@ -270,51 +270,10 @@ window.R2P_DATA = {
       relatedGearIds: ['run-shoe-peg']
     },
     {
-      id: 'reading',
-      name: '阅读',
-      en: 'READING',
-      depth: '基础建设 · 无装备独立品类',
-      primaryCategory: 'mind',
-      entryPaths: [
-        { category: 'mind', trail: ['静心文化', '阅读'] }
-      ],
-      tags: ['无需装备', '室内友好', '¥0 可开始', '周末2小时'],
-      cover: 'assets/reading.svg',
-      summary: '想重新拾起阅读，不必买电纸书或屯书单。挑一本篇幅适中、和你当下好奇心贴近的书，在周末留出安静的 30 分钟即可开始。',
-      timeSlots: ['1h', '2h'],
-      spaces: ['indoor', 'outdoor'],
-      minBudget: 0,
-      vibes: ['calm', 'nogear'],
-      noGear: true,
-      riskLevel: 'low',
-      riskLabel: '极低风险 · 注意用眼卫生与坐姿光线',
-      recommendReason: '纯无装备兴趣！室内安静、零预算即可通过公共图书馆或微信读书免费章节开始，用两小时就能读完一本薄书的前三章。',
-      firstStep: '挑一个你原本就好奇的话题（如人物传记、短篇小说或科普小书），先借阅或试读前 30 页；读不下去就换书，不要硬啃大部头。',
-      safety: {
-        source: '国家卫健委成人科学用眼科普建议',
-        region: '中国大陆',
-        updatedAt: '2026-07-12',
-        reviewedBy: '内容编辑复核',
-        canSelfTry: ['在光线充足、无明显眩光的桌面或靠背椅上自主阅读'],
-        needGuidance: ['长期视疲劳或阅读伴随头痛重影时，建议进行专业验光检查'],
-        mustStop: ['不要在晃动的交通工具上长时间盯看小字，或昏暗被窝中强光直射眼睛'],
-        requirements: '建议每阅读 40 分钟远眺 20 秒放松睫状肌；本品类不依赖任何商品购买。'
-      },
-      itemPlan: {
-        required: ['一本让你有兴趣翻开前 10 页的书（纸质或电子均可）'],
-        borrowable: ['城市公共图书馆借阅卡（通常免押金或低押金免费借阅）'],
-        reusable: ['现有手机/平板阅读 App、家里的台灯与便利贴'],
-        optional: ['本品类不设装备购买推荐，避免把买设备当成阅读本身']
-      },
-      wikiTerms: ['reading-genre'],
-      toolType: 'reading-picker',
-      relatedGearIds: []
-    },
-    {
       id: 'cycling',
       name: '骑行',
       en: 'CYCLING',
-      depth: '首发九类 · 统一完整建设',
+      depth: '原型示例 · 代表性演示',
       primaryCategory: 'outdoor',
       entryPaths: [
         { category: 'outdoor', trail: ['户外与体能', '骑行'] }
@@ -329,7 +288,7 @@ window.R2P_DATA = {
       noGear: false,
       riskLevel: 'low',
       riskLabel: '中低风险 · 佩戴头盔并遵守非机动车道规则',
-      recommendReason: '首发九类完整建设！覆盖车型尺码、车架/轮径专属参数与整套通勤安全配置对比。',
+      recommendReason: '覆盖车型尺码、车架/轮径专属参数与整套通勤安全配置对比。',
       firstStep: '先选封闭绿道或非机动车道试骑 5–10 公里，重点感受跨高与坐垫高度是否舒适，务必全程佩戴合格骑行头盔。',
       safety: {
         source: '中国自行车运动协会大众安全骑行提示与道路交通安全法',
@@ -354,7 +313,7 @@ window.R2P_DATA = {
       id: 'hiking',
       name: '徒步',
       en: 'HIKING',
-      depth: '首发九类 · 统一完整建设',
+      depth: '原型示例 · 代表性演示',
       primaryCategory: 'outdoor',
       entryPaths: [
         { category: 'outdoor', trail: ['户外与体能', '徒步'] }
@@ -369,7 +328,7 @@ window.R2P_DATA = {
       noGear: false,
       riskLevel: 'low',
       riskLabel: '中低风险 · 远离未开发野路与极端天气',
-      recommendReason: '首发九类完整建设！提供难度认知、风险提示与背包容量/背负自重对比，并与「户外摄影」互通共享。',
+      recommendReason: '提供难度认知、风险提示与背包容量/背负自重对比，并与「户外摄影」互通共享。',
       firstStep: '选择有明确路标与补给的城市郊野成熟步道（往返 5–8 公里、爬升 <300m），提前查好天气预报并告知亲友行程。',
       safety: {
         source: '国家体育总局登山运动管理中心安全登山徒步提示',
@@ -393,8 +352,10 @@ window.R2P_DATA = {
     {
       id: 'climbing',
       name: '室内攀岩',
+      detailDepth: '原型示例 · 场馆体验',
+      detailSummary: '先了解场馆规则、体验课和租赁服务，再比较攀岩鞋的鞋型与材料。',
       en: 'INDOOR CLIMBING',
-      depth: '首发九类 · 高风险范围受控（仅常识/风险/装备）',
+      depth: '原型示例 · 高风险范围受控（仅常识/风险/装备）',
       primaryCategory: 'outdoor',
       entryPaths: [
         { category: 'outdoor', trail: ['户外与体能', '室内攀岩'] }
@@ -409,7 +370,7 @@ window.R2P_DATA = {
       noGear: false,
       riskLevel: 'high',
       riskLabel: '高风险受控 · 仅限常识/合规风险提示/装备参考（不提供操作指导）',
-      recommendReason: '首发九类高风险范围控制示范！初次到馆可租借攀岩鞋与镁粉袋，站内只讲场馆规则、风险边界与鞋型差异，绝不提供操作步骤。',
+      recommendReason: '原型示例高风险范围控制示范！初次到馆可租借攀岩鞋与镁粉袋，站内只讲场馆规则、风险边界与鞋型差异，绝不提供操作步骤。',
       firstStep: '初次到馆务必参加正规攀岩馆现场安全宣导并遵守教练/工作人员指引，首次体验直接租借馆内攀岩鞋即可，切勿自行模仿网络教学操作高空保护装备。',
       safety: {
         source: '中国登山协会室内攀岩场所安全管理常识（P0-01 高风险受控）',
@@ -581,29 +542,6 @@ window.R2P_DATA = {
       relatedGearIds: ['run-shoe-peg']
     },
     {
-      id: 'reading-genre',
-      title: '虚构与非虚构选书口径',
-      en: 'GUIDE · READING',
-      hobbyIds: ['reading'],
-      summary: '区分故事体验（虚构）与知识/纪实视角（非虚构），帮你按当下精力挑出真正能读完的第一本书。',
-      plainExplain: '工作很累时硬啃厚重学术专著容易挫败。先判断你这周末想“换个世界放松”（选短篇小说、推理或科幻）还是“弄懂一个具体问题”（选人物传记、历史特写或通俗科普）。',
-      practiceImpact: [
-        '看目录与试读前 10 页，比看榜单评分更能决定你能不能读下去。',
-        '同一作品可能有不同译本或删节版，借阅或选购前核对出版社与译者信息。'
-      ],
-      misconceptions: '误区：“必须把每本翻开的书从头到尾读完”。事实：果断放下不合拍的书，才能把时间留给真正吸引你的作品。',
-      safetyNote: '合理安排照明与休息，避免睡前过度用眼。',
-      sources: [
-        { name: '中国新闻出版研究院阅读指导资料参考', type: '行业公开资料', date: '2026-04' }
-      ],
-      version: 'v1.0',
-      updatedAt: '2026-12-09',
-      revisions: [
-        { ver: 'v1.0', date: '2026-12-09', by: '阅读兴趣编辑', note: '无装备品类百科条目首版' }
-      ],
-      relatedGearIds: []
-    },
-    {
       id: 'cycling-frame-fit',
       title: '车架尺码与跨高 (Frame Size & Standover)',
       en: 'GEOMETRY · CYCLING',
@@ -622,7 +560,7 @@ window.R2P_DATA = {
       version: 'v1.0',
       updatedAt: '2026-12-13',
       revisions: [
-        { ver: 'v1.0', date: '2026-12-13', by: '骑行品类编辑', note: '首发九类骑行百科条目首版' }
+        { ver: 'v1.0', date: '2026-12-13', by: '骑行品类编辑', note: '原型示例骑行百科条目首版' }
       ],
       relatedGearIds: ['cyc-giant-escape', 'cyc-decathlon-rc100']
     },
@@ -645,7 +583,7 @@ window.R2P_DATA = {
       version: 'v1.0',
       updatedAt: '2026-12-13',
       revisions: [
-        { ver: 'v1.0', date: '2026-12-13', by: '徒步品类编辑', note: '首发九类徒步百科条目首版' }
+        { ver: 'v1.0', date: '2026-12-13', by: '徒步品类编辑', note: '原型示例徒步百科条目首版' }
       ],
       relatedGearIds: ['hike-osprey-daylite', 'hike-decathlon-mh500']
     },
@@ -668,7 +606,7 @@ window.R2P_DATA = {
       version: 'v1.0',
       updatedAt: '2026-12-13',
       revisions: [
-        { ver: 'v1.0', date: '2026-12-13', by: '管理员按 P0-01 合规范围审核', note: '首发九类室内攀岩高风险受控装备常识首版' }
+        { ver: 'v1.0', date: '2026-12-13', by: '管理员按 P0-01 合规范围审核', note: '原型示例室内攀岩高风险受控装备常识首版' }
       ],
       relatedGearIds: ['climb-shoe-tarantula', 'climb-shoe-finale']
     }
@@ -2531,21 +2469,6 @@ window.R2P_DATA = {
       linkedWikiIds: ['grind-size'],
       linkedKitId: 'kit-coffee-pourover',
       likes: 41,
-      replies: []
-    },
-    {
-      id: 'post-5',
-      hobbyId: 'reading',
-      type: '经验分享',
-      title: '没买电纸书也没列宏大书单，我是怎么重新找回周末两小时阅读的',
-      author: '纸页慢读',
-      createdAt: '2026-12-08 21:00',
-      updatedAt: null,
-      body: '在市图书馆办了免费借阅卡，挑了本不到 200 页的非虚构人物特写，周末下午把手机放客厅，泡杯热茶就读完了大半。不买装备反而没了心理包袱。',
-      linkedGearIds: [],
-      linkedWikiIds: ['reading-genre'],
-      linkedKitId: null,
-      likes: 29,
       replies: []
     },
     {

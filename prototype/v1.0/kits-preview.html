@@ -1,0 +1,1974 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>整套方案（新版预览） · 入门派 Rookie2Pro</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Scoped styles for the redesigned Kits standalone preview */
+    .preview-ribbon {
+      background: #eef4e2;
+      border-bottom: 1px solid #d7e4bc;
+      color: #2f4312;
+      font-size: 12.5px;
+      padding: 7px 0;
+    }
+    .preview-ribbon .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kits-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+    }
+    /* Unified Title-Integrated Kit Switcher */
+    .kit-switcher-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .kit-switcher-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 4px;
+      margin-left: -4px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .kit-switcher-trigger:hover,
+    .kit-switcher-trigger[aria-expanded="true"] {
+      background: #fff;
+      border-color: var(--line-strong);
+      box-shadow: 0 2px 8px rgba(16, 26, 20, .05);
+    }
+    .kit-switcher-caret {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef0ea;
+      transition: background .15s ease, color .15s ease;
+    }
+    .kit-switcher-trigger:hover .kit-switcher-caret,
+    .kit-switcher-trigger[aria-expanded="true"] .kit-switcher-caret {
+      background: #141c17;
+      color: #d6fb73;
+    }
+    .my-kits-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: min(390px, 90vw);
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      box-shadow: 0 18px 44px rgba(16, 26, 20, .14);
+      padding: 12px;
+      display: none;
+      gap: 10px;
+      z-index: 60;
+    }
+    .my-kits-popover.open {
+      display: grid;
+    }
+    .mk-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mk-pop-list {
+      display: grid;
+      gap: 4px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .mk-pop-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background .14s ease, border-color .14s ease;
+    }
+    .mk-pop-row:hover {
+      background: #f5f7f1;
+    }
+    .mk-pop-row.active {
+      background: #f2f8e6;
+      border-color: #c8e096;
+    }
+    .mk-pop-main {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .mk-pop-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .mk-pop-title-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mk-pop-check {
+      color: #3a7512;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .mk-pop-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mk-pop-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: .55;
+      transition: opacity .14s ease;
+    }
+    .mk-pop-row:hover .mk-pop-actions,
+    .mk-pop-row:focus-within .mk-pop-actions,
+    .mk-pop-row.active .mk-pop-actions {
+      opacity: 1;
+    }
+    .mk-icon-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mk-icon-btn:hover {
+      background: #fff;
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .mk-icon-btn.is-del:hover {
+      border-color: #ebc0b4;
+      background: #fff2ee;
+      color: #b8340e;
+    }
+    .kits-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kits-title-wrap {
+      display: grid;
+      gap: 6px;
+    }
+    .kits-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .kits-title-heading {
+      font-size: clamp(20px, 2.2vw, 26px);
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.3;
+      margin: 0;
+    }
+    .kits-rename-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .kits-rename-btn:hover {
+      background: #fff;
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .kits-title-input {
+      font-size: clamp(18px, 2vw, 22px);
+      font-weight: 700;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--dark);
+      border-radius: 8px;
+      padding: 4px 10px;
+      width: min(460px, 100%);
+      outline: none;
+    }
+    .kits-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .kits-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Main 2-column shopping-list / build-sheet layout */
+    .kits-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(300px, 0.88fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Left: My Kit List */
+    .kits-list-panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .kits-list-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .kits-list-head h2 {
+      font-size: 16px;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .kit-count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f3ec;
+      color: var(--ink-soft);
+    }
+
+    .kit-item-card {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fcfdf9;
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .kit-item-card:hover {
+      border-color: #cbd5b5;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(16, 26, 20, .04);
+    }
+    .kit-item-card.is-owned {
+      background: #f6faf1;
+      border-color: #d6e4c3;
+    }
+    .kit-item-card.is-incompat {
+      background: #fff8f6;
+      border-color: #f0c2b4;
+    }
+    .kit-thumb {
+      width: 76px;
+      height: 64px;
+      border-radius: 10px;
+      background: #f0f2ec;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color .16s ease, transform .16s ease;
+    }
+    .kit-thumb:hover {
+      border-color: var(--dark);
+    }
+    .kit-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 6px;
+      transition: transform .2s ease;
+    }
+    .kit-thumb:hover img {
+      transform: scale(1.06);
+    }
+    .kit-item-body {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    .kit-item-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .kit-item-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .kit-item-name:hover {
+      text-decoration: underline;
+    }
+    .kit-item-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .kit-mini-select {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      max-width: 210px;
+    }
+    .kit-owned-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-soft);
+      cursor: pointer;
+      user-select: none;
+      transition: all .15s ease;
+    }
+    .kit-owned-toggle.active {
+      background: #eaf4d8;
+      border-color: #b7d779;
+      color: #2f4b09;
+    }
+    .kit-qty {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .kit-qty button {
+      width: 24px;
+      height: 24px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+    .kit-qty button:hover {
+      background: #f1f3ec;
+    }
+    .kit-qty span {
+      min-width: 22px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .kit-item-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      text-align: right;
+    }
+    .kit-item-price {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .kit-item-price.is-zero {
+      color: #3d6b14;
+      font-weight: 600;
+    }
+    .kit-item-price.is-missing {
+      color: #8f5c00;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .kit-item-subprice {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+    .kit-remove-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .kit-remove-btn:hover {
+      color: #b8340e;
+      background: #fff0ec;
+    }
+
+    .kit-add-slot {
+      border: 1.5px dashed #cfd6c4;
+      border-radius: 12px;
+      padding: 13px;
+      background: #fafbf7;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all .16s ease;
+    }
+    .kit-add-slot:hover {
+      border-color: var(--dark);
+      background: #f3f7ea;
+      color: var(--dark);
+    }
+
+    /* Collapsible original-diff strip (only when copied from template) */
+    .kit-diff-strip {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fafbf8;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+    .kit-diff-strip summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    .kit-diff-strip summary::-webkit-details-marker { display: none; }
+    .kit-diff-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 6px;
+      color: var(--ink-soft);
+    }
+
+    /* Right: Sticky Summary & Verification Card */
+    .kits-summary-card {
+      position: sticky;
+      top: 84px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+    .summary-spend-box {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 4px;
+    }
+    .summary-spend-label {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .summary-spend-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+    .summary-breakdown {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .summary-row strong {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .summary-row.is-deduct strong {
+      color: #2f6b18;
+    }
+
+    /* Budget progress bar */
+    .budget-meter-box {
+      background: #f7f8f4;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .budget-meter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .budget-input-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-weight: 700;
+    }
+    .budget-input-inline input {
+      width: 72px;
+      border: 0;
+      outline: none;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+      background: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+    .budget-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: #e5e8df;
+      overflow: hidden;
+    }
+    .budget-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #5b8f1a;
+      transition: width .24s ease, background .24s ease;
+    }
+    .budget-bar-fill.is-warn { background: #c58600; }
+    .budget-bar-fill.is-over { background: #c43b18; }
+    .budget-status-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #2f6b18;
+    }
+    .budget-status-text.is-over { color: #b8340e; }
+    .budget-status-text.is-warn { color: #8f5c00; }
+
+    /* Compatibility check pill */
+    .compat-box {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: grid;
+      gap: 4px;
+      border: 1px solid #d5e5be;
+      background: #f5faec;
+      color: #28450c;
+    }
+    .compat-box.is-danger {
+      border-color: #f0c0b2;
+      background: #fff5f2;
+      color: #8f260c;
+    }
+    .compat-box.is-warn {
+      border-color: #ebd7ad;
+      background: #fdf9ee;
+      color: #7c5206;
+    }
+
+    .summary-cta-stack {
+      display: grid;
+      gap: 8px;
+    }
+    .summary-cta-stack .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .summary-footnote {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* Empty onboarding state */
+    .kits-empty {
+      text-align: center;
+      padding: 36px 20px;
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+    }
+    .kits-empty h3 { font-size: 18px; }
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      margin-top: 6px;
+    }
+    .tpl-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fafbf8;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color .16s ease, transform .16s ease;
+    }
+    .tpl-card:hover {
+      border-color: #b7cb94;
+      transform: translateY(-2px);
+      background: #fff;
+    }
+    .tpl-rich-card {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 15px 16px;
+      background: #fcfdf9;
+      display: grid;
+      gap: 10px;
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .tpl-rich-card:hover {
+      border-color: #b7cb94;
+      background: #fff;
+      box-shadow: 0 6px 18px rgba(16, 26, 20, .05);
+    }
+    .tpl-highlights {
+      display: grid;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #f5f7f1;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      line-height: 1.45;
+    }
+    .tpl-highlights strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+    .tpl-items-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tpl-item-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 9px 5px 6px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 12px;
+      color: var(--ink);
+      text-decoration: none;
+      transition: border-color .15s ease;
+    }
+    .tpl-item-chip:hover {
+      border-color: var(--dark);
+    }
+    .tpl-item-chip img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      background: #f0f2ec;
+      border-radius: 6px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .tpl-item-chip .tpl-chip-price {
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      margin-left: 2px;
+    }
+    .tpl-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+    }
+    .tpl-total {
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .tpl-total strong {
+      font-size: 15px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modal for Add Gear / Choose Template */
+    .kmodal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 26, 20, .48);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      z-index: 90;
+      padding: 18px;
+    }
+    .kmodal-backdrop.open { display: grid; }
+    .kmodal {
+      width: min(680px, 100%);
+      max-height: 82vh;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 60px rgba(16, 26, 20, .24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .kmodal-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .kmodal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      gap: 12px;
+    }
+    .picker-row {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fcfdf9;
+    }
+    .picker-row img {
+      width: 56px;
+      height: 48px;
+      object-fit: contain;
+      background: #f0f2ec;
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    /* Bottom collapsed demo switcher */
+    .demo-drawer {
+      margin-top: 28px;
+      border: 1px dashed #cfd6c4;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: #f9faf6;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .demo-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+    }
+    .demo-drawer-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toast-bar {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #101a14;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .2s ease;
+      z-index: 120;
+    }
+    .toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .kits-grid { grid-template-columns: 1fr; }
+      .kits-summary-card { position: static; }
+      .template-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kits-shell { padding: 16px 14px 48px; }
+      .kit-item-card {
+        grid-template-columns: 60px minmax(0, 1fr);
+        align-items: start;
+      }
+      .kit-thumb { width: 60px; height: 54px; }
+      .kit-item-right {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px dashed var(--line);
+        padding-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-ribbon">
+    <div class="wrap">
+      <span><strong>独立预览稿（未覆盖原文件）：</strong>新版「整套方案 #kits」以“装备清单 + 预算与兼容性结算卡”为主心智，所有演示开关收起在页面底部。</span>
+      <a href="index.html#kits" style="color:#1b2c0a;font-weight:700;text-decoration:underline">对比原版 #kits →</a>
+    </div>
+  </div>
+
+  <div class="site-header">
+    <header>
+      <a class="logo" href="index.html#explore" aria-label="R2P 入门派 · Rookie2Pro 首页">
+        <span class="mark">R2P</span>
+        <span class="r2p-name">入门派<small>Rookie2Pro · V1.0</small></span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a href="index.html#explore"><span>探索活动</span></a>
+        <a href="index.html#catalog"><span>装备库</span></a>
+        <a href="kits-preview.html" class="active" aria-current="page"><span>整套方案</span></a>
+        <a href="index.html#compare"><span>对比</span></a>
+        <a href="index.html#community"><span>社区</span></a>
+        <a href="index.html#account"><span>我的</span></a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="btn btn-dark btn-sm" id="topAiBtn">✦ AI 配单</button>
+      </div>
+    </header>
+  </div>
+
+  <main class="kits-shell" id="app"></main>
+
+  <!-- Modal: Add Gear / Choose Template -->
+  <div class="kmodal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="kmodal">
+      <div class="kmodal-head">
+        <h3 id="modalTitle" style="font-size:16.5px">添加装备到当前方案</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeModalBtn">关闭 ✕</button>
+      </div>
+      <div class="kmodal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-bar" id="toastBar"></div>
+
+  <script>
+    const GEAR_POOL = [
+      {
+        id: 'bad-racket-9500', productId: 'bad-victor-9500', hobby: '羽毛球', cat: '羽毛球拍',
+        name: '威克多 挑战者 9500 羽毛球拍', image: 'assets/prod-badminton-a.svg',
+        variants: [
+          { id: 'v1', label: '4U/G5 穿线成品拍', min: 249, max: 289 },
+          { id: 'v2', label: '3U/G5 空拍', min: 229, max: 259 }
+        ],
+        mount: null
+      },
+      {
+        id: 'bad-racket-77play', productId: 'bad-yonex-77play', hobby: '羽毛球', cat: '羽毛球拍',
+        name: '尤尼克斯 天斧 77 Play 羽毛球拍', image: 'assets/prod-badminton-b.svg',
+        variants: [
+          { id: 'v1', label: '4U/G5 空拍', min: 329, max: 359 }
+        ],
+        mount: null
+      },
+      {
+        id: 'bad-shuttle-as05', productId: 'bad-rsl-5', hobby: '羽毛球', cat: '羽毛球',
+        name: '亚狮龙 RSL 5号 鸭毛羽毛球 (12只装)', image: 'assets/prod-shuttle.svg',
+        variants: [
+          { id: 'v1', label: '77速 · 1筒装', min: 89, max: 98 },
+          { id: 'v2', label: '77速 · 2筒装', min: 175, max: 192 }
+        ],
+        mount: null
+      },
+      {
+        id: 'bad-shoe-a170', productId: 'bad-shoe-a670', hobby: '羽毛球', cat: '羽毛球鞋',
+        name: '威克多 A670 室内防滑羽毛球鞋', image: 'assets/shoe1.jpg',
+        variants: [
+          { id: 'v1', label: '标准版（41–44码）', min: 319, max: 349 }
+        ],
+        mount: null
+      },
+      {
+        id: 'cam-z30-body', productId: 'cam-z30', hobby: '摄影入门', cat: '微单机身',
+        name: '尼康 Z30 APS-C 微单相机', image: 'assets/photo0.webp',
+        variants: [
+          { id: 'body', label: '单机身', min: 4199, max: 4399, includesLens: false },
+          { id: 'kit1650', label: '16-50mm 变焦套机（含镜头）', min: 4899, max: 5099, includesLens: 'cam-z-1650' }
+        ],
+        mount: 'Nikon Z'
+      },
+      {
+        id: 'cam-z-1650', productId: 'cam-z30', hobby: '摄影入门', cat: '镜头',
+        name: '尼康 Z DX 16-50mm f/3.5-6.3 VR', image: 'assets/photo2.webp',
+        variants: [
+          { id: 'black', label: '标准黑版', min: 1399, max: 1499 }
+        ],
+        mount: 'Nikon Z'
+      },
+      {
+        id: 'cam-z-24', productId: 'lens-z-24', hobby: '摄影入门', cat: '镜头',
+        name: '尼克尔 Z DX 24mm f/1.7 定焦镜头', image: 'assets/photo4.webp',
+        variants: [
+          { id: 'std', label: '国行单镜', min: 1699, max: 1799 }
+        ],
+        mount: 'Nikon Z'
+      },
+      {
+        id: 'cam-sony-e18135', productId: 'lens-e-18-135', hobby: '摄影入门', cat: '镜头',
+        name: '索尼 E 18-135mm 旅游变焦镜头', image: 'assets/photo6.webp',
+        variants: [
+          { id: 'std', label: 'E 卡口单镜', min: 3299, max: 3499 }
+        ],
+        mount: 'Sony E'
+      },
+      {
+        id: 'cam-z-18140', productId: 'lens-z-18-140', hobby: '摄影入门', cat: '镜头',
+        name: '尼克尔 Z DX 18-140mm 旅游变焦镜头', image: 'assets/photo8.webp',
+        variants: [
+          { id: 'std', label: '国行单镜', min: null, max: null, missingReason: '当前渠道暂无实时公开报价' }
+        ],
+        mount: 'Nikon Z'
+      }
+    ];
+
+    const TEMPLATES = [
+      {
+        id: 'tpl-badminton',
+        hobby: '羽毛球',
+        level: '零基础入门',
+        author: '球馆老林',
+        name: '羽毛球零基础千元组',
+        desc: '拍 + 专业防滑球鞋 + 1筒耐打鸭毛球，买齐就能直接进馆打双打。',
+        fitFor: '每周打 1–2 次室内球馆、预算千元内的新手',
+        whyNote: '预算优先给到防滑缓震球鞋保护脚踝，球拍选容错高的 4U 平衡拍，省去单独拉线烦恼。',
+        budget: 800,
+        items: [
+          { gearId: 'bad-racket-9500', variantId: 'v1', qty: 1, owned: false },
+          { gearId: 'bad-shoe-a170', variantId: 'v1', qty: 1, owned: false },
+          { gearId: 'bad-shuttle-as05', variantId: 'v1', qty: 1, owned: false }
+        ]
+      },
+      {
+        id: 'tpl-badminton-attack',
+        hobby: '羽毛球',
+        level: '双打偏进攻',
+        author: '后场小周',
+        name: '羽毛球后场进攻进阶套',
+        desc: '天斧 77 Play 进攻拍 + 防滑球鞋 + 2筒耐打球，兼顾杀球下压与高频对局。',
+        fitFor: '已有基础发力、偏爱后场下压杀球的球馆常客',
+        whyNote: '升级为头稍重的进攻拍增强下压感，球配 2 筒装足够支撑近一个月双打消耗。',
+        budget: 950,
+        items: [
+          { gearId: 'bad-racket-77play', variantId: 'v1', qty: 1, owned: false },
+          { gearId: 'bad-shoe-a170', variantId: 'v1', qty: 1, owned: false },
+          { gearId: 'bad-shuttle-as05', variantId: 'v2', qty: 1, owned: false }
+        ]
+      },
+      {
+        id: 'tpl-photo-entry',
+        hobby: '摄影入门',
+        level: '已有微单升级',
+        author: '阿舟',
+        name: '轻便扫街一机一镜方案',
+        desc: '沿用已有 Z30 机身，只添一颗 24mm f/1.7 大光圈定焦，轻装扫街与夜拍。',
+        fitFor: '已有 Z30 机身、想补一颗轻便大光圈定焦的入门玩家',
+        whyNote: '等效 36mm 经典人文焦段，整机不到 550g，暗光虚化比套头明显提升。',
+        budget: 2000,
+        items: [
+          { gearId: 'cam-z30-body', variantId: 'body', qty: 1, owned: true },
+          { gearId: 'cam-z-24', variantId: 'std', qty: 1, owned: false }
+        ]
+      },
+      {
+        id: 'tpl-photo-kit',
+        hobby: '摄影入门',
+        level: '一步到位双镜',
+        author: '器材课代表',
+        name: '尼康 Z30 变焦套机 + 人文定焦',
+        desc: '变焦套头覆盖日常旅行，定焦负责室内人像与夜景，两颗镜头互补不重复。',
+        fitFor: '从零购入相机、兼顾旅行记录与日常人像的摄影新手',
+        whyNote: '买套机比单机身+单买变焦头更划算，再配一颗 f/1.7 定焦覆盖暗光场景。',
+        budget: 6800,
+        items: [
+          { gearId: 'cam-z30-body', variantId: 'kit1650', qty: 1, owned: false },
+          { gearId: 'cam-z-24', variantId: 'std', qty: 1, owned: false }
+        ]
+      }
+    ];
+
+    let myKits = [
+      {
+        id: 'kit-user-1',
+        name: '羽毛球零基础千元组（我的修改）',
+        hobby: '羽毛球',
+        budget: 800,
+        sourceTemplateId: 'tpl-badminton',
+        items: [
+          { gearId: 'bad-racket-9500', variantId: 'v1', qty: 1, owned: false },
+          { gearId: 'bad-shoe-a170', variantId: 'v1', qty: 1, owned: true },
+          { gearId: 'bad-shuttle-as05', variantId: 'v1', qty: 1, owned: false }
+        ]
+      },
+      {
+        id: 'kit-user-2',
+        name: '轻便扫街一机一镜方案',
+        hobby: '摄影入门',
+        budget: 2000,
+        sourceTemplateId: 'tpl-photo-entry',
+        items: [
+          { gearId: 'cam-z30-body', variantId: 'body', qty: 1, owned: true },
+          { gearId: 'cam-z-24', variantId: 'std', qty: 1, owned: false }
+        ]
+      }
+    ];
+    let activeKitId = myKits[0].id;
+    let kitState = myKits[0];
+    const setActiveKit = (kitObj) => {
+      activeKitId = kitObj.id;
+      kitState = kitObj;
+      isEditingTitle = false;
+    };
+
+    const getGear = (id) => GEAR_POOL.find(g => g.id === id);
+    const getVariant = (g, vid) => (g.variants.find(v => v.id === vid) || g.variants[0]);
+    const fmtRange = (mn, mx) => {
+      if (mn == null || mx == null) return '暂无实时价';
+      return mn === mx ? `约 ¥${mn.toLocaleString()}` : `约 ¥${mn.toLocaleString()}–${mx.toLocaleString()}`;
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function evaluate() {
+      // Check bundle-included lenses to avoid double-counting
+      const bundledLensIds = new Set();
+      kitState.items.forEach(it => {
+        const g = getGear(it.gearId);
+        const v = getVariant(g, it.variantId);
+        if (v.includesLens) bundledLensIds.add(v.includesLens);
+      });
+
+      let totalMin = 0, totalMax = 0;
+      let ownedMin = 0, ownedMax = 0;
+      let newMin = 0, newMax = 0;
+      let missingItems = [];
+
+      // Check mount compatibility
+      const mounts = new Set();
+      const itemMeta = kitState.items.map((it) => {
+        const g = getGear(it.gearId);
+        const v = getVariant(g, it.variantId);
+        if (g.mount) mounts.add(g.mount);
+
+        const isDeduped = bundledLensIds.has(g.id) && it.qty === 1;
+        const billableQty = isDeduped ? 0 : (bundledLensIds.has(g.id) ? Math.max(0, it.qty - 1) : it.qty);
+        const hasPrice = v.min != null && v.max != null;
+
+        if (!hasPrice) {
+          if (!it.owned && billableQty > 0) missingItems.push(g.name);
+        } else {
+          const lineMin = v.min * billableQty;
+          const lineMax = v.max * billableQty;
+          totalMin += lineMin;
+          totalMax += lineMax;
+          if (it.owned) {
+            ownedMin += lineMin;
+            ownedMax += lineMax;
+          } else {
+            newMin += lineMin;
+            newMax += lineMax;
+          }
+        }
+        return { g, v, isDeduped, billableQty, hasPrice };
+      });
+
+      const incompat = mounts.size > 1;
+      const mountList = Array.from(mounts);
+
+      return { totalMin, totalMax, ownedMin, ownedMax, newMin, newMax, missingItems, incompat, mountList, itemMeta };
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const ev = evaluate();
+      const budget = Math.max(0, Number(kitState.budget) || 0);
+      const origTpl = TEMPLATES.find(t => t.id === kitState.sourceTemplateId);
+
+      // Compute diff vs template
+      let diffLines = [];
+      if (origTpl) {
+        const origIds = origTpl.items.map(i => i.gearId);
+        const curIds = kitState.items.map(i => i.gearId);
+        const added = curIds.filter(id => !origIds.includes(id)).map(id => getGear(id)?.name);
+        const removed = origIds.filter(id => !curIds.includes(id)).map(id => getGear(id)?.name);
+        const ownedNames = kitState.items.filter(i => i.owned).map(i => getGear(i.gearId)?.name);
+        if (added.length) diffLines.push(`新增装备：${added.join('、')}`);
+        if (removed.length) diffLines.push(`移除装备：${removed.join('、')}`);
+        if (ownedNames.length) diffLines.push(`标记「我已有」抵扣：${ownedNames.join('、')}`);
+        if (!diffLines.length) diffLines.push('当前装备组合与原社区方案保持一致。');
+      }
+
+      // Budget meter calculation
+      let pct = 0, barClass = '', budgetStatus = '';
+      if (ev.missingItems.length) {
+        pct = budget > 0 ? Math.min(100, Math.round((ev.newMax / budget) * 100)) : 50;
+        barClass = 'is-warn';
+        budgetStatus = `含 ${ev.missingItems.length} 件待补价装备，暂不判定是否超预算`;
+      } else if (budget <= 0) {
+        pct = 0;
+        budgetStatus = '输入你的预期预算，自动核算余量';
+      } else if (ev.newMax <= budget) {
+        pct = Math.min(100, Math.round((ev.newMax / budget) * 100));
+        budgetStatus = `符合预算 · 预计剩余 ¥${(budget - ev.newMax).toLocaleString()}–${(budget - ev.newMin).toLocaleString()}`;
+      } else if (ev.newMin <= budget) {
+        pct = 92;
+        barClass = 'is-warn';
+        budgetStatus = `接近预算上限（高区间略超 ¥${(ev.newMax - budget).toLocaleString()}）`;
+      } else {
+        pct = 100;
+        barClass = 'is-over';
+        budgetStatus = `超出预算约 ¥${(ev.newMin - budget).toLocaleString()}–${(ev.newMax - budget).toLocaleString()}`;
+      }
+
+      app.innerHTML = `
+        <div class="kits-topbar">
+          <div class="kits-title-wrap">
+            <div class="kits-title-row">
+              ${isEditingTitle ? `
+                <span class="badge badge-dark">${kitState.hobby}</span>
+                <input class="kits-title-input" id="kitNameInput" value="${kitState.name}" aria-label="方案名称">
+                <button type="button" class="btn btn-dark btn-sm" id="saveKitTitleBtn">确定</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="cancelKitTitleBtn">取消</button>
+              ` : `
+                <div class="kit-switcher-wrap">
+                  <button type="button" class="kit-switcher-trigger" id="toggleAllKitsBtn" aria-expanded="false" title="点击切换或管理我的方案">
+                    <span class="badge badge-dark">${kitState.hobby}</span>
+                    <h1 class="kits-title-heading">${kitState.name}</h1>
+                    <span class="kit-switcher-caret">${myKits.length} 套方案 ⌄</span>
+                  </button>
+                  <button type="button" class="kits-rename-btn" id="renameKitBtn" title="修改方案名称">✎ 重命名</button>
+                  <div class="my-kits-popover" id="allKitsPopover" role="region" aria-label="切换或管理我的方案">
+                    <div class="mk-pop-head">
+                      <strong style="font-size:13.5px">我的方案（${myKits.length}）</strong>
+                      <button type="button" class="btn btn-dark btn-sm" id="newKitBtn">+ 新建方案</button>
+                    </div>
+                    ${myKits.length >= 4 ? `<input class="form-control" type="search" id="kitsPopQuery" placeholder="搜索方案名或兴趣..." style="padding:6px 10px;font-size:12.5px">` : ''}
+                    <div class="mk-pop-list" id="kitsPopList"></div>
+                  </div>
+                </div>
+              `}
+            </div>
+            <div class="kits-sub">
+              <span>像配装机单一样自由组合装备：勾选「已有」自动抵扣，实时核对预算与兼容性。</span>
+            </div>
+          </div>
+          <div class="kits-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="openTplBtn">选用社区模板</button>
+            <button type="button" class="btn btn-dark btn-sm" id="openAddBtn">+ 添加装备</button>
+          </div>
+        </div>
+
+        <div class="kits-grid">
+          <!-- Left: Kit Items List -->
+          <section class="kits-list-panel">
+            <div class="kits-list-head">
+              <h2>我的装备清单 <span class="kit-count-pill">${kitState.items.length} 件</span></h2>
+              ${kitState.items.length ? `<button type="button" class="btn btn-ghost btn-sm" id="clearKitBtn">清空清单</button>` : ''}
+            </div>
+
+            ${kitState.items.length === 0 ? `
+              <div class="kits-empty">
+                <h3>当前方案还是空的</h3>
+                <p class="muted" style="max-width:440px">你可以直接从下面挑一套社区老手配好的入门模板起步，或者点击「+ 添加装备」从零挑选。</p>
+                <div class="template-grid">
+                  ${TEMPLATES.map(t => `
+                    <div class="tpl-card">
+                      <div class="between">
+                        <span class="badge">${t.hobby}</span>
+                        <span class="muted" style="font-size:12px">作者：${t.author}</span>
+                      </div>
+                      <strong style="font-size:14.5px">${t.name}</strong>
+                      <p class="muted" style="font-size:12.5px;flex:1">${t.desc}</p>
+                      <button type="button" class="btn btn-dark btn-sm" data-apply-tpl="${t.id}">套用此模板</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : `
+              ${kitState.items.map((it, idx) => {
+                const { g, v, isDeduped, billableQty, hasPrice } = ev.itemMeta[idx];
+                const isIncompatItem = ev.incompat && g.mount && g.mount !== ev.mountList[0];
+                const sameCatPeers = GEAR_POOL.filter(x => x.cat === g.cat);
+                return `
+                  <article class="kit-item-card ${it.owned ? 'is-owned' : ''} ${isIncompatItem ? 'is-incompat' : ''}">
+                    <a class="kit-thumb" href="index.html#product/${g.productId}" title="查看「${g.name}」详情"><img src="${g.image}" alt="${g.name}"></a>
+                    <div class="kit-item-body">
+                      <div class="kit-item-top">
+                        <span class="badge">${g.cat}</span>
+                        <a class="kit-item-name" href="index.html#product/${g.productId}">${g.name}</a>
+                        ${isDeduped ? `<span class="badge badge-lime">套机已含 · 不重复计价</span>` : ''}
+                        ${isIncompatItem ? `<span class="badge badge-danger">卡口不兼容 (${g.mount})</span>` : ''}
+                        ${!hasPrice ? `<span class="badge badge-warn">暂无实时报价</span>` : ''}
+                      </div>
+                      <div class="kit-item-controls">
+                        ${g.variants.length > 1 ? `
+                          <select class="kit-mini-select" data-variant-idx="${idx}" aria-label="切换规格">
+                            ${g.variants.map(vr => `<option value="${vr.id}" ${vr.id === v.id ? 'selected' : ''}>${vr.label}</option>`).join('')}
+                          </select>
+                        ` : `<span class="muted" style="font-size:12px">规格：${v.label}</span>`}
+                        ${sameCatPeers.length > 1 ? `
+                          <select class="kit-mini-select" data-swap-idx="${idx}" aria-label="换一件同类装备">
+                            ${sameCatPeers.map(peer => `<option value="${peer.id}" ${peer.id === g.id ? 'selected' : ''}>换：${peer.name}</option>`).join('')}
+                          </select>
+                        ` : ''}
+                        <button type="button" class="kit-owned-toggle ${it.owned ? 'active' : ''}" data-owned-idx="${idx}">
+                          ${it.owned ? '✓ 我已有' : '+ 标记已有'}
+                        </button>
+                        <div class="kit-qty" aria-label="数量">
+                          <button type="button" data-qty-delta="-1" data-qty-idx="${idx}">−</button>
+                          <span>${it.qty}</span>
+                          <button type="button" data-qty-delta="1" data-qty-idx="${idx}">+</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="kit-item-right">
+                      <div>
+                        ${it.owned
+                          ? `<div class="kit-item-price is-zero">已有 · ¥0</div><div class="kit-item-subprice">原参考 ${fmtRange(v.min, v.max)}</div>`
+                          : isDeduped
+                            ? `<div class="kit-item-price is-zero">套机已含 · ¥0</div><div class="kit-item-subprice">避免重复计入</div>`
+                            : hasPrice
+                              ? `<div class="kit-item-price">${fmtRange(v.min * billableQty, v.max * billableQty)}</div><div class="kit-item-subprice">${billableQty > 1 ? `单件 ${fmtRange(v.min, v.max)}` : '常规公开参考区间'}</div>`
+                              : `<div class="kit-item-price is-missing">待补价</div><div class="kit-item-subprice">不计入本次预算</div>`
+                        }
+                      </div>
+                      <button type="button" class="kit-remove-btn" data-remove-idx="${idx}">移除</button>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+
+              <button type="button" class="kit-add-slot" id="inlineAddBtn">+ 添加更多装备到当前方案</button>
+
+              ${origTpl ? `
+                <details class="kit-diff-strip">
+                  <summary>
+                    <span>修改自社区模板「${origTpl.name}」（作者：${origTpl.author}）</span>
+                    <span style="font-size:12px;color:var(--ink-muted)">查看改动对照 ▾</span>
+                  </summary>
+                  <div class="kit-diff-body">
+                    ${diffLines.map(line => `<div>• ${line}</div>`).join('')}
+                  </div>
+                </details>
+              ` : ''}
+            `}
+          </section>
+
+          <!-- Right: Sticky Budget & Compatibility Summary Card -->
+          <aside class="kits-summary-card">
+            <div class="summary-spend-box">
+              <span class="summary-spend-label">本次需新增参考支出</span>
+              <div class="summary-spend-num">
+                ${kitState.items.length === 0 ? '¥0' : (ev.newMin === 0 && ev.newMax === 0 && !ev.missingItems.length ? '¥0（均已拥有）' : fmtRange(ev.newMin, ev.newMax))}
+              </div>
+              <span class="muted" style="font-size:12px">基于各渠道常规公开价区间估算 · 无导购返佣</span>
+            </div>
+
+            <div class="summary-breakdown">
+              <div class="summary-row">
+                <span>方案装备总参考</span>
+                <strong>${fmtRange(ev.totalMin, ev.totalMax)}</strong>
+              </div>
+              <div class="summary-row is-deduct">
+                <span>已有装备抵扣</span>
+                <strong>${ev.ownedMax > 0 ? `− ${fmtRange(ev.ownedMin, ev.ownedMax)}` : '¥0'}</strong>
+              </div>
+            </div>
+
+            <div class="budget-meter-box">
+              <div class="budget-meter-top">
+                <span style="font-weight:600;color:var(--ink)">我的本次预算</span>
+                <label class="budget-input-inline">
+                  <span>¥</span>
+                  <input type="number" id="budgetInput" value="${budget}" min="0" step="100" aria-label="本次预算金额">
+                </label>
+              </div>
+              <div class="budget-bar"><div class="budget-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+              <div class="budget-status-text ${barClass === 'is-over' ? 'is-over' : barClass === 'is-warn' ? 'is-warn' : ''}">${budgetStatus}</div>
+            </div>
+
+            <div class="compat-box ${ev.incompat ? 'is-danger' : ev.missingItems.length ? 'is-warn' : ''}">
+              ${ev.incompat
+                ? `<strong>⚠ 检测到接口不兼容</strong><span>方案中同时包含 ${ev.mountList.join(' 与 ')} 卡口，机身与镜头无法直接配合使用，请替换同卡口镜头。</span>`
+                : ev.missingItems.length
+                  ? `<strong>ℹ 兼容性正常 · 存在待补价项</strong><span>${ev.missingItems.join('、')} 暂无实时公开报价，预算判断已自动保留待定。</span>`
+                  : `<strong>✓ 接口与搭配核验通过</strong><span>${kitState.items.length ? '当前已选装备无冲突，可放心保存或分享求助。' : '添加装备后将自动校验接口兼容性。'}</span>`
+              }
+            </div>
+
+            <div class="summary-cta-stack">
+              <button type="button" class="btn btn-dark" id="saveBtn">保存我的方案</button>
+              <button type="button" class="btn btn-outline" id="shareBtn">脱敏分享到社区求助</button>
+            </div>
+            <div class="summary-footnote">
+              游客状态下草稿仅在本次会话临时保留；登录后可长期保存多套方案并随时回看。
+            </div>
+          </aside>
+        </div>
+
+        <!-- Demo scenarios tucked away cleanly at the bottom -->
+        <details class="demo-drawer">
+          <summary>V1.0 演示状态快速切换（仅原型评审用，真实用户不可见） ▾</summary>
+          <div class="demo-drawer-btns">
+            <button type="button" class="btn btn-outline btn-sm" id="demoBadminton">羽毛球常规方案（含已有抵扣）</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demoBundle">摄影套机防重复计价</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demoIncompat">摄影跨卡口不兼容警告</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demoMissing">含缺价装备状态</button>
+            <button type="button" class="btn btn-outline btn-sm" id="demoEmpty">空方案引导态</button>
+          </div>
+        </details>
+      `;
+
+      bindEvents();
+    }
+
+    function openAddModal() {
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const isKitEmpty = kitState.items.length === 0;
+      const allHobbies = Array.from(new Set(GEAR_POOL.map(g => g.hobby)));
+      let selectedHobby = kitState.hobby && allHobbies.includes(kitState.hobby) ? kitState.hobby : allHobbies[0];
+      let selectedCat = 'all';
+      let queryText = '';
+
+      const renderModalContent = () => {
+        modalTitle.textContent = isKitEmpty
+          ? '选择兴趣并添加首件装备'
+          : `添加「${selectedHobby}」装备到当前方案`;
+
+        const hobbyGear = GEAR_POOL.filter(g => g.hobby === selectedHobby);
+        const cats = Array.from(new Set(hobbyGear.map(g => g.cat)));
+        if (selectedCat !== 'all' && !cats.includes(selectedCat)) selectedCat = 'all';
+
+        const kw = queryText.trim().toLowerCase();
+        const filtered = hobbyGear.filter(g => {
+          if (selectedCat !== 'all' && g.cat !== selectedCat) return false;
+          if (kw && !(g.name + g.cat).toLowerCase().includes(kw)) return false;
+          return true;
+        });
+
+        const rowsHtml = filtered.map(g => {
+          const v = g.variants[0];
+          const inKit = kitState.items.some(i => i.gearId === g.id);
+          return `
+            <div class="picker-row">
+              <a href="index.html#product/${g.productId}" title="查看「${g.name}」详情" style="display:block;line-height:0"><img src="${g.image}" alt="${g.name}"></a>
+              <div>
+                <div class="row" style="gap:6px"><span class="badge">${g.cat}</span></div>
+                <a class="kit-item-name" href="index.html#product/${g.productId}" style="display:inline-block;font-size:14px;margin-top:3px">${g.name}</a>
+                <div class="muted" style="font-size:12px">${v.label} · ${fmtRange(v.min, v.max)}</div>
+              </div>
+              <button type="button" class="btn ${inKit ? 'btn-outline' : 'btn-dark'} btn-sm" data-pick-gear="${g.id}">
+                ${inKit ? '+ 再加一件' : '+ 加入方案'}
+              </button>
+            </div>`;
+        }).join('') || `<p class="muted">当前「${selectedHobby}」品类中未找到匹配装备。</p>`;
+
+        const listEl = document.getElementById('pickerList');
+        const catRowEl = document.getElementById('pickerCatRow');
+        if (listEl && catRowEl) {
+          catRowEl.innerHTML = `
+            <button type="button" class="chip ${selectedCat === 'all' ? 'active' : ''}" data-pick-cat="all">全部 (${hobbyGear.length})</button>
+            ${cats.map(c => `<button type="button" class="chip ${selectedCat === c ? 'active' : ''}" data-pick-cat="${c}">${c}</button>`).join('')}
+          `;
+          listEl.innerHTML = rowsHtml;
+          bindInner();
+        }
+      };
+
+      const bindInner = () => {
+        modalBody.querySelectorAll('[data-pick-hobby]').forEach(btn => {
+          btn.onclick = () => {
+            selectedHobby = btn.dataset.pickHobby;
+            selectedCat = 'all';
+            modalBody.querySelectorAll('[data-pick-hobby]').forEach(b => b.classList.toggle('active', b.dataset.pickHobby === selectedHobby));
+            const qInput = document.getElementById('pickerQuery');
+            if (qInput) qInput.placeholder = `搜索「${selectedHobby}」装备名称或分类`;
+            renderModalContent();
+          };
+        });
+        modalBody.querySelectorAll('[data-pick-cat]').forEach(btn => {
+          btn.onclick = () => {
+            selectedCat = btn.dataset.pickCat;
+            renderModalContent();
+          };
+        });
+        modalBody.querySelectorAll('[data-pick-gear]').forEach(btn => {
+          btn.onclick = () => {
+            const g = getGear(btn.dataset.pickGear);
+            const existing = kitState.items.find(i => i.gearId === g.id);
+            if (existing) existing.qty += 1;
+            else kitState.items.push({ gearId: g.id, variantId: g.variants[0].id, qty: 1, owned: false });
+            kitState.hobby = g.hobby;
+            document.getElementById('modalBackdrop').classList.remove('open');
+            render();
+            showToast(`已添加「${g.name}」`);
+          };
+        });
+      };
+
+      modalBody.innerHTML = `
+        ${isKitEmpty ? `
+          <div class="chip-row" aria-label="选择方案所属兴趣">
+            ${allHobbies.map(h => `<button type="button" class="chip ${h === selectedHobby ? 'active' : ''}" data-pick-hobby="${h}">${h}</button>`).join('')}
+          </div>
+        ` : `
+          <div class="muted" style="font-size:12.5px">当前方案属于「<strong>${selectedHobby}</strong>」，仅展示同品类装备以避免跨兴趣混搭。</div>
+        `}
+        <input class="form-control" type="search" id="pickerQuery" placeholder="搜索「${selectedHobby}」装备名称或分类">
+        <div class="chip-row" id="pickerCatRow" aria-label="按装备分类筛选"></div>
+        <div class="stack" id="pickerList"></div>
+      `;
+      document.getElementById('modalBackdrop').classList.add('open');
+      renderModalContent();
+
+      document.getElementById('pickerQuery').addEventListener('input', (e) => {
+        queryText = e.target.value;
+        renderModalContent();
+      });
+    }
+
+    function openTemplateModal() {
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const isKitEmpty = kitState.items.length === 0;
+      const hobbies = ['全部', ...Array.from(new Set(TEMPLATES.map(t => t.hobby)))];
+      let activeHobby = isKitEmpty ? '全部' : kitState.hobby;
+
+      const calcTplRange = (t) => {
+        let mn = 0, mx = 0;
+        t.items.forEach(it => {
+          const g = getGear(it.gearId);
+          const v = getVariant(g, it.variantId);
+          if (v && v.min != null && v.max != null) {
+            mn += v.min * (it.qty || 1);
+            mx += v.max * (it.qty || 1);
+          }
+        });
+        return fmtRange(mn, mx);
+      };
+
+      const renderTemplates = () => {
+        const list = activeHobby === '全部' ? TEMPLATES : TEMPLATES.filter(t => t.hobby === activeHobby);
+        const listEl = document.getElementById('tplListWrap');
+        if (!listEl) return;
+        listEl.innerHTML = list.map(t => {
+          const isCurrent = kitState.sourceTemplateId === t.id;
+          return `
+            <article class="tpl-rich-card">
+              <div class="between">
+                <div class="row" style="gap:6px">
+                  <span class="badge badge-dark">${t.hobby}</span>
+                  <span class="badge">${t.level}</span>
+                  ${isCurrent ? `<span class="badge badge-lime">当前参考中</span>` : ''}
+                </div>
+                <span class="muted" style="font-size:12px">作者：${t.author}</span>
+              </div>
+
+              <div>
+                <h4 style="font-size:15.5px;margin-bottom:3px">${t.name}</h4>
+                <p class="muted" style="font-size:13px">${t.desc}</p>
+              </div>
+
+              <div class="tpl-highlights">
+                <div><strong>适合人群：</strong>${t.fitFor}</div>
+                <div><strong>搭配思路：</strong>${t.whyNote}</div>
+              </div>
+
+              <div class="tpl-items-preview" aria-label="方案内装备一览">
+                ${t.items.map(it => {
+                  const g = getGear(it.gearId);
+                  const v = getVariant(g, it.variantId);
+                  return `
+                    <a class="tpl-item-chip" href="index.html#product/${g.productId}" title="查看「${g.name}」详情">
+                      <img src="${g.image}" alt="${g.name}">
+                      <span>${g.name.replace(/（.*）|\(.*\)/g, '').trim()}</span>
+                      <span class="tpl-chip-price">${it.owned ? '已有沿用' : fmtRange(v.min, v.max)}</span>
+                    </a>`;
+                }).join('')}
+              </div>
+
+              <div class="tpl-footer">
+                <div class="tpl-total">
+                  整套参考：<strong>${calcTplRange(t)}</strong>
+                  <span class="muted" style="font-size:12px;margin-left:6px">共 ${t.items.length} 件 · 建议预算 ¥${t.budget.toLocaleString()}</span>
+                </div>
+                <button type="button" class="btn btn-dark btn-sm" data-modal-tpl="${t.id}">复制并编辑</button>
+              </div>
+            </article>
+          `;
+        }).join('') || `<p class="muted">当前「${activeHobby}」品类暂无更多社区模板。</p>`;
+
+        listEl.querySelectorAll('[data-modal-tpl]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyTemplate(btn.dataset.modalTpl);
+            document.getElementById('modalBackdrop').classList.remove('open');
+          });
+        });
+      };
+
+      modalTitle.textContent = isKitEmpty
+        ? '选用社区完整方案模板'
+        : `选用「${kitState.hobby}」社区方案模板`;
+      modalBody.innerHTML = `
+        <p class="muted" style="font-size:13px">${isKitEmpty
+          ? '选择感兴趣的品类与模板起步，复制后可自由替换单件或标记「我已有」。'
+          : `当前方案属于「<strong>${kitState.hobby}</strong>」，仅展示同品类社区模板；如需搭配其他兴趣，可点击标题下拉中的「+ 新建方案」。`
+        }</p>
+        ${isKitEmpty ? `
+          <div class="chip-row" id="tplHobbyFilter" aria-label="按兴趣筛选模板">
+            ${hobbies.map(h => `<button type="button" class="chip ${h === activeHobby ? 'active' : ''}" data-tpl-hobby="${h}">${h === '全部' ? `全部 (${TEMPLATES.length})` : h}</button>`).join('')}
+          </div>
+        ` : ''}
+        <div class="stack" id="tplListWrap"></div>
+      `;
+      document.getElementById('modalBackdrop').classList.add('open');
+      renderTemplates();
+
+      modalBody.querySelectorAll('[data-tpl-hobby]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeHobby = btn.dataset.tplHobby;
+          modalBody.querySelectorAll('[data-tpl-hobby]').forEach(b => b.classList.toggle('active', b.dataset.tplHobby === activeHobby));
+          renderTemplates();
+        });
+      });
+    }
+
+    function applyTemplate(tplId) {
+      const t = TEMPLATES.find(x => x.id === tplId);
+      if (!t) return;
+      Object.assign(kitState, {
+        name: `${t.name}（我的修改）`,
+        hobby: t.hobby,
+        budget: t.budget,
+        sourceTemplateId: t.id,
+        items: t.items.map(i => ({ ...i }))
+      });
+      render();
+      showToast(`已套用「${t.name}」到当前方案`);
+    }
+
+    let isEditingTitle = false;
+
+    function bindEvents() {
+      document.querySelectorAll('[data-switch-kit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = myKits.find(k => k.id === btn.dataset.switchKit);
+          if (target && target.id !== activeKitId) {
+            setActiveKit(target);
+            render();
+            showToast(`已切换至「${target.name}」`);
+          }
+        });
+      });
+
+      const pop = document.getElementById('allKitsPopover');
+      const popBtn = document.getElementById('toggleAllKitsBtn');
+      const renderPopList = (kw = '') => {
+        const listEl = document.getElementById('kitsPopList');
+        if (!listEl) return;
+        const q = kw.trim().toLowerCase();
+        const rows = myKits.filter(k => !q || (k.name + k.hobby).toLowerCase().includes(q));
+        listEl.innerHTML = rows.map(k => {
+          let mn = 0, mx = 0;
+          k.items.forEach(it => {
+            if (it.owned) return;
+            const g = getGear(it.gearId);
+            const v = getVariant(g, it.variantId);
+            if (v && v.min != null && v.max != null) {
+              mn += v.min * (it.qty || 1);
+              mx += v.max * (it.qty || 1);
+            }
+          });
+          const spendLabel = k.items.length === 0 ? '空白方案' : (mx === 0 ? '均已拥有' : `需新增 ${fmtRange(mn, mx)}`);
+          return `
+            <div class="mk-pop-row ${k.id === activeKitId ? 'active' : ''}">
+              <button type="button" class="mk-pop-main" data-pop-switch="${k.id}">
+                <span class="mk-pop-title">
+                  ${k.id === activeKitId ? `<span class="mk-pop-check">✓</span>` : ''}
+                  <span class="mk-pop-title-text">${k.name}</span>
+                </span>
+                <span class="mk-pop-meta">
+                  <span>${k.hobby}</span>
+                  <span>·</span>
+                  <span>${k.items.length} 件</span>
+                  <span>·</span>
+                  <span>${spendLabel}</span>
+                </span>
+              </button>
+              <div class="mk-pop-actions">
+                <button type="button" class="mk-icon-btn" data-pop-dup="${k.id}" title="复制一份用于对比调整">复制</button>
+                <button type="button" class="mk-icon-btn is-del" data-pop-del="${k.id}" title="删除此方案">删除</button>
+              </div>
+            </div>
+          `;
+        }).join('') || '<div class="muted" style="font-size:12px;padding:8px 4px">没有匹配的方案。</div>';
+
+        listEl.querySelectorAll('[data-pop-switch]').forEach(btn => {
+          btn.onclick = () => {
+            const target = myKits.find(k => k.id === btn.dataset.popSwitch);
+            if (target) {
+              setActiveKit(target);
+              render();
+              showToast(`已切换至「${target.name}」`);
+            }
+          };
+        });
+        listEl.querySelectorAll('[data-pop-dup]').forEach(btn => {
+          btn.onclick = () => {
+            const src = myKits.find(k => k.id === btn.dataset.popDup);
+            if (!src) return;
+            const copy = {
+              id: 'kit-user-' + Date.now(),
+              name: `${src.name.replace(/（副本）$/, '')}（副本）`,
+              hobby: src.hobby,
+              budget: src.budget,
+              sourceTemplateId: src.sourceTemplateId,
+              items: src.items.map(i => ({ ...i }))
+            };
+            myKits.push(copy);
+            setActiveKit(copy);
+            render();
+            showToast(`已复制为「${copy.name}」`);
+          };
+        });
+        listEl.querySelectorAll('[data-pop-del]').forEach(btn => {
+          btn.onclick = () => {
+            const delId = btn.dataset.popDel;
+            const idx = myKits.findIndex(k => k.id === delId);
+            if (idx < 0) return;
+            const removedName = myKits[idx].name;
+            myKits.splice(idx, 1);
+            if (myKits.length === 0) {
+              const fallback = {
+                id: 'kit-user-' + Date.now(),
+                name: '我的新方案 1',
+                hobby: '羽毛球',
+                budget: 1000,
+                sourceTemplateId: null,
+                items: []
+              };
+              myKits.push(fallback);
+              setActiveKit(fallback);
+            } else if (activeKitId === delId) {
+              setActiveKit(myKits[Math.max(0, idx - 1)]);
+            }
+            render();
+            showToast(`已删除「${removedName}」`);
+          };
+        });
+      };
+
+      if (pop && popBtn) {
+        renderPopList();
+        popBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !pop.classList.contains('open');
+          pop.classList.toggle('open', willOpen);
+          popBtn.setAttribute('aria-expanded', String(willOpen));
+          if (willOpen) document.getElementById('kitsPopQuery')?.focus();
+        });
+        document.getElementById('kitsPopQuery')?.addEventListener('input', (e) => renderPopList(e.target.value));
+      }
+
+      const newKitBtn = document.getElementById('newKitBtn');
+      if (newKitBtn) {
+        newKitBtn.addEventListener('click', () => {
+          const nextNum = myKits.length + 1;
+          const fresh = {
+            id: 'kit-user-' + Date.now(),
+            name: `我的新方案 ${nextNum}`,
+            hobby: '羽毛球',
+            budget: 1000,
+            sourceTemplateId: null,
+            items: []
+          };
+          myKits.push(fresh);
+          setActiveKit(fresh);
+          render();
+          showToast(`已新建空白方案「${fresh.name}」`);
+        });
+      }
+
+      const renameBtn = document.getElementById('renameKitBtn');
+      if (renameBtn) {
+        renameBtn.addEventListener('click', () => {
+          isEditingTitle = true;
+          render();
+          const inp = document.getElementById('kitNameInput');
+          if (inp) { inp.focus(); inp.select(); }
+        });
+      }
+      const saveTitleBtn = document.getElementById('saveKitTitleBtn');
+      const cancelTitleBtn = document.getElementById('cancelKitTitleBtn');
+      const nameInput = document.getElementById('kitNameInput');
+      const commitTitle = () => {
+        if (nameInput) kitState.name = nameInput.value.trim() || '未命名方案';
+        isEditingTitle = false;
+        render();
+      };
+      if (saveTitleBtn) saveTitleBtn.addEventListener('click', commitTitle);
+      if (cancelTitleBtn) cancelTitleBtn.addEventListener('click', () => { isEditingTitle = false; render(); });
+      if (nameInput) {
+        nameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commitTitle();
+          if (e.key === 'Escape') { isEditingTitle = false; render(); }
+        });
+      }
+
+      const budgetInput = document.getElementById('budgetInput');
+      if (budgetInput) budgetInput.addEventListener('change', (e) => { kitState.budget = Math.max(0, Number(e.target.value) || 0); render(); });
+
+      const openAddBtn = document.getElementById('openAddBtn');
+      const inlineAddBtn = document.getElementById('inlineAddBtn');
+      if (openAddBtn) openAddBtn.addEventListener('click', openAddModal);
+      if (inlineAddBtn) inlineAddBtn.addEventListener('click', openAddModal);
+
+      const openTplBtn = document.getElementById('openTplBtn');
+      if (openTplBtn) openTplBtn.addEventListener('click', openTemplateModal);
+
+      const clearKitBtn = document.getElementById('clearKitBtn');
+      if (clearKitBtn) clearKitBtn.addEventListener('click', () => {
+        kitState.items = [];
+        kitState.sourceTemplateId = null;
+        render();
+        showToast('已清空当前清单');
+      });
+
+      document.querySelectorAll('[data-apply-tpl]').forEach(btn => {
+        btn.addEventListener('click', () => applyTemplate(btn.dataset.applyTpl));
+      });
+
+      document.querySelectorAll('[data-owned-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.ownedIdx);
+          kitState.items[idx].owned = !kitState.items[idx].owned;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-qty-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.qtyIdx);
+          const delta = Number(btn.dataset.qtyDelta);
+          kitState.items[idx].qty = Math.max(1, Math.min(5, kitState.items[idx].qty + delta));
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-variant-idx]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          kitState.items[Number(sel.dataset.variantIdx)].variantId = sel.value;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-swap-idx]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const idx = Number(sel.dataset.swapIdx);
+          const ng = getGear(sel.value);
+          kitState.items[idx].gearId = ng.id;
+          kitState.items[idx].variantId = ng.variants[0].id;
+          render();
+          showToast(`已替换为「${ng.name}」`);
+        });
+      });
+
+      document.querySelectorAll('[data-remove-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          kitState.items.splice(Number(btn.dataset.removeIdx), 1);
+          render();
+        });
+      });
+
+      document.getElementById('saveBtn')?.addEventListener('click', () => showToast('方案已保存（预览演示态）'));
+      document.getElementById('shareBtn')?.addEventListener('click', () => showToast('已生成脱敏分享卡片，可附带至社区求助帖'));
+
+      // Demo quick states
+      document.getElementById('demoBadminton')?.addEventListener('click', () => {
+        applyTemplate('tpl-badminton');
+        kitState.items[1].owned = true;
+        render();
+      });
+      document.getElementById('demoBundle')?.addEventListener('click', () => {
+        Object.assign(kitState, {
+          name: '摄影套机防重复计价演示',
+          hobby: '摄影入门',
+          budget: 5200,
+          sourceTemplateId: 'tpl-photo-kit',
+          items: [
+            { gearId: 'cam-z30-body', variantId: 'kit1650', qty: 1, owned: false },
+            { gearId: 'cam-z-1650', variantId: 'black', qty: 1, owned: false }
+          ]
+        });
+        render();
+      });
+      document.getElementById('demoIncompat')?.addEventListener('click', () => {
+        Object.assign(kitState, {
+          name: '摄影跨卡口不兼容演示',
+          hobby: '摄影入门',
+          budget: 8000,
+          sourceTemplateId: null,
+          items: [
+            { gearId: 'cam-z30-body', variantId: 'body', qty: 1, owned: false },
+            { gearId: 'cam-sony-e18135', variantId: 'std', qty: 1, owned: false }
+          ]
+        });
+        render();
+      });
+      document.getElementById('demoMissing')?.addEventListener('click', () => {
+        Object.assign(kitState, {
+          name: '含待补价装备演示',
+          hobby: '摄影入门',
+          budget: 6500,
+          sourceTemplateId: null,
+          items: [
+            { gearId: 'cam-z30-body', variantId: 'body', qty: 1, owned: false },
+            { gearId: 'cam-z-18140', variantId: 'std', qty: 1, owned: false }
+          ]
+        });
+        render();
+      });
+      document.getElementById('demoEmpty')?.addEventListener('click', () => {
+        Object.assign(kitState, { name: '我的新装备方案', hobby: '羽毛球', budget: 1000, sourceTemplateId: null, items: [] });
+        render();
+      });
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    });
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') e.target.classList.remove('open');
+    });
+    document.getElementById('topAiBtn').addEventListener('click', () => {
+      applyTemplate('tpl-badminton');
+      showToast('AI 已按 ¥800 预算为你生成羽毛球入门方案');
+    });
+
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('allKitsPopover');
+      const popBtn = document.getElementById('toggleAllKitsBtn');
+      if (pop && pop.classList.contains('open') && !pop.contains(e.target) && e.target !== popBtn) {
+        pop.classList.remove('open');
+        if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const pop = document.getElementById('allKitsPopover');
+        const popBtn = document.getElementById('toggleAllKitsBtn');
+        if (pop && pop.classList.contains('open')) {
+          pop.classList.remove('open');
+          if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+        }
+        document.getElementById('modalBackdrop')?.classList.remove('open');
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

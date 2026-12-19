@@ -52,7 +52,7 @@ import zipfile, sys
 with zipfile.ZipFile(sys.argv[1], 'r') as zf:
     zf.extractall(sys.argv[2])
 `, zipPath, tmpDir]);
-  const indexPath = path.join(tmpDir, 'rookie2pro-v1.0-prototype', 'index.html');
+  const indexPath = path.join(tmpDir, 'index.html');
   if (!fs.existsSync(indexPath)) {
     throw new Error(`Extracted index.html not found at ${indexPath}`);
   }
@@ -117,7 +117,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   };
   const resetApp = async () => {
     await page.goto(fileUrl + '#explore', { waitUntil: 'load' });
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(150);
   };
@@ -220,7 +220,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   await page.click('[data-ad-tab="channels"]');
   await page.waitForTimeout(100);
   const defaultAuthCheck = await page.evaluate(() => {
-    const raw = localStorage.getItem('r2p_v1_proto_state_20261213');
+    const raw = localStorage.getItem('r2p_v1_proto_state_20261219');
     const st = raw ? JSON.parse(raw) : null;
     return {
       ledgerTmallMode: st?.remed?.channelLedger?.tmall?.mode,
@@ -301,7 +301,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   await page.waitForTimeout(100);
   const escCatBefore = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
   await page.evaluate(() => {
-    const raw = localStorage.getItem('r2p_v1_proto_state_20261213');
+    const raw = sessionStorage.getItem('r2p_v1_proto_state_20261219');
     const st = JSON.parse(raw);
     st.activeKit = {
       id: 'user-kit-active',
@@ -310,7 +310,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
       budget: 3000,
       items: [{ productId: 'cyc-giant-escape', variantId: 'size-m-black', qty: 1, owned: false }]
     };
-    localStorage.setItem('r2p_v1_proto_state_20261213', JSON.stringify(st));
+    sessionStorage.setItem('r2p_v1_proto_state_20261219', JSON.stringify(st));
   });
   await page.goto(fileUrl + '#kits', { waitUntil: 'load' });
   await page.reload({ waitUntil: 'load' });
@@ -332,7 +332,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   await gotoHash('#product/cyc-giant-escape');
   const escAt24 = await page.evaluate(() => ({
     status: document.querySelector('[data-detail-price-status]')?.getAttribute('data-detail-price-status'),
-    has24hBadge: document.getElementById('appMain').innerText.includes('满24h到期')
+    has24hBadge: document.getElementById('appMain').textContent.includes('满24h到期')
   }));
   await gotoHash('#catalog');
   await page.fill('#catInlineQuery', 'Giant');
@@ -341,7 +341,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   const escCatAt24 = await page.getAttribute('#catalogGearGrid', 'data-exact-count');
   // Verify kit budget linkage when Escape 2 expires at 24h
   await page.evaluate(() => {
-    const raw = localStorage.getItem('r2p_v1_proto_state_20261213');
+    const raw = sessionStorage.getItem('r2p_v1_proto_state_20261219');
     const st = JSON.parse(raw);
     st.activeKit = {
       id: 'user-kit-active',
@@ -350,12 +350,12 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
       budget: 3000,
       items: [{ productId: 'cyc-giant-escape', variantId: 'size-m-black', qty: 1, owned: false }]
     };
-    localStorage.setItem('r2p_v1_proto_state_20261213', JSON.stringify(st));
+    sessionStorage.setItem('r2p_v1_proto_state_20261219', JSON.stringify(st));
   });
   await page.goto(fileUrl + '#kits', { waitUntil: 'load' });
   await page.reload({ waitUntil: 'load' });
   await page.waitForTimeout(120);
-  const kitBudgetAt24 = await page.evaluate(() => document.getElementById('appMain').innerText.includes('待补价 · 不判预算符合'));
+  const kitBudgetAt24 = await page.evaluate(() => document.getElementById('appMain').innerText.includes('暂不判定是否超预算'));
   check('P2-3', '24h exact (2026-12-14 14:30:00): Escape 2 expires, exits <= ¥2,500 catalog budget & turns kit budget unknown',
     escAt24.status === 'expired' && escAt24.has24hBadge && escCatAt24 === '0' && kitBudgetAt24,
     'status=expired, has24hBadge=true, catalogCount=0, kitBudgetUnknown=true',
@@ -387,7 +387,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   await gotoHash('#product/climb-shoe-finale');
   const finAt7d = await page.evaluate(() => ({
     status: document.querySelector('[data-detail-price-status]')?.getAttribute('data-detail-price-status'),
-    has7dBadge: document.getElementById('appMain').innerText.includes('满7天到期')
+    has7dBadge: document.getElementById('appMain').textContent.includes('满7天到期')
   }));
   await gotoHash('#catalog');
   await page.fill('#catInlineQuery', 'Finale');
@@ -403,6 +403,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   // =========================================================================
   await resetApp();
   await gotoHash('#kits');
+  await page.click('.demo-drawer summary');
   await page.click('#preset53ADedupeBtn');
   await page.waitForTimeout(120);
   const dedupe1 = await page.evaluate(() => ({
@@ -420,8 +421,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   }
 
   // Qty = 2 -> 1 deduped + 1 billed (4199 + 1199 = 5398)
-  await page.fill('[data-kit-qty="1"]', '2');
-  await page.dispatchEvent('[data-kit-qty="1"]', 'change');
+  await page.click('[data-kit-qty-idx="1"][data-kit-qty-delta="1"]');
   await page.waitForTimeout(100);
   const dedupe2 = await page.evaluate(() => ({
     total: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total'),
@@ -432,8 +432,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     'total=5398, badge=partial', JSON.stringify(dedupe2));
 
   // Switch qty back to 1 and variant to silver -> different variant billed (4199 + 1299 = 5498)
-  await page.fill('[data-kit-qty="1"]', '1');
-  await page.dispatchEvent('[data-kit-qty="1"]', 'change');
+  await page.click('[data-kit-qty-idx="1"][data-kit-qty-delta="-1"]');
   await page.waitForTimeout(80);
   await page.selectOption('[data-kit-variant="1"]', 'z-1650-silver');
   await page.waitForTimeout(100);
@@ -446,15 +445,18 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     'total=5498, badge=diff-variant', JSON.stringify(dedupeDiff));
 
   // 3-way compatibility check
+  await page.click('.demo-drawer summary');
   await page.click('#swapCompatibleBtn');
   await page.waitForTimeout(80);
   const cCompat = await page.getAttribute('[data-kit-compat-status]', 'data-kit-compat-status');
+  await page.click('.demo-drawer summary');
   await page.click('#swapIncompatibleBtn');
   await page.waitForTimeout(80);
   const cIncompat = await page.evaluate(() => ({
     st: document.querySelector('[data-kit-compat-status]')?.getAttribute('data-kit-compat-status'),
     usable: document.querySelector('[data-kit-compat-status]')?.getAttribute('data-kit-usable')
   }));
+  await page.click('.demo-drawer summary');
   await page.click('#swapUnknownCompatBtn');
   await page.waitForTimeout(80);
   const cUnknown = await page.evaluate(() => ({
@@ -646,6 +648,291 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     photoScenarios.includes('旅行轻装') && !photoScenarios.includes('俱乐部比赛'),
     'includes 旅行轻装, excludes 俱乐部比赛', JSON.stringify(photoScenarios));
 
+  // Decision scenarios use the same blocked-network browser as the baseline.
+  page.setDefaultTimeout(3500);
+  const stateOf = () => page.evaluate(() => {
+    const key = 'r2p_v1_proto_state_20261219';
+    return {...JSON.parse(localStorage.getItem(key)), ...JSON.parse(sessionStorage.getItem(key))};
+  });
+  const click = selector => page.locator(selector).first().click();
+  const visible = selector => page.locator(selector).first().isVisible();
+  const mainText = () => page.innerText('#appMain');
+  const expectCase = (id, name, pass) => {
+    console.log(id, name, pass ? 'PASS' : 'FAIL');
+    check(id, name, pass, true, pass);
+  };
+  const budget = async value => {
+    await page.fill('#kitBudgetInput', value);
+    await page.dispatchEvent('#kitBudgetInput','change');
+  };
+  await resetApp();
+  await page.fill('#globalSearchInput','孤岛观察XYZ');
+  await page.press('#globalSearchInput','Enter');
+  await click('[data-action="go-forum-new"]');
+  await click('#cancelLoginPrompt');
+  expectCase('A-003','cancel',await page.inputValue('#roleSwitcher') === 'guest');
+  await click('[data-action="go-forum-new"]');
+  await click('#confirmDemoLogin');
+  await page.waitForSelector('#cpTitle');
+  expectCase('A-003','prefill',(await page.inputValue('#cpTitle')).includes('孤岛观察XYZ'));
+  await gotoHash('#explore');
+  await click('[data-cat="racket"]');
+  expectCase('A-001','category browse',await visible('.activity-tile[href="#hobby/tennis"]') && !await visible('.activity-tile[href="#hobby/coffee"]'));
+  await click('[data-dislike-hobby]');
+  await click('#exploreTogglePersBtn');
+  const prefs = (await stateOf()).accounts.member_a;
+  expectCase('A-006','history retained',!prefs.personalizationEnabled && prefs.dislikedHobbies.length === 1);
+  await gotoHash('#hobby/climbing');
+  expectCase('A-008','no risk label',!/(高风险|风险提示)/.test(await page.innerText('#appMain section.panel-dark')));
+  await setRole('guest');
+  await gotoHash('#product/cam-z30');
+  await click('#askForumProdBtn');
+  await gotoHash('#kits');
+  expectCase('B-015','leave',!await visible('#r2pModal') && (await stateOf()).role === 'guest');
+  await click('#clearKitBtn');
+  await gotoHash('#product/cam-z30');
+  expectCase('B-006/B-022','detail versions',await visible('[data-select-variant]') && await visible('.channel-range-row'));
+  await click('#toggleOwnedBtn');
+  await click('#addToKitBtn');
+  await click('#addToKitBtn');
+  await page.locator('[data-select-variant]:not(.active)').first().click();
+  for (let i=0;i<4;i++) await click('#addToKitBtn');
+  const lines = (await stateOf()).activeKit.items;
+  expectCase('C-010','temporary product cap',lines.length===2 && lines[0].qty===2 && lines[1].qty===3 && lines.every(l=>l.owned));
+  await gotoHash('#kits');
+  await budget('0');
+  expectCase('C-004','owned only',(await mainText()).includes('符合预算'));
+  await click('[data-kit-owned-btn]');
+  expectCase('C-004','zero',(await mainText()).includes('超出预算') || (await mainText()).includes('超预算'));
+  await budget('');
+  expectCase('C-004','blank',(await mainText()).includes('未设预算上限'));
+  await click('#shareKitBtn');
+  await click('#confirmCreateShareBtn');
+  expectCase('C-018','guest share',await visible('#confirmDemoLogin') && !Object.keys((await stateOf()).sharedSnapshots).length);
+  await click('#cancelLoginPrompt');
+  await gotoHash('#compare');
+  await click('[data-cmp-preset="cameras"]');
+  const camera = await mainText();
+  await click('[data-cmp-preset="badminton"]');
+  expectCase('B-017','spec rows',camera.includes('卡口') && (await mainText()).includes('穿线状态') && !(await mainText()).includes('卡口'));
+  await click('#saveComparison');
+  await click('#cancelLoginPrompt');
+  await click('#saveComparison');
+  await click('#confirmDemoLogin');
+  expectCase('B-018','no migration',!await visible('[data-load-comparison]'));
+  for(let i=0;i<2;i++) {
+    page.once('dialog', d => d.accept('我的私有对比'));
+    await click('#saveComparison');
+  }
+  expectCase('B-018','same name',await page.locator('[data-load-comparison]').count()===2);
+  await gotoHash('#kits');
+  await budget('12345');
+  await click('#saveKitBtn');
+  await click('#saveKitBtn');
+  const saved = (await stateOf()).savedKits;
+  expectCase('C-015','save as',saved.length===2 && saved[0].id!==saved[1].id);
+  for(const role of ['member_b','guest','member_a']) {
+    await gotoHash('#compare');
+    await setRole(role);
+    await click('[data-cmp-tab="gear"]');
+    const own = role === 'member_a';
+    const hasComparison = (await mainText()).includes('我的私有对比');
+    await click('[data-cmp-tab="kit"]');
+    const hasKit = await page.locator('#cmpKitA option[value="'+saved[0].id+'"]').count();
+    await gotoHash('#kits');
+    const cleared = await page.inputValue('#kitBudgetInput') !== '12345';
+    await gotoHash('#kits/'+saved[0].id);
+    const access = own ? await page.inputValue('#kitBudgetInput') === '12345' : (await mainText()).includes('无权查看') && !await visible('#kitBudgetInput');
+    expectCase('C-014',role,hasComparison===own && Boolean(hasKit)===own && (await stateOf()).savedKits.length===(own?2:0) && cleared && access);
+  }
+  await gotoHash('#kits');
+  await click('.demo-drawer summary');
+  await click('#swapIncompatibleBtn');
+  await page.evaluate(() => {
+    const key = 'r2p_v1_proto_state_20261219';
+    const s = JSON.parse(sessionStorage.getItem(key));
+    s.activeKit.items.push({productId:'lens-weight-300',variantId:'std-300',qty:1});
+    sessionStorage.setItem(key,JSON.stringify(s));
+  });
+  await page.reload();
+  expectCase('C-008','mixed',await visible('[data-compat-panel="incompatible"]') && await visible('[data-compat-panel="unknown"]') && !(await mainText()).includes('核验通过'));
+  await click('#openTplBtn');
+  const priorDrafts = (await stateOf()).kitDrafts.length;
+  await click('#modalBody [data-copy-kit]');
+  await click('#newTemplateCopy');
+  expectCase('C-011','copy',(await stateOf()).kitDrafts.length===priorDrafts+1);
+  await budget('3333');
+  await click('#openTplBtn');
+  await click('#modalBody [data-copy-kit]');
+  await click('#replaceTemplate');
+  await click('#undoKit');
+  expectCase('C-011','undo',(await stateOf()).kitDrafts.length===priorDrafts+1 && (await stateOf()).activeKit.budget===3333 && !(await stateOf()).undoKit);
+  await gotoHash('#thread/post-1');
+  const reportCount = (await stateOf()).reports.length;
+  for(const accept of [false,true]) {
+    page.once('dialog',d=>accept?d.accept():d.dismiss());
+    await click('[data-report-reply="-1"]');
+    expectCase('D-006',accept?'confirm':'cancel',(await stateOf()).reports.length===reportCount+Number(accept));
+  }
+  await gotoHash('#community');
+  await click('[data-fsort="unanswered"]');
+  expectCase('D-010','zero visible',await page.evaluate(()=>{
+    const posts=JSON.parse(localStorage.getItem('r2p_v1_proto_state_20261219')).posts;
+    const cards=[...document.querySelectorAll('[data-post-id]')];
+    return cards.length>0 && cards.every(c=>!posts.find(p=>p.id===c.dataset.postId).replies.some(r=>!r.hiddenByAdmin));
+  }));
+  for(const [method,code] of [['sms','123456'],['email','654321'],['wechat',null]]) {
+    await resetApp();
+    await gotoHash('#account');
+    await click('#openPcAuthBtn');
+    await click('[data-auth-tab="'+method+'"]');
+    const submit = async good => {
+      if (!code) return click(good?'#wxConfirmBtn':'#wxFailBtn');
+      const field = method==='sms'?'#authSmsCode':'#authEmailCode';
+      await page.fill(field,good?code:'999999');
+      await page.press(field,'Enter');
+    };
+    await submit(false);
+    const failed = (await page.innerText('#authErr')).length>0 && await page.inputValue('#roleSwitcher')==='guest';
+    await submit(true);
+    expectCase('D-011',method,failed && (await stateOf()).role!=='guest');
+  }
+  await resetApp();
+  await gotoHash('#community');
+  await click('#openComposeBtn');
+  expectCase('C-018','guest compose blocked',await visible('#confirmDemoLogin'));
+  await click('#cancelLoginPrompt');
+  await gotoHash('#thread/post-1');
+  await page.fill('#replyInput','访客回复演练');
+  await page.locator('#replyForm').evaluate(f=>f.requestSubmit());
+  expectCase('C-018','guest reply blocked',await visible('#confirmDemoLogin'));
+  await click('#cancelLoginPrompt');
+  await click('[data-report-reply="-1"]');
+  expectCase('D-006','guest report blocked',await visible('#confirmDemoLogin'));
+  await click('#cancelLoginPrompt');
+  await gotoHash('#product/cam-z30');
+  await click('#askForumProdBtn');
+  await click('#cancelLoginPrompt');
+  const guest = await page.inputValue('#roleSwitcher')==='guest';
+  await click('#askForumProdBtn');
+  await click('#confirmDemoLogin');
+  await page.waitForSelector('#cpTitle');
+  expectCase('B-015','cancel then confirm',guest && (await page.inputValue('#cpTitle')).includes('Z30'));
+  await gotoHash('#kits');
+  await click('#shareKitBtn');
+  await click('#confirmCreateShareBtn');
+  expectCase('C-018','member share',Object.values((await stateOf()).sharedSnapshots)[0]?.budget===null);
+  await gotoHash('#explore');
+  await click('#openAiBtn');
+  await click('[data-feedback]');
+  await click('[data-ai-report-err]');
+  await click('[data-ai-report-err]');
+  const feedbackState = await stateOf();
+  expectCase('A-018','feedback + duplicate',feedbackState.aiMessages[0].feedback==='有帮助' && feedbackState.aiGov.aiErrorReports[0].count===2);
+  await click('#closeAiBtn');
+  await setRole('admin');
+  await gotoHash('#admin');
+  await click('[data-ad-tab="aiGov"]');
+  await click('#simFallbackSuccessBtn');
+  await click('#toggleGlobalBudgetBtn');
+  const gov = (await stateOf()).aiGov;
+  expectCase('D-022','local fallback and pause',gov.routingSimNote.includes('备用') && gov.globalBudgetExhausted);
+  await resetApp();
+  await setRole('member_a');
+  await page.evaluate(()=>{
+    const key='r2p_v1_proto_state_20261219';
+    const s=JSON.parse(sessionStorage.getItem(key));
+    s.activeKit.items=[{productId:'cyc-giant-escape',variantId:'size-m-black',qty:1}];
+    sessionStorage.setItem(key,JSON.stringify(s));
+  });
+  await page.reload();
+  for (const [time,valid] of [['2026-12-13 15:45:01',true],['2026-12-13 15:45:00',false]]) {
+    await page.evaluate(t=>R2P_DATA.products.find(p=>p.id==='cyc-giant-escape').variants[0].skus[0].quotes[0].expiresAt=t,time);
+    await gotoHash('#product/cyc-giant-escape');
+    const live = await visible('[data-detail-price-range]');
+    await gotoHash('#kits');
+    expectCase('B-012',time,live===valid && (await mainText()).includes('暂不判定是否超预算')!==valid);
+  }
+  for (const status of ['revoked','unauthorized','rate_limited','captcha_paused']) {
+    await page.evaluate(mode=>{
+      const key='r2p_v1_proto_state_20261219';
+      const s=JSON.parse(localStorage.getItem(key));
+      s.channels.jd.status=mode;
+      localStorage.setItem(key,JSON.stringify(s));
+    },status);
+    await page.reload();
+    await gotoHash('#product/cyc-giant-escape');
+    if(status==='revoked') await click('#toggleJdCaptchaBtn');
+    expectCase('B-011',status,(await page.innerText('.channel-range-row')).includes('京东') &&
+      (await page.innerText('.channel-range-row')).includes('采集暂停') && !await visible('[data-detail-price-range]') && (await stateOf()).channels.jd.status===status);
+  }
+  await resetApp();
+  // In-memory fixture only. No extra category is shipped in data.js.
+  await page.evaluate(()=>{
+    const data=R2P_DATA;
+    const h=structuredClone(data.hobbies[0]);
+    Object.assign(h,{id:'fixture',name:'扩展示例',wikiTerms:['fixture-term'],relatedGearIds:['fixture-a','fixture-b']});
+    data.hobbies.push(h);
+    data.wikiTerms.push({...structuredClone(data.wikiTerms[0]),id:'fixture-term',hobbyIds:['fixture'],title:'扩展知识'});
+    for (const suffix of ['a','b']) {
+      const p=structuredClone(data.products.find(p=>p.id==='cyc-giant-escape'));
+      Object.assign(p,{id:'fixture-'+suffix,model:'Fixture '+suffix,hobbyId:h.id,name:'扩展商品'+suffix,gearCategory:'扩展装备',wikiTerms:h.wikiTerms});
+      if (suffix==='a') Object.assign(p.specs,{扩展参数:'样本',另一参数:'选项'});
+      else p.inapplicableSpecs=['另一参数'];
+      data.products.push(p);
+      data.communityKits.push({...structuredClone(data.communityKits[0]),id:'fixture-kit-'+suffix,hobbyId:h.id,name:'扩展套装'+suffix,items:[{productId:p.id,variantId:p.variants[0].id,qty:1}]});
+    }
+    document.getElementById('resetProtoBtn').click();
+  });
+  await page.fill('#globalSearchInput','扩展示例');
+  await page.press('#globalSearchInput','Enter');
+  const found=await page.locator('a[href="#hobby/fixture"]').count();
+  await gotoHash('#hobby/fixture');
+  const term=(await mainText()).includes('扩展知识');
+  await gotoHash('#catalog');
+  await click('[data-catbar-toggle]');
+  await click('[data-cat-hobby="fixture"]');
+  const count=await page.locator('[data-product-id^="fixture-"]').count();
+  expectCase('C-024','extra category + knowledge + catalog',found>=2 && term && count===2);
+  for (const id of ['fixture-a','fixture-b']) await click('[data-toggle-cmp="'+id+'"]');
+  await gotoHash('#compare');
+  const specText=await mainText();
+  expectCase('B-017','dynamic + missing + N/A',specText.includes('扩展参数') && specText.includes('暂无数据') && specText.includes('不适用'));
+  await click('[data-cmp-tab="kit"]');
+  await page.selectOption('#cmpKitA','fixture-kit-a');
+  await page.selectOption('#cmpKitB','fixture-kit-b');
+  const kitText=await mainText();
+  expectCase('C-024','extra kit pair',kitText.includes('扩展商品a') && kitText.includes('扩展商品b'));
+  await gotoHash('#kits');
+  await click('#clearKitBtn');
+  await click('#openAddBtn');
+  await click('[data-pick-hobby="fixture"]');
+  await click('[data-pick-gear="fixture-a"]');
+  expectCase('C-024','extra builder',(await stateOf()).activeKit.items[0].productId==='fixture-a');
+  await resetApp();
+  await setRole('member_a');
+  await gotoHash('#kits');
+  await budget('4567');
+  await click('#saveKitBtn');
+  const ownerKit=(await stateOf()).savedKits[0];
+  await budget('7654');
+  const freshTab=await context.newPage();
+  await freshTab.goto(fileUrl+'#kits');
+  expectCase('C-014','new session',await freshTab.inputValue('#kitBudgetInput')!=='7654');
+  await freshTab.close();
+  await gotoHash('#account');
+  await click('#logoutBtn');
+  await gotoHash('#kits');
+  await click('#toggleAllKitsBtn');
+  const leaked=await page.locator('[data-pop-switch="'+ownerKit.id+'"]').count();
+  expectCase('C-014','logout clears drafts',!leaked && await page.inputValue('#kitBudgetInput')!=='7654' && (await stateOf()).savedKits.length===0);
+  await gotoHash('#community');
+  await click('[data-fsort="latest"]');
+  expectCase('D-010','time descending',await page.evaluate(()=>{
+    const posts=JSON.parse(localStorage.getItem('r2p_v1_proto_state_20261219')).posts;
+    const times=[...document.querySelectorAll('[data-post-id]')].map(c=>posts.find(p=>p.id===c.dataset.postId).createdAt);
+    return times.length>1 && times.every((t,i)=>!i || t<=times[i-1]);
+  }));
   // Final check: no new errors during all interactive flows
   check('Health', 'Zero console/page errors across entire interactive run',
     consoleErrors.length === 0 && pageErrors.length === 0,
