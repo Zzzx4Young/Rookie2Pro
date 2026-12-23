@@ -14,6 +14,76 @@
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
 
+  let _kitRowSeq = 0;
+  function createKitRowId() {
+    _kitRowSeq += 1;
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return 'row-' + crypto.randomUUID().slice(0, 12);
+    }
+    return 'row-' + Date.now().toString(36) + '-' + _kitRowSeq.toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function ensureKitRowIds(kit) {
+    if (!kit || !Array.isArray(kit.items)) return kit;
+    const seen = new Set();
+    const legacyIdxToRow = new Map();
+    kit.items.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const hasValidRowId = typeof item.rowId === 'string' && item.rowId.trim().length > 0 && !item.rowId.includes(':');
+      if (!hasValidRowId || seen.has(item.rowId)) {
+        let nextId = createKitRowId();
+        while (seen.has(nextId)) nextId = createKitRowId();
+        item.rowId = nextId;
+      }
+      seen.add(item.rowId);
+      if (!hasValidRowId) {
+        legacyIdxToRow.set(String(idx), item);
+      }
+    });
+    // Migrate legacy numeric-index bundle unit IDs (`bundle:<idx>:<prodId>:<varId>:...`) on historical rows without rowId
+    if (legacyIdxToRow.size > 0) {
+      const migrateBundleUid = (uid) => {
+        if (typeof uid !== 'string' || !uid.startsWith('bundle:')) return uid;
+        const parts = uid.split(':');
+        if (parts.length >= 7 && /^\d+$/.test(parts[1])) {
+          const bundleRow = legacyIdxToRow.get(parts[1]);
+          if (bundleRow && bundleRow.productId === parts[2] && bundleRow.variantId === parts[3]) {
+            parts[1] = bundleRow.rowId;
+            return parts.join(':');
+          }
+        }
+        return uid;
+      };
+      kit.items.forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        if (Array.isArray(item.confirmedBundleUnitIds) && item.confirmedBundleUnitIds.length) {
+          item.confirmedBundleUnitIds = [...new Set(item.confirmedBundleUnitIds.map(migrateBundleUid))];
+        }
+        if (Array.isArray(item.rejectedBundleUnitIds) && item.rejectedBundleUnitIds.length) {
+          item.rejectedBundleUnitIds = [...new Set(item.rejectedBundleUnitIds.map(migrateBundleUid))];
+        }
+      });
+    }
+    return kit;
+  }
+
+  function normalizeStateKitRows(st) {
+    if (!st || typeof st !== 'object') return st;
+    ensureKitRowIds(st.activeKit);
+    ensureKitRowIds(st.undoKit);
+    if (Array.isArray(st.kitDrafts)) st.kitDrafts.forEach(ensureKitRowIds);
+    if (Array.isArray(st.savedKits)) st.savedKits.forEach(ensureKitRowIds);
+    if (st.accounts && typeof st.accounts === 'object') {
+      Object.values(st.accounts).forEach((acc) => {
+        if (acc && Array.isArray(acc.savedKits)) acc.savedKits.forEach(ensureKitRowIds);
+      });
+    }
+    if (st.sharedSnapshots && typeof st.sharedSnapshots === 'object') {
+      Object.values(st.sharedSnapshots).forEach(ensureKitRowIds);
+    }
+    return st;
+  }
+
   function buildInitialState() {
     const firstKit = clone(DATA.communityKits[0]);
     firstKit.id = 'user-kit-active';
@@ -22,6 +92,7 @@
     firstKit.sourceAuthor = DATA.communityKits[0].author;
     firstKit.budget = 2500;
     firstKit.saved = false;
+    ensureKitRowIds(firstKit);
 
     const remedInit = window.R2P_REMED ? window.R2P_REMED.buildInitialState() : {};
     const initChannels = clone(DATA.channels);
@@ -221,6 +292,7 @@
     state.aiDraftInput = '';
     state.userProfile.name = next?.name || '游客';
     state.savedKits = next?.savedKits || [];
+    state.savedKits.forEach(ensureKitRowIds);
     state.userProfile.ownedGearIds = next?.ownedGearIds || (state.role === 'member_a' ? ['cam-z30'] : []);
     state.userProfile.ownedSpecKeys = [];
     if (sessionRole !== 'guest') {
@@ -243,7 +315,7 @@
         for (const row of rows) if (!parsed[key].some(item => item.id === row.id)) parsed[key].push(clone(row));
       }
       const draft = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
-      return Object.assign(buildInitialState(), parsed, draft.role === parsed.role ? draft : {});
+      return normalizeStateKitRows(Object.assign(buildInitialState(), parsed, draft.role === parsed.role ? draft : {}));
     } catch {
       return buildInitialState();
     }
@@ -905,6 +977,7 @@
   }
 
   function reconcileKitOnReopen(kit) {
+    ensureKitRowIds(kit);
     const records = getOwnedGearRecords();
     const recordIds = new Set(records.map((r) => r.recordId));
     const holdingDropNotes = [];
@@ -944,6 +1017,7 @@
   }
 
   function evaluateKit(kit) {
+    ensureKitRowIds(kit);
     let totalRef = 0;
     let ownedRef = 0;
     let newSpend = 0;
@@ -1012,7 +1086,7 @@
     const consumedBundleUnitIds = new Set();
     const coveredProductIds = new Set();
     const physicalBundleUsedTracker = {};
-    (kit.items || []).forEach((item, bIdx) => {
+    (kit.items || []).forEach((item) => {
       const prod = getProduct(item.productId);
       if (!prod || item.pendingSpec || !item.variantId) return;
       const variant = (prod.variants || []).find((v) => v.id === item.variantId);
@@ -1038,10 +1112,11 @@
             const deductPhysical = Math.min(rawUnits, remainPhysicalUsed);
             physicalBundleUsedTracker[trackKey] = alreadyAccounted + deductPhysical;
             const availCount = Math.max(0, rawUnits - deductPhysical);
+            const bundleRowId = item.rowId;
             for (let u = 1; u <= availCount; u += 1) {
               bundleUnitPool.push({
-                unitId: `bundle:${bIdx}:${bKey}:${sp.productId}:${sp.variantId}:${u}`,
-                bundleIdx: bIdx,
+                unitId: `bundle:${bundleRowId}:${bKey}:${sp.productId}:${sp.variantId}:${u}`,
+                bundleRowId,
                 bundleKey: bKey,
                 bundleLabel: manifest.bundleLabel,
                 productId: sp.productId,
@@ -1183,7 +1258,7 @@
       confirmedBundleIds.forEach((uid) => {
         if (validConfirmed.length + validConfirmedBundles.length >= q) return;
         if (consumedBundleUnitIds.has(uid)) return;
-        const unit = bundleUnitPool.find((u) => u.unitId === uid && u.productId === prod.id);
+        const unit = bundleUnitPool.find((u) => u.unitId === uid && u.bundleRowId && u.productId === prod.id);
         if (unit) {
           consumedBundleUnitIds.add(uid);
           validConfirmedBundles.push(unit);
@@ -3633,6 +3708,7 @@
         showToast('同规格数量已增加');
       } else {
         state.activeKit.items.push({
+          rowId: createKitRowId(),
           productId: p.id,
           variantId: v.id,
           qty: 1,
@@ -3745,6 +3821,7 @@
       showToast(`已将「${prod.name}（待选规格）」需求数量增至 ${existingPending.qty} 件`);
     } else {
       state.activeKit.items.push({
+        rowId: createKitRowId(),
         productId: prod.id,
         variantId: null,
         pendingSpec: true,
@@ -4672,6 +4749,7 @@
 
     // Helper: sync current activeKit back into state.kitDrafts
     const syncActiveToDrafts = () => {
+      ensureKitRowIds(state.activeKit);
       if (!state.activeKit.draftId) state.activeKit.draftId = 'draft-' + Date.now();
       const idx = state.kitDrafts.findIndex((d) => d.draftId === state.activeKit.draftId);
       if (idx >= 0) state.kitDrafts[idx] = clone(state.activeKit);
@@ -4775,7 +4853,7 @@
             if (existing) {
               if (!KitMath.combine(existing, incoming, prod.name + v0.label)) return;
             } else {
-              state.activeKit.items.push({ productId: prod.id, variantId: v0.id, qty: 1, owned: incomingOwnedQty === 1, ownedQty: incomingOwnedQty, note: '从方案页添加' });
+              state.activeKit.items.push({ rowId: createKitRowId(), productId: prod.id, variantId: v0.id, qty: 1, owned: incomingOwnedQty === 1, ownedQty: incomingOwnedQty, note: '从方案页添加' });
             }
             state.activeKit.hobbyId = prod.hobbyId;
             if (state.role === 'guest') state.guestDraftModified = true;
@@ -4890,6 +4968,7 @@
       copy.sourceKitId = src.id;
       copy.sourceAuthor = src.author;
       copy.budget = src.budgetDefault;
+      ensureKitRowIds(copy);
       state.activeKit = copy;
       state.compareKitIds = [src.id, 'user-kit-active'];
       state.lastSaveToken = null;
@@ -5693,7 +5772,10 @@
         sourcePostId: kit.sourcePostId || (DATA.communityKits.find((k) => k.id === kit.sourceKitId)?.sourcePostId) || null,
         items: clone(kit.items).map((it) => {
           // Strip private linkedRecordId / actual paid hints before creating public share snapshot (Scenario 79 & 33)
-          const clean = { productId: it.productId, variantId: it.variantId, pendingSpec: Boolean(it.pendingSpec), qty: it.qty, owned: Boolean(it.owned), ownedQty: it.ownedQty };
+          const clean = { rowId: it.rowId || createKitRowId(), productId: it.productId, variantId: it.variantId, pendingSpec: Boolean(it.pendingSpec), qty: it.qty, owned: Boolean(it.owned), ownedQty: it.ownedQty };
+          if (Array.isArray(it.confirmedBundleUnitIds) && it.confirmedBundleUnitIds.length) {
+            clean.confirmedBundleUnitIds = [...it.confirmedBundleUnitIds];
+          }
           return clean;
         }),
         showOwned: document.getElementById('shOwned').checked,

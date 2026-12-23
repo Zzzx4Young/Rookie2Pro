@@ -1659,6 +1659,134 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     'bundle unit confirmed once, no 2nd reuse, fromBundleKey prevents double-deduction on selected & pending rows',
     JSON.stringify({ s13BeforeBundleConfirm, s13AfterBundleConfirm, s13NoReuseBundle, s13HasFromBundleRec, s13AntiDoubleSelected, s13AntiDoublePending }));
 
+  // S-14 (PR #4 Re-Review P2 Fix): Stable kit rowId keeps confirmed bundle deduction intact after deleting/reordering preceding rows & migrates legacy rows without rowId
+  await resetApp();
+  await setRole('member_a');
+  await gotoHash('#kits');
+  await click('#clearKitBtn');
+  await budget('5000');
+  // Add cam-z30:body-only (row 0), cam-z30:kit-1650 (row 1), and pending-spec lens-z-16-50-sim (row 2)
+  await gotoHash('#product/cam-z30');
+  await page.click('[data-select-variant="body-only"]');
+  await page.waitForTimeout(60);
+  await page.click('#addToKitBtn');
+  await page.waitForTimeout(60);
+  await page.click('[data-select-variant="kit-1650"]');
+  await page.waitForTimeout(60);
+  await page.click('#addToKitBtn');
+  await page.waitForTimeout(60);
+  await gotoHash('#kits');
+  await click('#openAddBtn');
+  await click('[data-pick-gear="lens-z-16-50-sim"]');
+  await page.waitForTimeout(80);
+  const s14Initial = await page.evaluate(() => {
+    const ss = JSON.parse(sessionStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const items = ss.activeKit?.items || [];
+    const btn = document.querySelector('[data-confirm-bundle-deduct="2"]');
+    return {
+      rowIds: items.map((it) => it.rowId),
+      btnUnitId: btn?.getAttribute('data-bundle-unit-id') || '',
+      uncertainBefore: (document.querySelector('.kits-summary-card')?.innerText || '').includes('暂不判定')
+    };
+  });
+  await page.click('[data-confirm-bundle-deduct="2"]');
+  await page.waitForTimeout(80);
+  const s14AfterConfirm = await page.evaluate(() => ({
+    status: document.querySelector('.budget-status-text')?.innerText || '',
+    spend: document.querySelector('.summary-spend-num')?.innerText.replace(/,/g, '') || '',
+    hasPrompt: !!document.querySelector('[data-pending-deduct-prompt]')
+  }));
+  // Delete row 0 (body-only) -> kit-1650 shifts from index 1 to 0, pending lens shifts from index 2 to 1
+  await page.click('[data-kit-remove="0"]');
+  await page.waitForTimeout(100);
+  const s14AfterRemoveFirst = await page.evaluate(() => {
+    const ss = JSON.parse(sessionStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const items = ss.activeKit?.items || [];
+    const summaryTxt = document.querySelector('.kits-summary-card')?.innerText || '';
+    return {
+      rowIds: items.map((it) => it.rowId),
+      status: document.querySelector('.budget-status-text')?.innerText || '',
+      spend: document.querySelector('.summary-spend-num')?.innerText.replace(/,/g, '') || '',
+      total: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total'),
+      line1Txt: document.querySelector('[data-kit-line-total="1"]')?.innerText.trim() || '',
+      isUncertain: summaryTxt.includes('暂不判定'),
+      hasPrompt: !!document.querySelector('[data-pending-deduct-prompt]'),
+      hasConfirmBtn: !!document.querySelector('[data-confirm-bundle-deduct]'),
+      hasUnconfirmBtn: !!document.querySelector('[data-unconfirm-bundle-deduct="1"]')
+    };
+  });
+  // Reorder rows (put pending row before kit-1650) & reload -> confirmed bundle deduction must remain valid
+  await page.evaluate(() => {
+    const key = 'r2p_v1_proto_state_20261219';
+    const ss = JSON.parse(sessionStorage.getItem(key) || '{}');
+    ss.activeKit.items.reverse();
+    sessionStorage.setItem(key, JSON.stringify(ss));
+  });
+  await page.reload();
+  await page.waitForTimeout(100);
+  const s14AfterReorder = await page.evaluate(() => ({
+    status: document.querySelector('.budget-status-text')?.innerText || '',
+    isUncertain: (document.querySelector('.kits-summary-card')?.innerText || '').includes('暂不判定'),
+    hasPrompt: !!document.querySelector('[data-pending-deduct-prompt]')
+  }));
+  // Legacy compatibility: historical saved kit without rowId & with index-based bundle ID (`bundle:1:...`) migrates on load/reopen and survives deleting row 0
+  await page.evaluate(() => {
+    const key = 'r2p_v1_proto_state_20261219';
+    const ls = JSON.parse(localStorage.getItem(key) || '{}');
+    const legacyKit = {
+      id: 'saved-kit-legacy-no-rowid',
+      name: '历史无 rowId 方案',
+      hobbyId: 'photography',
+      budget: 5000,
+      savedAt: '2026-12-20',
+      items: [
+        { productId: 'cam-z30', variantId: 'body-only', qty: 1, owned: true, ownedQty: 1 },
+        { productId: 'cam-z30', variantId: 'kit-1650', qty: 1, owned: false, ownedQty: 0 },
+        {
+          productId: 'lens-z-16-50-sim',
+          variantId: null,
+          pendingSpec: true,
+          qty: 1,
+          owned: false,
+          ownedQty: 0,
+          confirmedBundleUnitIds: ['bundle:1:cam-z30:kit-1650:lens-z-16-50-sim:z-1650-std:1']
+        }
+      ]
+    };
+    ls.savedKits = [legacyKit];
+    if (ls.accounts && ls.accounts.member_a) ls.accounts.member_a.savedKits = [legacyKit];
+    localStorage.setItem(key, JSON.stringify(ls));
+  });
+  await page.reload();
+  await page.waitForTimeout(100);
+  await gotoHash('#kits/saved-kit-legacy-no-rowid');
+  await page.waitForTimeout(100);
+  await page.click('[data-kit-remove="0"]');
+  await page.waitForTimeout(100);
+  const s14LegacyAfterRemove = await page.evaluate(() => {
+    const ss = JSON.parse(sessionStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const items = ss.activeKit?.items || [];
+    return {
+      allHaveRowIds: items.length === 2 && items.every((it) => typeof it.rowId === 'string' && it.rowId.startsWith('row-')),
+      status: document.querySelector('.budget-status-text')?.innerText || '',
+      isUncertain: (document.querySelector('.kits-summary-card')?.innerText || '').includes('暂不判定'),
+      hasPrompt: !!document.querySelector('[data-pending-deduct-prompt]')
+    };
+  });
+  check('S-14', 'PR#4 Re-review P2 Fix: Stable rowId preserves confirmed bundle deduction (剩余 ¥801, no re-prompt) after deleting first row, reordering rows, and migrating legacy kits without rowId',
+    s14Initial.rowIds.length === 3 && new Set(s14Initial.rowIds).size === 3 &&
+    s14Initial.rowIds.every((id) => typeof id === 'string' && id.startsWith('row-')) &&
+    s14Initial.btnUnitId.startsWith(`bundle:${s14Initial.rowIds[1]}:cam-z30:kit-1650:`) && s14Initial.uncertainBefore &&
+    s14AfterConfirm.status.includes('剩余 ¥801') && s14AfterConfirm.spend.includes('¥4199') && !s14AfterConfirm.hasPrompt &&
+    s14AfterRemoveFirst.rowIds[0] === s14Initial.rowIds[1] && s14AfterRemoveFirst.rowIds[1] === s14Initial.rowIds[2] &&
+    s14AfterRemoveFirst.status.includes('剩余 ¥801') && s14AfterRemoveFirst.spend.includes('¥4199') && s14AfterRemoveFirst.total === '4199' &&
+    s14AfterRemoveFirst.line1Txt.includes('¥0') && !s14AfterRemoveFirst.isUncertain && !s14AfterRemoveFirst.hasPrompt &&
+    !s14AfterRemoveFirst.hasConfirmBtn && s14AfterRemoveFirst.hasUnconfirmBtn &&
+    s14AfterReorder.status.includes('剩余 ¥801') && !s14AfterReorder.isUncertain && !s14AfterReorder.hasPrompt &&
+    s14LegacyAfterRemove.allHaveRowIds && s14LegacyAfterRemove.status.includes('剩余 ¥801') && !s14LegacyAfterRemove.isUncertain && !s14LegacyAfterRemove.hasPrompt,
+    'stable rowId unitId, stays 剩余 ¥801 without re-prompt after removing row 0, reordering, and legacy migration',
+    JSON.stringify({ s14Initial, s14AfterConfirm, s14AfterRemoveFirst, s14AfterReorder, s14LegacyAfterRemove }));
+
   // Final check: no new errors during all interactive flows
   check('Health', 'Zero console/page errors across entire interactive run',
     consoleErrors.length === 0 && pageErrors.length === 0,
