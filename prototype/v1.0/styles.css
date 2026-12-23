@@ -1596,7 +1596,7 @@ dialog.r2p-modal::backdrop { background: rgba(14, 24, 18, .64); backdrop-filter:
 }
 .item-card .card-actions {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 4px;
 }
@@ -2758,5 +2758,468 @@ dialog.r2p-modal::backdrop { background: rgba(14, 24, 18, .64); backdrop-filter:
     justify-content: space-between;
     border-top: 1px dashed var(--line);
     padding-top: 8px;
+  }
+}
+
+/* Isolated historical/promo/subsidy/launch price sample panel (never used as live price or budget) */
+.split-2 > *, .panel.stack > * {
+  min-width: 0;
+}
+.panel .muted, .panel .sample-source-meta {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sample-price-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed #d4a72c;
+  border-radius: 10px;
+  background: #fffcf2;
+  min-width: 0;
+}
+.sample-price-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sample-price-head .badge {
+  white-space: normal;
+}
+.sample-price-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sample-price-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #ece4c8;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12.5px;
+}
+.sample-source-meta {
+  font-size: 12px;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 600px) {
+  .sample-price-row {
+    flex-direction: column;
+  }
+}
+
+/* =========================================================================
+ * Static Reference Price (Option A), Professional Parameters, Reopen Recalc
+ * & Private Actual Paid Isolation UI Enhancements (Desktop 1440 & Mobile 390)
+ * ========================================================================= */
+
+/* Product Card: Official static price line, restrained basis badge & pending-spec action */
+.sku-official-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.price-basis-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.price-basis-pill.is-fallback {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: #e4cc88;
+}
+.sku-price-range.is-select-prompt {
+  font-size: 14.5px;
+  font-weight: 720;
+  color: var(--ink-soft);
+  letter-spacing: 0;
+}
+.item-card .card-actions.is-dual {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.card-pending-btn {
+  border: 1px dashed var(--line-strong);
+  background: #fafbf7;
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease);
+}
+.card-pending-btn:hover {
+  background: var(--tip-bg);
+  border-color: var(--tip-bar);
+  color: var(--ink);
+}
+
+/* Catalog Min/Max Official Price Filter Pair */
+.price-filter-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.price-bound-inp {
+  width: 92px;
+  min-width: 78px;
+}
+
+/* Product Detail: Two-Zone Static Pricing Card */
+.pricing-zones {
+  display: grid;
+  gap: 12px;
+  margin-top: 2px;
+}
+.pricing-zone {
+  border-radius: 12px;
+  padding: 14px 15px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.pricing-zone.is-official {
+  background: linear-gradient(180deg, #fbfdf7 0%, #f5f8ee 100%);
+  border: 1px solid #d1e0b6;
+  box-shadow: var(--shadow-xs);
+}
+.pricing-zone.is-channel {
+  background: #fafaf8;
+  border: 1px solid var(--line);
+}
+.pricing-zone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.zone-title {
+  font-size: 13.5px;
+  font-weight: 780;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.official-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.official-slot {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.official-slot.is-active {
+  border-color: #96bc28;
+  box-shadow: 0 2px 10px rgba(124, 163, 24, .10);
+}
+.official-slot.is-disputed {
+  background: #fffcf3;
+  border-color: #e4c772;
+}
+.official-slot.is-unavailable {
+  background: #f8f9f6;
+  border-style: dashed;
+}
+.official-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.official-slot-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.official-slot-val {
+  font-size: 22px;
+  font-weight: 820;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.official-slot-val.is-muted {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.official-slot-meta {
+  display: grid;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.official-basis-bar {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #edf4df;
+  border: 1px solid #cfe0b0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.official-basis-bar.is-fallback {
+  background: var(--warn-bg);
+  border-color: #e4c772;
+  color: var(--warn-ink);
+}
+.official-basis-bar.is-missing {
+  background: #f3f4ef;
+  border-color: var(--line);
+  color: var(--muted);
+}
+.channel-range-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.channel-range-num {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.channel-range-num.is-missing {
+  font-size: 15px;
+  color: var(--muted);
+}
+.channel-sample-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.channel-sample-pills .ch-date {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+/* Professional Parameters & Disputed / Non-Comparable Styling */
+.schema-guide-box {
+  border: 1px solid var(--tip-border);
+  background: var(--tip-bg);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+}
+.schema-guide-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+.schema-guide-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #d5e2c6;
+}
+.spec-detail-table th {
+  background: #f6f7f2;
+  vertical-align: top;
+}
+.spec-th-hint {
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.spec-val-main {
+  font-weight: 600;
+  color: var(--ink);
+}
+.spec-cond-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f5f6f1;
+  border: 1px solid #e6e8e0;
+  line-height: 1.45;
+}
+tr.is-disputed-spec td,
+tr.is-disputed-spec th {
+  background: #fffcf2 !important;
+}
+.disputed-spec-box {
+  display: grid;
+  gap: 4px;
+}
+tr.is-non-comparable td,
+tr.is-non-comparable th {
+  background: #fdf9f0;
+}
+
+/* Kit Builder: Reopen Local Recalc, Pending-Spec, Deduction Confirm & Fixed Disclaimer */
+.reopen-recalc-card {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #f8faf3 0%, #f1f6e7 100%);
+  border: 1px solid #c9dca6;
+  display: grid;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.reopen-compare-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #dde8c7;
+  font-variant-numeric: tabular-nums;
+}
+.reopen-reasons-list {
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  color: var(--ink-soft);
+}
+.kit-item-card.is-pending-spec {
+  background: #fffdf5;
+  border-color: #e4cf94;
+}
+.deduct-confirm-box {
+  margin-top: 6px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #fff8e6;
+  border: 1px dashed #d6b152;
+  font-size: 12.5px;
+  display: grid;
+  gap: 4px;
+}
+.deduct-confirm-box.is-confirmed {
+  background: #eff7e8;
+  border: 1px solid #bed8a2;
+  color: var(--ok-ink);
+}
+.kit-owned-toggle.is-mark-bought {
+  border-color: #cbd5c0;
+  background: #f7faf2;
+  color: var(--ink-soft);
+}
+.kit-owned-toggle.is-mark-bought:hover {
+  border-color: var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+}
+.budget-disclaimer-fixed {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Account Center: My Gear & Personal Actual Paid Price Panel */
+.private-spend-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f6f8f2;
+  border: 1px solid var(--tip-border);
+}
+.private-spend-stat {
+  display: grid;
+  gap: 4px;
+  align-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.private-spend-stat strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+.owned-rec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.paid-inline-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fafbf8;
+}
+.paid-inline-edit input {
+  width: 96px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.owned-add-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 720px) {
+  .official-dual-grid {
+    grid-template-columns: 1fr;
+  }
+  .private-spend-summary {
+    grid-template-columns: 1fr;
+  }
+  .owned-add-form {
+    grid-template-columns: 1fr;
+  }
+  .price-filter-pair {
+    width: 100%;
+  }
+  .price-bound-inp {
+    flex: 1;
+    width: auto;
+  }
+  .item-card .card-actions.is-dual {
+    grid-template-columns: 1fr;
   }
 }

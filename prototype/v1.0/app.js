@@ -119,7 +119,9 @@
       ],
       exploreFilters: { time: 'all', space: 'all', budget: 'all', vibe: 'all', category: 'all' },
       searchQuery: '',
-      catalogFilter: { hobby: 'all', category: 'all', brand: 'all', maxPrice: 'all', scenario: 'all', q: '', nlQuery: '', nlLightPref: false },
+      catalogFilter: { hobby: 'all', category: 'all', brand: 'all', minPrice: '', maxPrice: 'all', scenario: 'all', q: '', nlQuery: '', nlLightPref: false },
+      officialPriceOverrides: {}, // { 'productId:variantId': { launchStatus, regularStatus, versionDisputed, ... } }
+      disputedSpecs: clone(DATA.defaultDisputedSpecs || {}),
       selectedVariants: {
         'tennis-pd-2025': 'g2',
         'bad-victor-9500': '4u-unstrung',
@@ -147,9 +149,9 @@
       categoryProposals: clone(DATA.initialCategoryProposals),
       searchGaps: clone(DATA.searchGapAnalytics),
       channelLogs: [
-        { time: '2026-12-13 15:40', channel: 'jd', level: 'info', msg: '完成热门/普通型号每日核验（8 个 SKU 正常更新，已过滤限时价）' },
-        { time: '2026-12-13 15:20', channel: 'tmall', level: 'info', msg: '完成品牌旗舰店常规价与长期会员价分列核验' },
-        { time: '2026-12-13 09:00', channel: 'pdd', level: 'warn', msg: '拼多多开放平台授权尚未核实，采集任务保持关闭' }
+        { time: '2026-12-13 15:40', channel: 'official', level: 'info', msg: '首次收录核验完成：官网发行价与官网常规售价分列建档（无周期轮询）' },
+        { time: '2026-12-13 15:20', channel: 'tmall', level: 'info', msg: '静态样本人工核对完成：已排除会员价、限时与促销样本' },
+        { time: '2026-12-13 09:00', channel: 'pdd', level: 'warn', msg: '拼多多开放平台授权尚未核实，渠道权限保持默认关闭（0 调用）' }
       ],
       accounts: window.R2P_V1_EXT ? window.R2P_V1_EXT.buildInitialAccounts() : {},
       reports: window.R2P_V1_EXT ? window.R2P_V1_EXT.buildInitialReports() : [],
@@ -298,7 +300,11 @@
       {
         id: 'z-1650-std',
         label: 'Z卡口 · 黑色标配单镜（同套机内含版本 · 模拟）',
-        scopeNote: '模拟样本：与 Z30 16-50mm 变焦套机内含镜头同版本，同方案内首支自动去重不重复计价。',
+        scopeNote: '模拟样本：与 Z30 16-50mm 变焦套机内含镜头同版本，同方案内按方案 A 自动优先覆盖同规格需购项。',
+        officialPricing: {
+          launchPrice: { amount: 1199, currency: 'CNY', source: '尼康模拟单镜官网发行定价', announcedDate: '2022-06-29', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+          regularPrice: { amount: 1199, currency: 'CNY', source: '尼康模拟单镜官网常规售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+        },
         history: [{ date: '12-13', jd: 1199 }],
         skus: [
           {
@@ -317,6 +323,10 @@
         id: 'z-1650-silver',
         label: 'Z卡口 · 银色限定版单镜（不同版本 · 不与黑版去重 · 模拟）',
         scopeNote: '模拟样本：与套机黑色标配版本不同，加入同方案时按不同版本独立计费。',
+        officialPricing: {
+          launchPrice: { amount: 1299, currency: 'CNY', source: '尼康模拟银色单镜官网发行定价', announcedDate: '2023-03-01', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+          regularPrice: { amount: 1299, currency: 'CNY', source: '尼康模拟银色单镜官网常规售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+        },
         history: [{ date: '12-13', jd: 1299 }],
         skus: [
           {
@@ -538,7 +548,128 @@
     return product.variants.find((v) => v.id === vid) || product.variants[0];
   }
 
+  function getSpecDisputeRecord(productId, variantId, specKey) {
+    if (!state.disputedSpecs) return null;
+    const exact = state.disputedSpecs[`${productId}:${variantId}:${specKey}`];
+    if (exact && exact.status === 'disputed') return exact;
+    const prodWide = state.disputedSpecs[`${productId}:*:${specKey}`];
+    if (prodWide && prodWide.status === 'disputed') return prodWide;
+    return null;
+  }
+
   function evaluateVariantQuotes(product, variant) {
+    const parseTs = (ts) => {
+      if (!ts) return NaN;
+      const norm = String(ts).trim().replace(' ', 'T');
+      if (/[zZ]$|[+-]\d\d:\d\d$/.test(norm)) return Date.parse(norm);
+      const withSec = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(norm) ? `${norm}:00` : norm;
+      return Date.parse(`${withSec}+08:00`);
+    };
+    const simNowMs = parseTs(state.remed?.quoteSimClock || '2026-12-13 15:45:00');
+
+    // --- 1. Official Static Dual Pricing (Option A: launch priority, regular fallback; NEVER mixes channel prices) ---
+    const rawOff = variant?.officialPricing || {};
+    const ovKey = `${product?.id || ''}:${variant?.id || ''}`;
+    const ov = (state.officialPriceOverrides && state.officialPriceOverrides[ovKey]) || {};
+    const versionDisputed = Boolean(ov.versionDisputed ?? rawOff.versionDisputed);
+    const versionDisputeNote = ov.versionDisputeNote || rawOff.versionDisputeNote || '版本归属存在争议，已暂停使用受影响规格版本的全部价格';
+
+    const buildOfficialSlot = (rawSlot, ovStatus, ovNote) => {
+      if (!rawSlot || typeof rawSlot.amount !== 'number') {
+        return {
+          present: false,
+          amount: null,
+          currency: 'CNY',
+          source: rawSlot?.source || '',
+          date: rawSlot?.announcedDate || rawSlot?.date || '',
+          collectedDate: rawSlot?.collectedDate || rawSlot?.date || '',
+          status: ovStatus || 'unavailable',
+          disputeNote: ovNote || '',
+          usable: false,
+          hidden: false
+        };
+      }
+      const status = ovStatus || rawSlot.status || 'verified';
+      const expiredByExplicitDeadline = rawSlot.expiresAt ? parseTs(rawSlot.expiresAt) <= simNowMs : false;
+      const effectiveStatus = expiredByExplicitDeadline ? 'expired' : status;
+      const isCny = !rawSlot.currency || rawSlot.currency === 'CNY';
+      const hidden = effectiveStatus === 'disputed' || effectiveStatus === 'revoked';
+      const usable = !versionDisputed && effectiveStatus === 'verified' && rawSlot.allowEstimate !== false && rawSlot.allowDisplay !== false && isCny;
+      return {
+        present: true,
+        amount: rawSlot.amount,
+        currency: rawSlot.currency || 'CNY',
+        source: rawSlot.source || '品牌官网公开资料',
+        date: rawSlot.announcedDate || rawSlot.date || '资料日期未知',
+        collectedDate: rawSlot.collectedDate || rawSlot.date || '采集日期未知',
+        status: effectiveStatus,
+        disputeNote: ovNote || rawSlot.disputeNote || '',
+        usable,
+        hidden
+      };
+    };
+
+    const launch = buildOfficialSlot(rawOff.launchPrice, ov.launchStatus, ov.launchDisputeNote);
+    const regular = buildOfficialSlot(rawOff.regularPrice, ov.regularStatus, ov.regularDisputeNote);
+
+    let budgetPrice = null;
+    let officialBasis = 'missing'; // launch | regular_fallback | regular_fallback_dispute | regular_fallback_revoked | version_disputed | missing
+    let officialBasisLabel = '';
+    let officialMissingReason = '';
+
+    if (versionDisputed) {
+      officialBasis = 'version_disputed';
+      officialBasisLabel = '版本归属待核验（暂停用价）';
+      officialMissingReason = versionDisputeNote;
+    } else if (launch.usable) {
+      budgetPrice = launch.amount;
+      officialBasis = 'launch';
+      officialBasisLabel = regular.usable && regular.amount < launch.amount
+        ? '官网发行价（发行价优先，常规售价更低仍优先发行价）'
+        : '官网发行价';
+    } else if (regular.usable) {
+      budgetPrice = regular.amount;
+      if (launch.status === 'disputed') {
+        officialBasis = 'regular_fallback_dispute';
+        officialBasisLabel = '方案 A 回退官网常规售价（官网发行价争议已隐藏）';
+      } else if (launch.status === 'revoked') {
+        officialBasis = 'regular_fallback_revoked';
+        officialBasisLabel = '回退官网常规售价（官网发行价已撤权）';
+      } else {
+        officialBasis = 'regular_fallback';
+        officialBasisLabel = '官网常规售价（无发行价记录兜底）';
+      }
+    } else {
+      officialBasis = 'missing';
+      if (launch.status === 'disputed' || regular.status === 'disputed') {
+        officialMissingReason = '官网发行价与常规售价均不可用或存在未决争议（渠道静态价不补缺）';
+      } else if (launch.status === 'revoked' || regular.status === 'revoked') {
+        officialMissingReason = '官网静态参考价已撤权/停用（渠道静态价不补缺）';
+      } else {
+        officialMissingReason = '当前规格暂无可用官网发行价或官网常规售价（不以 0 元或渠道价补缺）';
+      }
+    }
+
+    const official = {
+      launch,
+      regular,
+      versionDisputed,
+      versionDisputeNote,
+      budgetPrice,
+      basis: officialBasis,
+      basisLabel: officialBasisLabel,
+      shortBasisTag: officialBasis === 'launch' ? '官网发行价'
+        : officialBasis === 'regular_fallback_dispute' ? '官网常规售价 · 方案A回退'
+        : officialBasis === 'regular_fallback_revoked' ? '官网常规售价 · 撤权回退'
+        : officialBasis === 'regular_fallback' ? '官网常规售价'
+        : officialBasis === 'version_disputed' ? '版本待核验'
+        : '暂无官网价',
+      isFallbackDispute: officialBasis === 'regular_fallback_dispute',
+      hasOfficialPrice: budgetPrice !== null,
+      missingReason: officialMissingReason
+    };
+
+    // --- 2. Channel Static Reference Range (Detail page ONLY; NEVER for budget or list price filter; NO 24h/7d auto-expiry!) ---
     const skus = variant ? (variant.skus || []) : [];
     const entries = [];
     const pausedChannels = new Set();
@@ -550,19 +681,23 @@
       const isUnknownSource = !ch || !sku.store || sku.unknownSource === true;
 
       if (isUnknownSource) {
-        exclusionReasons.add('存在来源不明报价（已排除，不计入区间与预算）');
+        exclusionReasons.add('存在来源不明样本（已排除，不计入渠道静态区间）');
         entries.push({
           sku,
           channel: ch || { name: '来源不明渠道', status: 'unknown' },
           unavailable: true,
-          unavailableReason: '来源不明：缺少已核验渠道或店铺信息，不计入型号区间与预算'
+          unavailableReason: '来源不明：缺少已核验渠道或店铺信息，不计入渠道静态区间'
         });
         return;
       }
 
-      if (chStatus === 'captcha_paused' || chStatus === 'unauthorized' || chStatus === 'rate_limited' || chStatus === 'revoked') {
+      if (chStatus === 'unauthorized' || chStatus === 'revoked' || chStatus === 'captcha_paused' || chStatus === 'rate_limited') {
         pausedChannels.add(ch.name);
-        const reason = ch.name + ' · 采集暂停';
+        const reason = chStatus === 'revoked'
+          ? `${ch.name}已撤权停用（已清理原值与派生区间）`
+          : chStatus === 'unauthorized'
+            ? `${ch.name}未获授权（默认关闭）`
+            : `${ch.name}暂不可访问（按既有许可暂停展示）`;
         exclusionReasons.add(reason);
         entries.push({
           sku,
@@ -575,42 +710,26 @@
 
       const isDisplayOnly = chStatus === 'display_only' || ch.allowCompare === false;
       const canRetainHistory = chStatus !== 'revoked' && chStatus !== 'unauthorized' && !isDisplayOnly && ch.retainHistory !== false;
-      const parseTs = (ts) => {
-        if (!ts) return NaN;
-        const norm = String(ts).trim().replace(' ', 'T');
-        if (/[zZ]$|[+-]\d\d:\d\d$/.test(norm)) return Date.parse(norm);
-        const withSec = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(norm) ? `${norm}:00` : norm;
-        return Date.parse(`${withSec}+08:00`);
-      };
-      const simNowMs = parseTs(state.remed?.quoteSimClock || '2026-12-13 15:45:00');
 
       (sku.quotes || []).forEach((q) => {
-        const isPromo = q.kind === 'promo' || q.kind === 'flash' || q.isPromo === true || /限时|秒杀|促销|补贴/.test(q.label || '');
+        const isPromo = q.kind === 'promo' || q.kind === 'flash' || q.isPromo === true || /限时|秒杀|促销|补贴|用券|二手/.test(q.label || '');
         const isMember = q.kind === 'member' || q.isMember === true || /会员/.test(q.label || '');
-        const isNicheCadence = product?.id === 'climb-shoe-finale' || product?.id === 'tennis-lite-275' || /冷门|7\s*天/.test(q.condition || '');
-        const ttlMs = (isNicheCadence ? 7 * 24 : 24) * 3600 * 1000;
-        const obsMs = parseTs(q.observedAt);
-        const ageMs = (Number.isFinite(simNowMs) && Number.isFinite(obsMs)) ? (simNowMs - obsMs) : NaN;
-        const expiredByAge = Number.isFinite(ageMs) && ageMs >= ttlMs;
-        const expiredByChannel = [q, sku, ch].some(source => parseTs(source.expiresAt) <= simNowMs);
-        const isExpired = Boolean(q.expired) || expiredByAge || expiredByChannel;
-        const isOutOfStock = sku.inStock === false;
+        // MVP cancels automatic 24h/7d expiry! Only explicit source deadline (expiresAt) or explicit q.expired applies.
+        const expiredByChannel = [q, sku, ch].some((source) => source && source.expiresAt && parseTs(source.expiresAt) <= simNowMs);
+        const isExpired = Boolean(q.expired) || expiredByChannel;
         const isCny = !q.currency || q.currency === 'CNY';
         const isRegularType = q.kind === 'public' || q.kind === 'kit';
 
-        const comparableRegular = !isDisplayOnly && !isExpired && !isOutOfStock && !isPromo && !isMember && isCny && isRegularType;
-        if (isDisplayOnly) exclusionReasons.add(`${ch.name}仅获展示权（无比价权），不计入区间与预算`);
-        if (isOutOfStock && !isExpired) exclusionReasons.add('当前规格缺货，不计入有效常规价');
+        const comparableRegular = !isDisplayOnly && !isExpired && !isPromo && !isMember && isCny && isRegularType;
+        if (isDisplayOnly) exclusionReasons.add(`${ch.name}仅获展示权（无比较权），不纳入渠道静态区间`);
         if (isExpired) {
-          const ttlText = expiredByChannel ? "渠道有效期已结束" : isNicheCadence ? '冷门商品 7 天核验时效到期' : '热门/普通商品 24 小时核验时效到期';
+          const ttlText = expiredByChannel ? '来源明确有效期限已到' : '早期静态样本已标停用/过期';
           exclusionReasons.add(
-            canRetainHistory
-              ? (expiredByAge || expiredByChannel ? `${ttlText}（仅作带日期历史参考）` : '报价已过期（仅作带日期历史参考）')
-              : (expiredByAge || expiredByChannel ? `${ttlText}且无历史留存权限` : '报价已过期且无历史留存权限')
+            canRetainHistory ? `${ttlText}（仅作带日期历史参考，不纳入渠道区间）` : `${ttlText}且无历史留存权`
           );
         }
-        if (isMember && !comparableRegular) exclusionReasons.add('会员专享价不计入公开常规区间与预算');
-        if (isPromo && !comparableRegular) exclusionReasons.add('促销/限时价不计入常规区间与预算');
+        if (isMember && !comparableRegular) exclusionReasons.add('会员专享价不纳入可比渠道静态区间');
+        if (isPromo && !comparableRegular) exclusionReasons.add('限时/促销/用券/补贴/二手样本不纳入可比渠道静态区间');
 
         entries.push({
           sku,
@@ -622,61 +741,75 @@
           isMember,
           isExpired,
           expiredByChannel,
-          expiredByAge,
-          isNicheCadence,
-          isOutOfStock,
+          expiredByAge: false,
           canRetainHistory,
-          validForBudget: comparableRegular,
+          comparableForChannelRange: comparableRegular,
+          validForBudget: false, // Channel prices NEVER participate in budget!
           isPublicLowestCandidate: comparableRegular
         });
       });
     });
 
-    const comparableValid = entries.filter((e) => !e.unavailable && e.isPublicLowestCandidate && e.quote && typeof e.quote.price === 'number');
-    const lowestPublic = comparableValid.length
+    const comparableValid = entries.filter((e) => !e.unavailable && e.comparableForChannelRange && e.quote && typeof e.quote.price === 'number');
+    const lowestChannel = comparableValid.length
       ? comparableValid.reduce((a, b) => (a.quote.price <= b.quote.price ? a : b))
       : null;
-    const highestPublic = comparableValid.length
+    const highestChannel = comparableValid.length
       ? comparableValid.reduce((a, b) => (a.quote.price >= b.quote.price ? a : b))
       : null;
-    const minPrice = lowestPublic ? lowestPublic.quote.price : null;
-    const maxPrice = highestPublic ? highestPublic.quote.price : null;
-    const rangeText = comparableValid.length
-      ? (minPrice === maxPrice ? `约 ¥${minPrice.toLocaleString()}` : `约 ¥${minPrice.toLocaleString()}–${maxPrice.toLocaleString()}`)
+    const minPrice = lowestChannel ? lowestChannel.quote.price : null;
+    const maxPrice = highestChannel ? highestChannel.quote.price : null;
+    // Single value or identical prices -> display single value; multi distinct -> min–max
+    const channelRangeText = comparableValid.length
+      ? (minPrice === maxPrice ? `¥${minPrice.toLocaleString()}` : `¥${minPrice.toLocaleString()}–${maxPrice.toLocaleString()}`)
       : null;
 
-    // Historical quotes ONLY when permitted for retention & display, sorted by observedAt desc
     const permittedExpired = entries
       .filter((e) => !e.unavailable && e.quote && e.isExpired && e.canRetainHistory)
       .sort((a, b) => String(b.quote.observedAt || '').localeCompare(String(a.quote.observedAt || '')));
-    const expiredOnly = !lowestPublic && permittedExpired.length > 0;
+    const expiredOnly = !lowestChannel && permittedExpired.length > 0;
     const latestExpired = expiredOnly ? permittedExpired[0] : null;
 
-    let missingReason = '';
-    if (!lowestPublic) {
-      if (expiredOnly) {
-        missingReason = `当前规格缺货/报价已过期（最新历史参考：${String(latestExpired.quote.observedAt || '').slice(0, 10)}），不计入区间与预算`;
-      } else if (exclusionReasons.size > 0) {
-        missingReason = [...exclusionReasons][0];
-      } else {
-        missingReason = '当前规格暂无可核实有效有货常规公开价';
-      }
+    const samplePrices = Array.isArray(variant?.samplePrices) ? variant.samplePrices : [];
+    const sampleObservedRange = variant?.sampleObservedRange || '';
+
+    let channelMissingReason = '';
+    if (!lowestChannel) {
+      if (exclusionReasons.size > 0) channelMissingReason = [...exclusionReasons][0];
+      else if (samplePrices.length > 0) channelMissingReason = `仅有 ${samplePrices.length} 条隔离观察样本（未核实公开比较权，不入渠道区间）`;
+      else channelMissingReason = '暂无同时获准展示与比较权的可比渠道常规价';
+    }
+
+    let missingReason = official.missingReason;
+    if (!official.hasOfficialPrice && samplePrices.length > 0) {
+      missingReason = `暂无官网参考价；仅有 ${samplePrices.length} 条历史/促销/补贴/发布观察样本（库存、保修、发票及公开比价权未核实，严禁作为预算依据）`;
+    } else if (!official.hasOfficialPrice && lowestChannel) {
+      missingReason = `暂无可用官网发行价或常规售价（商品页渠道静态价 ${channelRangeText} 绝不参与预算）`;
     }
 
     return {
+      official,
+      budgetPrice: official.budgetPrice,
+      hasBudgetPrice: official.hasOfficialPrice,
+      hasValidPrice: official.hasOfficialPrice,
       entries,
       comparableValid,
       comparableCount: comparableValid.length,
-      lowestPublic,
-      highestPublic,
+      lowestPublic: lowestChannel,
+      highestPublic: highestChannel,
       minPrice,
       maxPrice,
-      rangeText,
+      rangeText: channelRangeText,
+      channelRangeText,
+      hasChannelRange: !!lowestChannel,
+      channelMissingReason,
       expiredOnly,
       latestExpired,
       missingReason,
       pausedChannels: [...pausedChannels],
-      hasValidPrice: !!lowestPublic
+      samplePrices,
+      samplePriceCount: samplePrices.length,
+      sampleObservedRange
     };
   }
 
@@ -685,32 +818,164 @@
     return state.savedKits.find((k) => k.id === id) || DATA.communityKits.find((k) => k.id === id);
   }
 
+  function getOwnedGearRecords() {
+    const acc = currentAccount();
+    if (!acc) return [];
+    if (!Array.isArray(acc.ownedGearRecords)) acc.ownedGearRecords = [];
+    return acc.ownedGearRecords;
+  }
+
+  function upsertPurchaseRecord({ recordId, productId, variantId, actualPaidPrice, entrySource }) {
+    const acc = currentAccount();
+    if (!acc) return null;
+    if (!Array.isArray(acc.ownedGearRecords)) acc.ownedGearRecords = [];
+    let rec = recordId ? acc.ownedGearRecords.find((r) => r.recordId === recordId) : null;
+    const paidVal = actualPaidPrice === '' || actualPaidPrice == null || Number.isNaN(Number(actualPaidPrice))
+      ? null
+      : Math.max(0, Number(actualPaidPrice));
+    if (rec) {
+      rec.productId = productId;
+      rec.variantId = variantId;
+      rec.actualPaidPrice = paidVal;
+      if (entrySource) rec.entrySource = entrySource;
+    } else {
+      rec = {
+        recordId: 'own-rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        productId,
+        variantId,
+        purchasedAt: '2026-12-23',
+        actualPaidPrice: paidVal,
+        entrySource: entrySource || 'kit_purchased',
+        note: '仅本人可见（不替代官网预算单价）'
+      };
+      acc.ownedGearRecords.push(rec);
+    }
+    acc.ownedGearIds = [...new Set([...(acc.ownedGearIds || []), productId])];
+    state.userProfile.ownedGearIds = [...acc.ownedGearIds];
+    return rec;
+  }
+
+  function reconcileKitOnReopen(kit) {
+    const records = getOwnedGearRecords();
+    const recordIds = new Set(records.map((r) => r.recordId));
+    const holdingDropNotes = [];
+
+    (kit.items || []).forEach((item) => {
+      const prod = getProduct(item.productId);
+      if (!prod) return;
+      if (item.pendingSpec || !item.variantId) {
+        if (Array.isArray(item.confirmedOwnedRecordIds) && item.confirmedOwnedRecordIds.length > 0) {
+          const kept = item.confirmedOwnedRecordIds.filter((rid) => recordIds.has(rid));
+          if (kept.length < item.confirmedOwnedRecordIds.length) {
+            const lost = item.confirmedOwnedRecordIds.length - kept.length;
+            holdingDropNotes.push(`抵扣失效：${prod.name}（待选规格）有 ${lost} 件已确认抵扣持有不再在「我的装备」中，已退出抵扣`);
+            item.confirmedOwnedRecordIds = kept;
+            KitMath.set(item, Math.min(KitMath.reuse(item), kept.length));
+          }
+        }
+        return;
+      }
+      // Selected-spec item: check if holdings dropped since save
+      const curExactCount = records.filter((r) => r.productId === item.productId && r.variantId === item.variantId).length;
+      const savedExactCount = typeof item._savedExactOwnedCount === 'number' ? item._savedExactOwnedCount : null;
+      const hadLinkedLost = item.linkedRecordId && !recordIds.has(item.linkedRecordId);
+      if (hadLinkedLost || (savedExactCount !== null && curExactCount < savedExactCount && KitMath.reuse(item) > curExactCount)) {
+        const oldR = KitMath.reuse(item);
+        const nextR = Math.min(oldR, curExactCount);
+        KitMath.set(item, nextR);
+        if (hadLinkedLost) delete item.linkedRecordId;
+        const ver = prod.variants.find((v) => v.id === item.variantId);
+        holdingDropNotes.push(`持有变化：${prod.name}（${ver?.label || item.variantId}）已移出「我的装备」，沿用数由 ${oldR} 调整为 ${nextR}，退出抵扣`);
+      }
+    });
+
+    kit._reopenHoldingNotes = holdingDropNotes;
+    kit._reopenedLocalRecalc = true;
+    return kit;
+  }
+
   function evaluateKit(kit) {
     let totalRef = 0;
     let ownedRef = 0;
     let newSpend = 0;
     const missingPriceItems = [];
+    const pendingSpecItems = [];
+    const ownedUnknownPriceItems = [];
+    const versionMismatchItems = [];
+    const uncertainBundleItems = [];
+    const fallbackDisputeNotes = [];
     const incompatibleReasons = [];
     const unknownCompatReasons = [];
     const mounts = [];
+    const kitBodies = [];
+    const kitLenses = [];
+    const kitAccessories = [];
+    const compatNotes = [];
     const bundleDetails = [];
     let totalWeightNote = [];
 
-    // Identify bundle items & included components (Scenario 53-A: variant- & quantity-aware deduplication)
+    const normMount = (m) => {
+      const s = String(m || '').trim();
+      if (!s || s === '未知卡口') return s;
+      if (/^nikon[\s\-]?z$/i.test(s)) return 'Nikon-Z';
+      if (/^sony[\s\-]?e$/i.test(s)) return 'Sony-E';
+      if (/^canon[\s\-]?rf$/i.test(s)) return 'Canon-RF';
+      if (/^fuji(film)?[\s\-]?x$/i.test(s)) return 'Fujifilm-X';
+      if (/^l[\s\-]?mount$/i.test(s)) return 'L-Mount';
+      if (/^m4\/3$/i.test(s)) return 'M4/3';
+      return s;
+    };
+
+    const ownedRecords = getOwnedGearRecords();
+    const consumedRecordIds = new Set();
+
+    // Pass 1: Exact-match priority reservation for selected-spec rows (PRD §4 #2 & Scenario 76)
+    const rowMeta = (kit.items || []).map(() => ({}));
+    (kit.items || []).forEach((item, idx) => {
+      const prod = getProduct(item.productId);
+      if (!prod) return;
+      const isPending = Boolean(item.pendingSpec || !item.variantId);
+      if (isPending) return;
+      const exactVar = (prod.variants || []).find((v) => v.id === item.variantId);
+      if (!exactVar) {
+        rowMeta[idx].versionMismatch = true;
+        return;
+      }
+      const q = Math.max(1, Number(item.qty) || 1);
+      const exactMatches = ownedRecords.filter((r) => r.productId === prod.id && r.variantId === exactVar.id && !consumedRecordIds.has(r.recordId));
+      // Reserve matching physical records for this exact-spec row FIRST so pending-spec rows cannot claim them!
+      const manualR = KitMath.reuse(item);
+      const reserveCount = Math.min(exactMatches.length, Math.max(manualR, item.autoExactReserve ? q : manualR));
+      const reserved = exactMatches.slice(0, reserveCount);
+      reserved.forEach((r) => consumedRecordIds.add(r.recordId));
+      rowMeta[idx].exactReservedRecords = reserved;
+      rowMeta[idx].exactUnusedAvailable = exactMatches.slice(reserveCount);
+    });
+
+    // Pass 2: Identify bundle items & included components (Option A: variant- & quantity-aware, physical-unit deduped)
     const coveredBySpecQty = {};
     const coveredProductIds = new Set();
     (kit.items || []).forEach((item) => {
       const prod = getProduct(item.productId);
-      if (!prod) return;
-      const variant = getVariant(prod, item.variantId);
+      if (!prod || item.pendingSpec || !item.variantId) return;
+      const variant = (prod.variants || []).find((v) => v.id === item.variantId);
+      if (!variant) return;
       const bQty = Math.max(1, Number(item.qty) || 1);
-      const bKey = `${prod.id}:${variant?.id || ''}`;
-      if (BUNDLE_MANIFESTS[bKey]) {
-        bundleDetails.push({ product: prod, variant, qty: bQty, manifest: BUNDLE_MANIFESTS[bKey] });
-        BUNDLE_MANIFESTS[bKey].includedComponents.forEach((comp) => {
+      const bKey = `${prod.id}:${variant.id}`;
+      const manifest = BUNDLE_MANIFESTS[bKey];
+      if (manifest) {
+        bundleDetails.push({ product: prod, variant, qty: bQty, manifest });
+        if (manifest.unknownContents || manifest.contentsDisputed) {
+          uncertainBundleItems.push(`${prod.name}（${variant.label}）：套装含件数量不明或存在争议，暂不判定完整总额`);
+          return;
+        }
+        (manifest.includedComponents || []).forEach((comp) => {
           (comp.dedupeSpecs || []).forEach((sp) => {
             const sk = `${sp.productId}:${sp.variantId}`;
-            coveredBySpecQty[sk] = (coveredBySpecQty[sk] || 0) + (sp.qty || 1) * bQty;
+            // Anti-double-deduction: do not double-count if same physical record already used as owned reuse
+            const samePhysicalUsed = ownedRecords.filter((r) => consumedRecordIds.has(r.recordId) && r.fromBundleKey === bKey && r.productId === sp.productId && r.variantId === sp.variantId).length;
+            const availAdd = Math.max(0, (sp.qty || 1) * bQty - samePhysicalUsed);
+            coveredBySpecQty[sk] = (coveredBySpecQty[sk] || 0) + availAdd;
             coveredProductIds.add(sp.productId);
           });
         });
@@ -721,68 +986,268 @@
     (kit.items || []).forEach((item, idx) => {
       const prod = getProduct(item.productId);
       if (!prod) {
-        itemDedupeInfo[idx] = { qty: 0, dedupedQty: 0, billableQty: 0, differentVariant: false };
+        itemDedupeInfo[idx] = { qty: 0, r: 0, dedupedQty: 0, billableQty: 0, toBuyQty: 0, differentVariant: false, isPendingSpec: false };
         return;
       }
-      const variant = getVariant(prod, item.variantId);
-      const qInfo = evaluateVariantQuotes(prod, variant);
-      const qty = Math.max(1, Number(item.qty) || 1);
-      const specKey = `${prod.id}:${variant?.id || ''}`;
-      const availCover = coveredBySpecQty[specKey] || 0;
-      const dedupedQty = Math.min(qty, availCover);
-      const billableQty = qty - dedupedQty;
-      if (dedupedQty > 0) coveredBySpecQty[specKey] = availCover - dedupedQty;
-      const differentVariant = dedupedQty === 0 && coveredProductIds.has(prod.id);
-      itemDedupeInfo[idx] = { qty, dedupedQty, billableQty, differentVariant };
+      const q = Math.max(1, Number(item.qty) || 1);
+      const isPending = Boolean(item.pendingSpec || !item.variantId);
 
-      if (billableQty === 0) {
-        // Fully covered by bundle item (same variant & within included qty) -> do not double-charge!
-      } else if (qInfo.hasValidPrice) {
-        const lineTotal = qInfo.lowestPublic.quote.price * billableQty;
-        totalRef += lineTotal;
-        const buy = KitMath.buy(item, billableQty);
-        if (buy == null) {
-          missingPriceItems.push({ name: prod.name + variant.label, reason: '套装覆盖归属待确认' });
-        } else {
-          newSpend += buy * qInfo.lowestPublic.quote.price;
-          ownedRef += (billableQty - buy) * qInfo.lowestPublic.quote.price;
+      // Pending-spec row handling (Items 35, 38, 40 · Scenario 75–76)
+      if (isPending) {
+        const confirmedIds = Array.isArray(item.confirmedOwnedRecordIds) ? item.confirmedOwnedRecordIds : [];
+        const rejectedIds = new Set(Array.isArray(item.rejectedOwnedRecordIds) ? item.rejectedOwnedRecordIds : []);
+        const validConfirmed = [];
+        confirmedIds.forEach((rid) => {
+          if (validConfirmed.length >= q) return;
+          if (consumedRecordIds.has(rid)) return;
+          const rec = ownedRecords.find((r) => r.recordId === rid && r.productId === prod.id);
+          if (rec) {
+            consumedRecordIds.add(rid);
+            validConfirmed.push(rec);
+          }
+        });
+        // Remaining unused same-model physical records that can be offered for per-item user confirmation
+        const candidateRecords = ownedRecords.filter((r) =>
+          r.productId === prod.id && !consumedRecordIds.has(r.recordId) && !rejectedIds.has(r.recordId)
+        );
+        const r = validConfirmed.length;
+        const toBuy = Math.max(0, q - r);
+        itemDedupeInfo[idx] = {
+          qty: q,
+          r,
+          dedupedQty: 0,
+          billableQty: q,
+          toBuyQty: toBuy,
+          differentVariant: false,
+          isPendingSpec: true,
+          confirmedRecords: validConfirmed,
+          candidateRecords,
+          rejectedRecordIds: [...rejectedIds]
+        };
+        if (toBuy > 0) {
+          pendingSpecItems.push({
+            name: `${prod.name}（待选规格）×${toBuy}`,
+            reason: '待选规格且仍有需购项，不套用筛选命中价，仅报已知小计、总预算待定'
+          });
+        }
+        // Compatibility still considers product mount if fixed across variants
+        if (prod.mount) {
+          mounts.push({ name: `${prod.name}（待选规格）`, mount: normMount(prod.mount), rawMount: prod.mount, cat: prod.gearCategory, productId: prod.id });
+        }
+        return;
+      }
+
+      // Selected-spec row: check version validity (Scenario 78)
+      const exactVar = (prod.variants || []).find((v) => v.id === item.variantId);
+      if (!exactVar) {
+        itemDedupeInfo[idx] = { qty: q, r: KitMath.reuse(item), dedupedQty: 0, billableQty: q, toBuyQty: Math.max(0, q - KitMath.reuse(item)), versionMismatch: true };
+        versionMismatchItems.push({
+          name: `${prod.name}（原版本 ${item.variantId} 无法对应）×${q}`,
+          reason: '原保存规格版本无法对应当前资料库，已保留需求，请重新确认规格版本'
+        });
+        return;
+      }
+
+      const variant = exactVar;
+      const qInfo = evaluateVariantQuotes(prod, variant);
+      const specKey = `${prod.id}:${variant.id}`;
+      const availCover = coveredBySpecQty[specKey] || 0;
+
+      // Option A (方案 A): preserve owned reuse r, auto-cover to-buy (q - r) with bundle included items!
+      const alloc = KitMath.allocateOptionA(item, availCover);
+      if (alloc.d > 0) coveredBySpecQty[specKey] = availCover - alloc.d;
+      const differentVariant = alloc.d === 0 && coveredProductIds.has(prod.id);
+
+      itemDedupeInfo[idx] = {
+        qty: alloc.q,
+        r: alloc.R,
+        dedupedQty: alloc.d,
+        billableQty: alloc.Q,
+        toBuyQty: alloc.toBuy,
+        differentVariant,
+        isPendingSpec: false,
+        versionMismatch: false,
+        qInfo,
+        exactReservedRecords: rowMeta[idx].exactReservedRecords || [],
+        exactUnusedAvailable: rowMeta[idx].exactUnusedAvailable || []
+      };
+
+      if (alloc.Q === 0) {
+        // Fully covered by bundle (d === q, Q === 0) -> no standalone unit price needed!
+      } else if (qInfo.hasBudgetPrice) {
+        const p = qInfo.budgetPrice;
+        totalRef += p * alloc.Q;
+        ownedRef += p * alloc.R;
+        newSpend += p * alloc.toBuy;
+        if (qInfo.official.isFallbackDispute) {
+          fallbackDisputeNotes.push(`${prod.name}（${getVariantShortLabel(variant)}）：官网发行价争议已隐藏，按方案 A 回退采用同规格官网常规售价 ¥${p.toLocaleString()}`);
         }
       } else {
-        missingPriceItems.push({
-          name: `${prod.name}（${variant?.label || ''}）×${billableQty}`,
-          owned: !!item.owned,
-          reason: qInfo.missingReason || '暂无可核实实时常规公开价'
-        });
+        // Missing official price (channel price NEVER substitutes!)
+        if (alloc.toBuy > 0) {
+          missingPriceItems.push({
+            name: `${prod.name}（${variant.label}）×${alloc.toBuy}`,
+            owned: false,
+            reason: qInfo.missingReason || '暂无可用官网发行价或官网常规售价'
+          });
+        } else {
+          // All owned (Q - R === 0): newSpend is 0 (does NOT block budget judgment!), reference & owned totals show known subtotals
+          ownedUnknownPriceItems.push({
+            name: `${prod.name}（${variant.label}）`,
+            reason: '全沿用新增支出为 ¥0，未知官网单价留空，整套参考价与沿用价值仅列已知小计'
+          });
+        }
       }
 
       if (prod.mount) {
-        mounts.push({ name: `${prod.name}（${variant?.label || ''}）`, mount: prod.mount, cat: prod.gearCategory });
+        mounts.push({ name: `${prod.name}（${variant.label}）`, mount: normMount(prod.mount), rawMount: prod.mount, cat: prod.gearCategory, productId: prod.id });
       }
+      if (prod.gearCategory === '微单机身') kitBodies.push({ prod, variant });
+      else if (prod.gearCategory === '微单镜头') kitLenses.push({ prod, variant });
+      else if (prod.compatMeta) kitAccessories.push({ prod, variant });
       if (prod.compareTraits && prod.compareTraits.weight) {
         totalWeightNote.push(`${prod.model}: ${prod.compareTraits.weight}`);
       }
     });
 
+    // Combined body + lens working weight summary (matches Photography.xlsx 阅读与搭配: working body + lens only, not full rig payload)
+    const bodyLensWeights = [...kitBodies, ...kitLenses]
+      .map((x) => x.prod.compatMeta?.workingWeightG ?? x.prod.weightGrams)
+      .filter((w) => typeof w === 'number' && w > 0);
+    if (kitBodies.length > 0 && kitLenses.length > 0 && bodyLensWeights.length === kitBodies.length + kitLenses.length) {
+      const sumG = bodyLensWeights.reduce((a, b) => a + b, 0);
+      totalWeightNote.unshift(`机镜工作重量合计约 ${sumG} g（仅含工作机身与镜头，非完整上机负载）`);
+    }
+
     // Three-way compatibility check (Scenario 53-A: 兼容 / 不兼容 / 未知 separated; incompatible or unknown MUST NOT claim whole kit usable)
     const knownMounts = [...new Set(mounts.map((m) => m.mount).filter((m) => m !== '未知卡口'))];
     const unknownMounts = mounts.filter((m) => m.mount === '未知卡口');
     if (knownMounts.length > 1) {
-      incompatibleReasons.push(`卡口不兼容：方案同时包含 ${mounts.filter((m) => m.mount !== '未知卡口').map((m) => `${m.name} [${m.mount}]`).join(' 与 ')}，无法直接安装使用，不得标整套可用。`);
+      const isM43AndL = knownMounts.includes('M4/3') && knownMounts.includes('L-Mount');
+      const extraHint = isM43AndL ? '（松下 LUMIX DC-G9M2 / G9 II 为 M4/3 卡口，不能直接安装 L 卡口镜头如 LUMIX S 50mm F1.8 · S-S50）' : '';
+      incompatibleReasons.push(`卡口不兼容：方案同时包含 ${mounts.filter((m) => m.mount !== '未知卡口').map((m) => `${m.name} [${m.mount}]`).join(' 与 ')}，无法直接安装使用${extraHint}，不得标整套可用。`);
     }
     if (unknownMounts.length > 0) {
       unknownCompatReasons.push(`兼容性未知：${unknownMounts.map((m) => m.name).join('、')} 缺少卡口规格依据，请先核实，不得标整套可用。`);
     }
+
+    // Photography accessory compatibility checks (battery, flash hotshoe, gimbal payload/clearance, wireless mic, SD vs CFexpress)
+    let checkedAccessoryCompat = false;
+    const inferHotshoeBrand = (prod) => {
+      if (prod.compatMeta?.hotshoeBrand) return prod.compatMeta.hotshoeBrand;
+      if (prod.id === 'cam-a6400' || /索尼|sony/i.test(prod.brand || '')) return 'Sony';
+      if (prod.id === 'cam-z30' || /尼康|nikon/i.test(prod.brand || '')) return 'Nikon';
+      return '';
+    };
+    kitAccessories.forEach(({ prod }) => {
+      const cm = prod.compatMeta || {};
+      if (Array.isArray(cm.requiresBatteryModel) && kitBodies.length > 0) {
+        checkedAccessoryCompat = true;
+        kitBodies.forEach(({ prod: bp }) => {
+          const bm = bp.compatMeta?.batteryModel;
+          if (!bm) {
+            unknownCompatReasons.push(`电池兼容性未知：${bp.name} 未在规格中标明适配电池型号，无法确认是否兼容 ${prod.name}，不得标整套可用。`);
+          } else if (!cm.requiresBatteryModel.includes(bm)) {
+            incompatibleReasons.push(`电池不兼容：${bp.name} 使用 ${bm} 电池，无法使用 ${prod.name}（仅适配 ${cm.requiresBatteryModel.join('/')}），不得标整套可用。`);
+          }
+        });
+      }
+      if (cm.requiresHotshoeBrand && kitBodies.length > 0) {
+        checkedAccessoryCompat = true;
+        kitBodies.forEach(({ prod: bp }) => {
+          const hb = inferHotshoeBrand(bp);
+          if (!hb) {
+            unknownCompatReasons.push(`热靴兼容性未知：未能确认 ${bp.name} 热靴协议，无法确认是否兼容 ${prod.name}，不得标整套可用。`);
+          } else if (hb !== cm.requiresHotshoeBrand) {
+            incompatibleReasons.push(`热靴/TTL 不兼容：${prod.name} 仅按索尼热靴版选配，不能直接匹配 ${bp.name}（${hb} 热靴），不得标整套可用。`);
+          } else {
+            compatNotes.push(`${prod.name} 与 ${bp.name} 均为索尼热靴体系，仍须按机身说明书核对具体机型、快门类型与高速同步模式。`);
+          }
+        });
+      }
+      if (Array.isArray(cm.gimbalPayloadRangeG) && (kitBodies.length > 0 || kitLenses.length > 0)) {
+        checkedAccessoryCompat = true;
+        const [minG, maxG] = cm.gimbalPayloadRangeG;
+        const rigItems = [...kitBodies, ...kitLenses];
+        const rigWeights = rigItems.map((x) => x.prod.compatMeta?.workingWeightG ?? x.prod.weightGrams);
+        const allKnown = rigWeights.every((w) => typeof w === 'number' && w > 0);
+        const totalRigG = rigWeights.reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0);
+        if (allKnown && (totalRigG > maxG || (kitBodies.length > 0 && kitLenses.length > 0 && totalRigG < minG))) {
+          incompatibleReasons.push(`稳定器负载不兼容：${prod.name} 测试负载 ${minG / 1000}–${maxG / 1000} kg，当前机镜合计约 ${totalRigG} g 超出负载区间，不得标整套可用。`);
+        } else {
+          const wHint = allKnown ? `当前机镜约 ${totalRigG} g（仅含工作机身与镜头，非完整上机负载）` : '部分器材重量待补';
+          unknownCompatReasons.push(`稳定器适配待核：${prod.name} 测试负载 ${minG / 1000}–${maxG / 1000} kg（${wHint}），重量合格仍须实核镜头长度、变焦伸缩重心、轴臂间隙、控制线及固件，未核验前不得标整套可用。`);
+        }
+      }
+      if (cm.audioNeedsVerify && kitBodies.length > 0) {
+        checkedAccessoryCompat = true;
+        unknownCompatReasons.push(`收音接口待核：${prod.name} 接收器支持 3.5 mm TRS / USB-C，须核对所选机身音频输入接口；相机模拟输入不等于发射器 32 位浮点内录，未核验前不得标整套可用。`);
+      }
+      if (cm.cardFormat === 'SD-UHS-II-V90' && kitBodies.length > 0) {
+        checkedAccessoryCompat = true;
+        const cfeBodies = kitBodies.filter(({ prod: bp }) => bp.compatMeta?.hasCfexpress);
+        if (cfeBodies.length > 0) {
+          compatNotes.push(`${prod.name} 可用于 SD 卡槽，但 ${cfeBodies.map((x) => x.prod.model).join('、')} 的高码率视频模式须按编码核对卡速，不能以 SD 卡顶替强制 CFexpress 的模式。`);
+        }
+      }
+    });
+
     const compatIssues = [...incompatibleReasons, ...unknownCompatReasons];
     let compatStatus = 'single'; // compatible | incompatible | unknown | incompatible_and_unknown | single
     if (incompatibleReasons.length > 0 && unknownCompatReasons.length > 0) compatStatus = 'incompatible_and_unknown';
     else if (incompatibleReasons.length > 0) compatStatus = 'incompatible';
     else if (unknownCompatReasons.length > 0) compatStatus = 'unknown';
-    else if (mounts.length >= 2 || bundleDetails.length > 0) compatStatus = 'compatible';
+    else if (mounts.length >= 2 || bundleDetails.length > 0 || checkedAccessoryCompat) compatStatus = 'compatible';
     const wholeKitUsable = incompatibleReasons.length === 0 && unknownCompatReasons.length === 0;
 
     const rawBudget = kit.budget === undefined ? kit.budgetDefault : kit.budget;
-    const budget = rawBudget == null || rawBudget === '' ? null : Math.max(0,Number(rawBudget));
-    const budgetKnownEnough = missingPriceItems.length === 0 && budget !== null ? (budget - newSpend) : null;
+    const budget = rawBudget == null || rawBudget === '' ? null : Math.max(0, Number(rawBudget));
+    const uncertainItems = [...missingPriceItems, ...pendingSpecItems, ...versionMismatchItems, ...uncertainBundleItems.map((r) => ({ name: '套装含件待核', reason: r }))];
+    const hasUncertainNewSpend = uncertainItems.length > 0;
+    const hasPartialRefOnly = hasUncertainNewSpend || ownedUnknownPriceItems.length > 0;
+    const budgetKnownEnough = !hasUncertainNewSpend && budget !== null ? (budget - newSpend) : null;
+
+    // Reopen local recalculation comparison (Scenario 78: default current estimate + dated original estimate & change reasons)
+    let reopenDiff = null;
+    if (kit._reopenedLocalRecalc && kit.savedSnapshot) {
+      const snap = kit.savedSnapshot;
+      const reasons = [...(kit._reopenHoldingNotes || [])];
+      if (snap.historyRetentionAllowed !== false) {
+        (snap.itemSnapshots || []).forEach((sItem) => {
+          const curIdx = (kit.items || []).findIndex((it) => it.productId === sItem.productId && (it.variantId || null) === (sItem.variantId || null));
+          const prod = getProduct(sItem.productId);
+          if (!prod || curIdx < 0) return;
+          const di = itemDedupeInfo[curIdx];
+          if (di?.versionMismatch) {
+            reasons.push(`版本归属无法对应：${prod.name} 原保存版本（${sItem.variantId}）已无法对应，已保留需求请重新确认`);
+          } else if (di?.qInfo) {
+            const curP = di.qInfo.hasBudgetPrice ? di.qInfo.budgetPrice : null;
+            if (sItem.unitPrice !== null && curP === null) {
+              reasons.push(`官网价停用/撤权：${prod.name}（${sItem.variantLabel}）原估算单价 ¥${sItem.unitPrice.toLocaleString()}，现官网价不可用已标「未知」（不用旧价补缺）`);
+            } else if (sItem.unitPrice !== null && curP !== null && sItem.unitPrice !== curP) {
+              reasons.push(`官网价更正 / 方案 A 回退：${prod.name}（${sItem.variantLabel}）由 ¥${sItem.unitPrice.toLocaleString()} 变为 ¥${curP.toLocaleString()}（${di.qInfo.official.basisLabel}）`);
+            } else if (sItem.unitPrice === null && curP !== null) {
+              reasons.push(`官网价补录生效：${prod.name}（${sItem.variantLabel}）现已采用库内官网价 ¥${curP.toLocaleString()}`);
+            }
+          }
+        });
+        reopenDiff = {
+          historyRetentionAllowed: true,
+          savedDate: snap.date,
+          origTotalRef: snap.totalRef,
+          origOwnedRef: snap.ownedRef,
+          origNewSpend: snap.newSpend,
+          changed: snap.newSpend !== newSpend || snap.totalRef !== totalRef || reasons.length > 0,
+          reasons
+        };
+      } else {
+        reopenDiff = {
+          historyRetentionAllowed: false,
+          savedDate: snap.date,
+          reasons
+        };
+      }
+    }
 
     return {
       totalRef,
@@ -791,14 +1256,24 @@
       budget,
       remaining: budgetKnownEnough,
       missingPriceItems,
+      pendingSpecItems,
+      ownedUnknownPriceItems,
+      versionMismatchItems,
+      uncertainBundleItems,
+      uncertainItems,
+      hasUncertainNewSpend,
+      hasPartialRefOnly,
+      fallbackDisputeNotes,
       compatIssues,
       incompatibleReasons,
       unknownCompatReasons,
+      compatNotes,
       compatStatus,
       wholeKitUsable,
       bundleDetails,
       itemDedupeInfo,
-      totalWeightNote
+      totalWeightNote,
+      reopenDiff
     };
   }
 
@@ -862,11 +1337,11 @@
     else if (route.screen === 'product') renderProduct(main, route.id);
     else if (route.screen === 'compare') renderCompare(main);
     else if (route.screen === 'kits' && route.id) {
-      const saved = state.savedKits.find(k => k.id === route.id);
+      const saved = state.savedKits.find((k) => k.id === route.id);
       if (!currentAccount() || !saved) {
         main.innerHTML = '<p class="panel">方案不可用或无权查看。<a href="#kits">返回工作台</a></p>';
       } else {
-        state.activeKit = {...clone(saved), id:'user-kit-active', draftId:saved.id};
+        state.activeKit = reconcileKitOnReopen({ ...clone(saved), id: 'user-kit-active', draftId: saved.id });
         history.replaceState(null, '', '#kits');
         saveState();
         renderKits(main);
@@ -1027,9 +1502,7 @@
       return true;
     });
 
-    const preferences = currentAccount();
-    const recommendations = filtered.filter(h => preferences?.personalizationEnabled === false ||
-      !preferences?.dislikedHobbies?.includes(h.id)).slice(0,3);
+    // Explore 页暂关闭「兴趣推荐」UI，账号侧 personalizationEnabled / dislikedHobbies 等数据仍保留
 
     // If empty, diagnose WHICH constraints blocked results
     let emptyDiagnosis = '';
@@ -1111,13 +1584,6 @@
         </div>
       </div>
 
-      <section class="panel stack">
-        <div class="between"><strong>兴趣推荐</strong>
-          <button class="btn btn-outline btn-sm" id="exploreTogglePersBtn">${currentAccount()?.personalizationEnabled === false ? '开启' : '关闭'}个性化</button>
-          <button class="btn btn-ghost btn-sm" id="restoreDislikedBtn">恢复推荐</button>
-        </div>
-        <div class="row">${recommendations.map(h => `<a class="chip" href="#hobby/${h.id}">${esc(h.name)}</a><button class="btn btn-ghost btn-sm" data-dislike-hobby="${h.id}">不感兴趣</button>`).join('')}</div>
-      </section>
       ${filtered.length === 0 ? emptyDiagnosis : `
         <div class="tile-grid">
           ${filtered.map((h) => {
@@ -1162,13 +1628,13 @@
         <div class="panel stack">
           <span class="badge badge-lime" style="justify-self:start">场景 4 &amp; 6 &amp; 8 · 整套搭配</span>
           <h4>沿用已有装备与隐私分享</h4>
-          <p class="muted">已有机身 ¥3,000 + 新镜头 ¥2,000、预算 ¥2,500，验证新增支出、缺价/不兼容告警与脱敏分享。</p>
+          <p class="muted">已有机身官网发行价 ¥3,000 + 新镜头发行价 ¥2,500（常规价 ¥2,000），验证方案 A 预算、套装抵扣与脱敏分享。</p>
           <a class="btn btn-dark btn-sm" href="#kits" style="justify-self:start">打开整套方案工作台 →</a>
         </div>
         <div class="panel stack">
-          <span class="badge badge-lime" style="justify-self:start">场景 12 &amp; 13 · 统一商品库</span>
-          <h4>多握柄归一与渠道风控</h4>
-          <p class="muted">同型号网球拍归一为一个标准商品，切换 G2/G3 握柄刷新店铺与历史；模拟京东采集暂停。</p>
+          <span class="badge badge-lime" style="justify-self:start">场景 13 &amp; 66 · 统一商品库</span>
+          <h4>多握柄归一与静态参考价</h4>
+          <p class="muted">同型号网球拍归一为一个标准商品，切换 G2/G3 握柄同步刷新官网双价、渠道静态区间与争议参数待核验态。</p>
           <a class="btn btn-dark btn-sm" href="#product/tennis-pd-2025" style="justify-self:start">查看网球拍标准商品 →</a>
         </div>
         <div class="panel stack">
@@ -1293,37 +1759,6 @@
           saveState();
           location.hash = '#community';
         }
-      });
-    });
-
-    const togPersExp = document.getElementById('exploreTogglePersBtn');
-    if (togPersExp) togPersExp.addEventListener('click', () => {
-      const a = currentAccount();
-      if (!a) return openLoginPrompt('设置推荐偏好');
-      a.personalizationEnabled = a.personalizationEnabled === false ? true : false;
-      saveState();
-      showToast(a.personalizationEnabled ? '已开启个性化推荐' : '已关闭个性化推荐：不再引用个人历史或长期记忆');
-      renderExplore(main);
-    });
-    const restDis = document.getElementById('restoreDislikedBtn');
-    if (restDis) restDis.addEventListener('click', () => {
-      const a = currentAccount();
-      if (!a) return openLoginPrompt('设置推荐偏好');
-      a.dislikedHobbies = [];
-      saveState();
-      renderExplore(main);
-    });
-    main.querySelectorAll('[data-dislike-hobby]').forEach((b) => {
-      b.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const a = currentAccount();
-        if (!a) return openLoginPrompt('设置推荐偏好');
-        if (!a.dislikedHobbies) a.dislikedHobbies = [];
-        if (!a.dislikedHobbies.includes(b.dataset.dislikeHobby)) a.dislikedHobbies.push(b.dataset.dislikeHobby);
-        saveState();
-        showToast('已标记「不感兴趣」，后续减少该品类推荐');
-        renderExplore(main);
       });
     });
 
@@ -1551,8 +1986,11 @@
     const sortGearItems = (arr, sort) => {
       if (sort === 'low' || sort === 'high') {
         const priceOf = (p) => {
-          const qi = evaluateVariantQuotes(p, getVariant(p));
-          if (qi && qi.hasValidPrice) return qi.lowestPublic.quote.price;
+          const prices = (p.variants || [])
+            .map((v) => evaluateVariantQuotes(p, v))
+            .filter((qi) => qi && qi.hasBudgetPrice)
+            .map((qi) => qi.budgetPrice);
+          if (prices.length) return sort === 'low' ? Math.min(...prices) : Math.max(...prices);
           return sort === 'low' ? Number.MAX_SAFE_INTEGER : -1;
         };
         return arr.slice().sort((a, b) => sort === 'low' ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a));
@@ -1650,6 +2088,32 @@
       </section>
 
       <!-- Linked Gear OR Explicit No-Gear Confirmation -->
+      ${hobby.id === 'photography' && DATA.photographySampleGuide ? `
+        <details class="panel stack" style="margin-top:16px" data-photo-sample-guide="true">
+          <summary style="cursor:pointer;font-weight:700;font-size:14.5px">
+            ${esc(DATA.photographySampleGuide.title)} · 20件样本阅读口径、原生搭配重量与 32 条样本价隔离说明 ▾
+          </summary>
+          <div class="stack" style="margin-top:10px;font-size:13px">
+            ${DATA.photographySampleGuide.notes.map((n) => `<div><strong>${esc(n.key)}：</strong>${esc(n.text)}</div>`).join('')}
+            <div class="matrix-wrap" style="margin-top:6px">
+              <table class="cmp-table" style="min-width:520px">
+                <thead>
+                  <tr><th>样本机身</th><th>本表原生搭配镜头</th><th>工作合计重量 / 兼容提示</th></tr>
+                </thead>
+                <tbody>
+                  ${DATA.photographySampleGuide.nativePairings.map((row) => `
+                    <tr>
+                      <td><a href="#product/${esc(row.bodyId)}">${esc(row.body)} ↗</a></td>
+                      <td>${row.lensId ? `<a href="#product/${esc(row.lensId)}">${esc(row.lens)} ↗</a>` : `<span class="badge badge-danger">${esc(row.lens)}</span>`}</td>
+                      <td>${row.compatible ? esc(row.weightText) : `<span class="badge badge-danger">${esc(row.weightText)}</span>`}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      ` : ''}
       ${hobby.noGear ? `
         <section class="panel-tint" style="margin-top:18px">
           <strong>无装备独立品类说明：</strong>「${esc(hobby.name)}」不依赖装备购买即可完整开展，因此本页不强行展示商品购买入口，你可以直接查看百科与书友讨论。
@@ -1867,30 +2331,31 @@
   /* ---------- 4. Unified Product Catalog & Product Detail ---------- */
 
   function getVariantShortLabel(v) {
-    return String(v?.label || '').replace(/\s*\([^)]*\)/g, '').trim() || String(v?.label || '');
+    return String(v?.label || '').replace(/\s*\([^)]*\)/g, '').replace(/\s*（[^）]*）/g, '').trim() || String(v?.label || '');
   }
 
-  // Strictly same-spec, same-packaging, comparable, valid in-stock regular price aggregation (PRD §4 & Scenarios 66–67)
-  // NEVER merges cross-variant, cross-packaging, or single-body-vs-kit prices into a single mixed range!
-  function getProductPriceDisplay(p) {
+  // Static Reference Price Card Display (PRD §4 & Scenarios 32–34, 66, 75):
+  // - Product cards NEVER display channel static ranges and NEVER add spec dropdowns!
+  // - Single-variant: shows official static reference price (launch priority, regular fallback).
+  // - Multi-variant without price filter & unselected: shows "选规格查看参考价".
+  // - With price filter: shows all matched variants & their official budget unit prices WITHOUT auto-selecting!
+  function getProductPriceDisplay(p, filterMatchInfo = null) {
+    const variants = p.variants || [];
     const hasExplicitSelection = Boolean(state.userSelectedVariants && state.userSelectedVariants[p.id]);
-    const policy = state.unselectedSpecPolicy || 'default_variant';
+    if (filterMatchInfo && filterMatchInfo.isPriceFiltered && Array.isArray(filterMatchInfo.matchedVariants) && filterMatchInfo.matchedVariants.length > 0) {
+      return {
+        mode: 'filtered_matches',
+        matchedVariants: filterMatchInfo.matchedVariants
+      };
+    }
+    if (variants.length > 1 && !hasExplicitSelection) {
+      return {
+        mode: 'unselected_multi',
+        variantCount: variants.length
+      };
+    }
     const selectedVar = getVariant(p);
     const qi = evaluateVariantQuotes(p, selectedVar);
-
-    // When unselected AND multi-variant AND policy is 'grouped_variants', show separate per-variant rows (still never mixing ranges!)
-    if (!hasExplicitSelection && (p.variants || []).length > 1 && policy === 'grouped_variants') {
-      const rows = (p.variants || []).map((ver) => {
-        const vq = evaluateVariantQuotes(p, ver);
-        return {
-          variant: ver,
-          shortLabel: getVariantShortLabel(ver),
-          qInfo: vq
-        };
-      });
-      return { mode: 'grouped', rows, primaryVariant: selectedVar, primaryInfo: qi };
-    }
-
     return {
       mode: 'single_variant',
       hasExplicitSelection,
@@ -1900,50 +2365,54 @@
     };
   }
 
-  function renderProductCard(p) {
-    const disp = getProductPriceDisplay(p);
+  function renderProductCard(p, filterMatchInfo = null) {
+    const disp = getProductPriceDisplay(p, filterMatchInfo);
     const inCmp = state.compareGearIds.includes(p.id);
     const isOwned = state.userProfile.ownedGearIds.includes(p.id);
+    const isMultiVariant = (p.variants || []).length > 1;
+    const hasExplicitSelection = Boolean(state.userSelectedVariants && state.userSelectedVariants[p.id]);
 
     let priceHtml = '';
-    if (disp.mode === 'grouped') {
+    if (disp.mode === 'filtered_matches') {
       priceHtml = `
-        <div class="sku-price-grouped" data-price-policy="grouped_variants">
-          ${disp.rows.map((row) => {
-            const vq = row.qInfo;
-            if (vq.hasValidPrice) {
-              return `<div class="sku-price-group-row"><span class="sku-price-var">${esc(row.shortLabel)}</span><strong class="sku-price-range" style="font-size:14.5px">${esc(vq.rangeText)}</strong></div>`;
-            }
-            if (vq.expiredOnly && vq.latestExpired) {
-              return `<div class="sku-price-group-row"><span class="sku-price-var">${esc(row.shortLabel)}</span><span class="sku-price-sub">缺当前价 · 历史 约 ¥${vq.latestExpired.quote.price.toLocaleString()} (${esc(String(vq.latestExpired.quote.observedAt || '').slice(0, 10))})</span></div>`;
-            }
-            return `<div class="sku-price-group-row"><span class="sku-price-var">${esc(row.shortLabel)}</span><span class="sku-price-sub">暂无常规可比价</span></div>`;
-          }).join('')}
-          <div class="sku-price-sub">按规格/包装分列（不混拼跨版本区间）</div>
+        <div class="sku-price-grouped" data-price-status="filter-matched">
+          ${disp.matchedVariants.map((mv) => `
+            <div class="sku-price-group-row" data-matched-variant-id="${esc(mv.variant.id)}">
+              <span class="sku-price-var">${esc(getVariantShortLabel(mv.variant))}</span>
+              <strong class="sku-price-range" style="font-size:14.5px">¥${mv.qInfo.budgetPrice.toLocaleString()}</strong>
+            </div>
+          `).join('')}
+          <div class="sku-price-sub">官网静态参考价命中 · 未自动选定规格</div>
         </div>`;
+    } else if (disp.mode === 'unselected_multi') {
+      priceHtml = `
+        <span class="sku-price-range is-select-prompt" data-price-status="select-spec">选规格查看参考价</span>
+        <span class="sku-price-sub">共 ${disp.variantCount} 个规格版本 · 进入详情切换版本查看官网价</span>`;
     } else {
       const qi = disp.qInfo;
-      const specScopeTag = (p.variants || []).length > 1
-        ? `${disp.hasExplicitSelection ? '已选' : '默认规格'}：${disp.shortLabel}`
+      const off = qi.official;
+      const specScopeTag = isMultiVariant
+        ? `已选：${disp.shortLabel}`
         : disp.shortLabel;
-      if (qi.hasValidPrice) {
-        const endpointHint = qi.comparableCount > 1 && qi.minPrice !== qi.maxPrice
-          ? `${qi.comparableCount} 条常规可比价`
-          : '常规公开价';
+      if (off.hasOfficialPrice) {
         priceHtml = `
-          <span class="sku-price-range" data-price-status="valid" data-variant-id="${esc(disp.variant.id)}">${esc(qi.rangeText)}</span>
-          <span class="sku-price-sub">${esc(specScopeTag)} · ${esc(endpointHint)}</span>`;
-      } else if (qi.expiredOnly && qi.latestExpired) {
-        const expDate = String(qi.latestExpired.quote.observedAt || '').slice(0, 10);
+          <div class="sku-official-line">
+            <span class="sku-price-range" data-price-status="valid" data-price-basis="${esc(off.basis)}" data-variant-id="${esc(disp.variant.id)}">¥${off.budgetPrice.toLocaleString()}</span>
+            <span class="price-basis-pill ${off.isFallbackDispute ? 'is-fallback' : ''}">${esc(off.shortBasisTag)}</span>
+          </div>
+          <span class="sku-price-sub">${esc(specScopeTag)} · 官网静态参考价（非实时）</span>`;
+      } else if (qi.samplePriceCount > 0) {
         priceHtml = `
-          <span class="sku-price-range is-missing" data-price-status="expired" data-variant-id="${esc(disp.variant.id)}">暂无当前参考区间</span>
-          <span class="sku-price-sub">${esc(specScopeTag)} · 缺货/过期 · 历史参考 约 ¥${qi.latestExpired.quote.price.toLocaleString()}（${esc(expDate)}）</span>`;
+          <span class="sku-price-range is-missing" data-price-status="missing" data-variant-id="${esc(disp.variant.id)}">暂无官网参考价</span>
+          <span class="sku-price-sub">${esc(specScopeTag)} · 含 ${qi.samplePriceCount} 条隔离观察样本（严禁作预算依据）</span>`;
       } else {
         priceHtml = `
-          <span class="sku-price-range is-missing" data-price-status="missing" data-variant-id="${esc(disp.variant.id)}">暂无当前参考区间</span>
-          <span class="sku-price-sub">${esc(specScopeTag)} · ${esc(qi.missingReason || '暂无可核实常规公开价')}</span>`;
+          <span class="sku-price-range is-missing" data-price-status="missing" data-variant-id="${esc(disp.variant.id)}">暂无官网参考价</span>
+          <span class="sku-price-sub">${esc(specScopeTag)} · ${esc(off.missingReason || '暂无可用官网参考价')}</span>`;
       }
     }
+
+    const showPendingAddBtn = isMultiVariant && (!hasExplicitSelection || (filterMatchInfo && filterMatchInfo.isPriceFiltered));
 
     return `
       <article class="item-card" data-product-id="${esc(p.id)}">
@@ -1952,7 +2421,7 @@
           <div class="sku-img-badges">
             <span class="sku-img-pill">${esc(p.gearCategory)}</span>
             <div class="row" style="gap:4px">
-              ${p.variants.length > 1 ? `<span class="sku-img-pill lime">${p.variants.length} 规格</span>` : ''}
+              ${isMultiVariant ? `<span class="sku-img-pill lime">${p.variants.length} 规格</span>` : ''}
               ${isOwned ? `<span class="sku-img-pill ok">已有</span>` : ''}
             </div>
           </div>
@@ -1966,11 +2435,15 @@
           <h3><a href="#product/${p.id}">${esc(p.name)}</a></h3>
           <p class="sku-summary">${esc(p.summary)}</p>
           <div class="sku-price-row">${priceHtml}</div>
-          <div class="card-actions">
-            <a class="btn btn-dark btn-sm" href="#product/${p.id}">参数与参考</a>
+          <div class="card-actions ${showPendingAddBtn ? 'is-dual' : ''}">
             <button type="button" class="btn ${inCmp ? 'btn-lime' : 'btn-outline'} btn-sm" data-toggle-cmp="${p.id}">
               ${inCmp ? '✓ 已选' : '+ 对比'}
             </button>
+            ${showPendingAddBtn ? `
+              <button type="button" class="btn btn-ghost btn-sm card-pending-btn" data-add-pending-kit="${p.id}" title="暂不选规格直接加入方案（不套用筛选命中价）">
+                暂不选规格，加入方案
+              </button>
+            ` : ''}
           </div>
         </div>
       </article>`;
@@ -2111,8 +2584,11 @@
     const applyCatalogSort = (items) => {
       if (cf.sort === 'low' || cf.sort === 'high') {
         const priceOf = (p) => {
-          const qi = evaluateVariantQuotes(p, getVariant(p));
-          if (qi && qi.hasValidPrice) return qi.lowestPublic.quote.price;
+          const prices = (p.variants || [])
+            .map((v) => evaluateVariantQuotes(p, v))
+            .filter((qi) => qi && qi.hasBudgetPrice)
+            .map((qi) => qi.budgetPrice);
+          if (prices.length) return cf.sort === 'low' ? Math.min(...prices) : Math.max(...prices);
           return cf.sort === 'low' ? Number.MAX_SAFE_INTEGER : -1;
         };
         return [...items].sort((a, b) => cf.sort === 'low' ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a));
@@ -2150,7 +2626,18 @@
       cf.scenario = 'all';
     }
 
+    const parsePriceBounds = () => {
+      const minVal = cf.minPrice !== '' && cf.minPrice != null && !Number.isNaN(Number(cf.minPrice)) ? Math.max(0, Number(cf.minPrice)) : null;
+      let maxVal = null;
+      if (cf.maxPrice !== 'all' && cf.maxPrice !== '' && cf.maxPrice != null && !Number.isNaN(Number(cf.maxPrice))) {
+        maxVal = Math.max(0, Number(cf.maxPrice));
+      }
+      return { minVal, maxVal, isPriceFiltered: minVal !== null || maxVal !== null };
+    };
+
     const getCatalogMatchResult = () => {
+      const { minVal, maxVal, isPriceFiltered } = parsePriceBounds();
+      const matchedVariantsByProd = {};
       const baseFiltered = activeProducts.filter((p) => {
         if (cf.hobby !== 'all' && p.hobbyId !== cf.hobby) return false;
         if (cf.category !== 'all' && p.gearCategory !== cf.category) return false;
@@ -2158,10 +2645,18 @@
         if (cf.scenario && cf.scenario !== 'all' && cf.scenario !== '全部场景') {
           if (!getProductScenarios(p).includes(cf.scenario)) return false;
         }
-        if (cf.maxPrice !== 'all') {
-          // Strict budget check per selected/default variant: missing/expired/member/promo/revoked NEVER satisfies budget!
-          const qInfo = evaluateVariantQuotes(p, getVariant(p));
-          if (!qInfo.hasValidPrice || qInfo.lowestPublic.quote.price > Number(cf.maxPrice)) return false;
+        if (isPriceFiltered) {
+          // Per-variant official budget price filter (launch priority, regular fallback; channel-only NEVER matches; NEVER auto-selects!)
+          const hits = (p.variants || []).map((ver) => ({ variant: ver, qInfo: evaluateVariantQuotes(p, ver) }))
+            .filter(({ qInfo }) => {
+              if (!qInfo.hasBudgetPrice) return false;
+              const bp = qInfo.budgetPrice;
+              if (minVal !== null && bp < minVal) return false;
+              if (maxVal !== null && bp > maxVal) return false;
+              return true;
+            });
+          if (hits.length === 0) return false;
+          matchedVariantsByProd[p.id] = { isPriceFiltered: true, matchedVariants: hits };
         }
         return true;
       });
@@ -2170,15 +2665,17 @@
       return {
         q,
         isModelQuery: matched.isModelQuery,
+        isPriceFiltered,
+        matchedVariantsByProd,
         exact: applyCatalogSort(matched.exact),
         related: applyCatalogSort(matched.related)
       };
     };
 
-    const renderCatalogCardWithNl = (p) => {
-      const card = renderProductCard(p);
+    const renderCatalogCardWithNl = (p, matchInfo) => {
+      const card = renderProductCard(p, matchInfo);
       if (cf.nlLightPref && p.weightGrams) {
-        return card.replace('<div class="card-actions">', `<div class="panel-tint" style="padding:7px 10px;font-size:12px"><strong>轻便依据：</strong>空拍静态重 ${p.weightGrams}g${p.weightGrams <= 280 ? '（偏轻便，周末休闲挥拍负担更小）' : '（常规主力重量，未设克数硬门槛故保留供对照）'}</div><div class="card-actions">`);
+        return card.replace('<div class="card-actions', `<div class="panel-tint" style="padding:7px 10px;font-size:12px"><strong>轻便依据：</strong>空拍静态重 ${p.weightGrams}g${p.weightGrams <= 280 ? '（偏轻便，周末休闲挥拍负担更小）' : '（常规主力重量，未设克数硬门槛故保留供对照）'}</div><div class="card-actions`);
       }
       return card;
     };
@@ -2189,11 +2686,11 @@
         html = `
           <div class="empty-box" style="grid-column:1/-1" data-exact-hits="0">
             <h3>${res.isModelQuery ? `精确命中 0 款：未找到与完整型号「${esc(res.q)}」匹配的标准商品` : '当前筛选条件下未找到匹配的标准商品'}</h3>
-            <p class="muted">${res.isModelQuery ? '完整型号仅以标准型号或已确认别名精确匹配；渠道备注与相似型号不冒充精确命中。' : '可清除关键词、预算或切换其他品类继续浏览（缺价/失效报价不计入预算符合）。'}</p>
+            <p class="muted">${res.isModelQuery ? '完整型号仅以标准型号或已确认别名精确匹配；渠道备注与相似型号不冒充精确命中。' : '价格筛选仅按各规格官网预算单价判定（发行价优先、常规售价兜底）；渠道静态价与无官网价规格不参与命中。'}</p>
             <button type="button" class="btn btn-outline btn-sm" id="resetCatBtn">清空全部筛选</button>
           </div>`;
       } else {
-        html = res.exact.map(renderCatalogCardWithNl).join('');
+        html = res.exact.map((p) => renderCatalogCardWithNl(p, res.matchedVariantsByProd[p.id] || null)).join('');
       }
       if (res.related.length > 0) {
         html += `
@@ -2202,7 +2699,7 @@
               <strong>相关型号（不计入精确命中数 · ${res.related.length} 款相似参考）</strong>
               <span class="muted">仅展示同系列或近似型号供参考，不替代完整型号精确命中</span>
             </div>
-            <div class="card-grid">${res.related.map(renderCatalogCardWithNl).join('')}</div>
+            <div class="card-grid">${res.related.map((p) => renderCatalogCardWithNl(p, res.matchedVariantsByProd[p.id] || null)).join('')}</div>
           </div>`;
       }
       return html;
@@ -2214,8 +2711,8 @@
     main.innerHTML = `
       <div class="section-head" style="margin-top:8px">
         <div>
-          <span class="en">UNIFIED STANDARD PRODUCT CATALOG</span>
-          <h2>装备库（统一标准商品 · 无评分 · 同规格常规价多渠道比价）</h2>
+          <span class="en">UNIFIED STANDARD PRODUCT CATALOG · STATIC OFFICIAL PRICING</span>
+          <h2>装备库（统一标准商品 · 无评分 · 官网静态参考价）</h2>
         </div>
         <div class="row">
           <a class="btn btn-lime btn-sm" href="#compare">前往同类对比 (${state.compareGearIds.length}) →</a>
@@ -2227,7 +2724,7 @@
         <div class="between">
           <div>
             <span class="en">NATURAL LANGUAGE &amp; SCENARIO FILTER (SCENARIO 18)</span>
-            <h3 style="font-size:18px">用大白话说出需求，或按品类与装备类型筛选</h3>
+            <h3 style="font-size:18px">用大白话说出需求，或按品类与官网预算单价筛选</h3>
           </div>
           <button type="button" class="btn btn-outline btn-sm" id="presetNlTennisBtn">示范：预算 1000 元，周末和朋友打球，想找把轻便的网球拍</button>
         </div>
@@ -2253,7 +2750,7 @@
             </div>
           </div>` : ''}
 
-        <div class="muted" style="font-size:12.5px">说明：特性与专业参数（如挥重、刀盘尺寸）仅用于详情解读与对比，不单独设筛选项；同规格同包装常规公开价聚合，历史/会员/促销/缺价不计入区间与预算。</div>
+        <div class="muted" style="font-size:12.5px">说明：特性与专业参数仅用于详情解读与对比，不设独立筛选项；价格筛选逐规格按<strong>官网预算单价</strong>（发行价优先、常规售价兜底）命中且绝不自动代选规格，渠道静态区间仅在商品详情页展示。</div>
       </section>
 
       <!-- Level 1: Scalable Single-Row Category Bar + Grouped Popover -->
@@ -2268,7 +2765,7 @@
         includeUncategorized: false
       })}
 
-      <!-- Level 2: Sub-category Chips (when hobby selected) + Inline Search, Budget, Unselected-Spec Policy & Price Sort -->
+      <!-- Level 2: Sub-category Chips (when hobby selected) + Inline Search, Brand, Scenario, Official Price Filter & Sort -->
       <div class="hobby-gear-toolbar">
         <div class="chip-row" role="group" aria-label="按装备子类型筛选">
           ${cf.hobby !== 'all' && subCats.length > 1 ? `
@@ -2289,17 +2786,22 @@
             <option value="all" ${!cf.scenario || cf.scenario === 'all' || cf.scenario === '全部场景' ? 'selected' : ''}>全部场景</option>
             ${availableScenarios.map((sc) => `<option value="${esc(sc)}" ${cf.scenario === sc ? 'selected' : ''}>${esc(sc)}</option>`).join('')}
           </select>
-          <select class="form-select" aria-label="预算筛选（按具体版本常规价）" id="catBudgetSelect">
-            <option value="all" ${cf.maxPrice === 'all' ? 'selected' : ''}>全部预算</option>
-            <option value="500" ${String(cf.maxPrice) === '500' ? 'selected' : ''}>≤ ¥500</option>
-            <option value="1000" ${String(cf.maxPrice) === '1000' ? 'selected' : ''}>≤ ¥1,000</option>
-            <option value="2500" ${String(cf.maxPrice) === '2500' ? 'selected' : ''}>≤ ¥2,500</option>
-            <option value="5000" ${String(cf.maxPrice) === '5000' ? 'selected' : ''}>≤ ¥5,000</option>
-          </select>
+          <div class="price-filter-pair" aria-label="官网预算单价区间筛选">
+            <input class="form-control price-bound-inp" type="number" min="0" id="catMinPriceInput" value="${esc(cf.minPrice ?? '')}" placeholder="最低 ¥" aria-label="官网参考价最低">
+            <span class="muted">–</span>
+            <select class="form-select" aria-label="预算上限筛选（逐规格官网价）" id="catBudgetSelect">
+              <option value="all" ${cf.maxPrice === 'all' ? 'selected' : ''}>不限上限</option>
+              <option value="500" ${String(cf.maxPrice) === '500' ? 'selected' : ''}>≤ ¥500</option>
+              <option value="1000" ${String(cf.maxPrice) === '1000' ? 'selected' : ''}>≤ ¥1,000</option>
+              <option value="2200" ${String(cf.maxPrice) === '2200' ? 'selected' : ''}>≤ ¥2,200</option>
+              <option value="2500" ${String(cf.maxPrice) === '2500' ? 'selected' : ''}>≤ ¥2,500</option>
+              <option value="5000" ${String(cf.maxPrice) === '5000' ? 'selected' : ''}>≤ ¥5,000</option>
+            </select>
+          </div>
           <select class="form-select" aria-label="排序" id="catInlineSort">
             <option value="default" ${cf.sort === 'default' ? 'selected' : ''}>精选排序</option>
-            <option value="low" ${cf.sort === 'low' ? 'selected' : ''}>价格从低到高</option>
-            <option value="high" ${cf.sort === 'high' ? 'selected' : ''}>价格从高到低</option>
+            <option value="low" ${cf.sort === 'low' ? 'selected' : ''}>官网价从低到高</option>
+            <option value="high" ${cf.sort === 'high' ? 'selected' : ''}>官网价从高到低</option>
           </select>
         </div>
       </div>
@@ -2319,7 +2821,7 @@
       if (numEl) numEl.textContent = String(res.exact.length);
       const rBtn = document.getElementById('resetCatBtn');
       if (rBtn) rBtn.addEventListener('click', () => {
-        state.catalogFilter = { hobby: 'all', category: 'all', brand: 'all', maxPrice: 'all', scenario: 'all', q: '', sort: 'default', nlQuery: '', nlLightPref: false };
+        state.catalogFilter = { hobby: 'all', category: 'all', brand: 'all', minPrice: '', maxPrice: 'all', scenario: 'all', q: '', sort: 'default', nlQuery: '', nlLightPref: false };
         saveState();
         renderCatalog(main);
       });
@@ -2405,6 +2907,12 @@
       saveState();
       rerenderCatalogGrid();
     });
+    const catMinPrice = document.getElementById('catMinPriceInput');
+    if (catMinPrice) catMinPrice.addEventListener('input', (e) => {
+      state.catalogFilter.minPrice = e.target.value;
+      saveState();
+      rerenderCatalogGrid();
+    });
     const catBudget = document.getElementById('catBudgetSelect');
     if (catBudget) catBudget.addEventListener('change', (e) => {
       state.catalogFilter.maxPrice = e.target.value;
@@ -2419,7 +2927,7 @@
     });
     const resetBtn = document.getElementById('resetCatBtn');
     if (resetBtn) resetBtn.addEventListener('click', () => {
-      state.catalogFilter = { hobby: 'all', category: 'all', brand: 'all', maxPrice: 'all', scenario: 'all', q: '', sort: 'default', nlQuery: '', nlLightPref: false };
+      state.catalogFilter = { hobby: 'all', category: 'all', brand: 'all', minPrice: '', maxPrice: 'all', scenario: 'all', q: '', sort: 'default', nlQuery: '', nlLightPref: false };
       saveState();
       renderCatalog(main);
     });
@@ -2439,7 +2947,7 @@
     const isOwned = state.userProfile.ownedGearIds.includes(p.id);
     const isSaved = state.userProfile.savedGearIds.includes(p.id);
     const relatedPosts = state.posts.filter((post) => isPostPublic(post) && (post.linkedGearIds || []).includes(p.id));
-    const jdStatus = state.channels.jd.status;
+    const off = qInfo.official;
 
     // Build history bars for selected variant (strictly filtered by channel history-retention & non-revoked permissions)
     const canRetainChHistory = (chKey) => {
@@ -2468,7 +2976,7 @@
       const maxVal = Math.max(...vals, 1);
       const minVal = Math.min(...vals);
       historyHtml = `
-        <div class="muted">当前版本历史公开价区间：<strong>¥${minVal.toLocaleString()} – ¥${maxVal.toLocaleString()}</strong>（仅展示获准留存渠道采样点，缺失日留空不补造）</div>
+        <div class="muted">当前版本获准留存静态采样参考：<strong>¥${minVal.toLocaleString()} – ¥${maxVal.toLocaleString()}</strong>（非实时，仅展示获准留存渠道采样点，缺失日留空不补造）</div>
         <div class="history-bars">
           ${hist.map((h) => `
             <div class="hbar-col">
@@ -2510,44 +3018,66 @@
     const gallery = getProductGallery(p);
     const activeSlide = gallery[0];
 
-    const channelSummaries = (() => {
-      const map = new Map();
-      (qInfo.entries || []).forEach((entry) => {
-        const chKey = entry.sku?.channel || entry.channel?.id || 'other';
-        const chName = entry.channel?.name || chKey;
-        if (!map.has(chKey)) {
-          map.set(chKey, { key: chKey, name: chName, validPrices: [], expiredPrices: [], otherPrices: [], unavailable: false, suppressed: false });
-        }
-        const b = map.get(chKey);
-        if (entry.unavailable) b.unavailable = true;
-        else if (entry.isExpired && !entry.canRetainHistory) b.suppressed = true;
-        else if (entry.validForBudget && entry.quote && typeof entry.quote.price === 'number') b.validPrices.push(entry.quote.price);
-        else if (entry.isExpired && entry.canRetainHistory && entry.quote && typeof entry.quote.price === 'number') b.expiredPrices.push(entry.quote.price);
-        else if (entry.quote && typeof entry.quote.price === 'number') b.otherPrices.push(entry.quote.price);
-      });
-      const fmtRange = (arr) => {
-        const mn = Math.min(...arr);
-        const mx = Math.max(...arr);
-        return mn === mx ? `约 ¥${mn.toLocaleString()}` : `约 ¥${mn.toLocaleString()}–${mx.toLocaleString()}`;
-      };
-      return Array.from(map.values()).map((b) => {
-        if (b.validPrices.length) return { name: b.name, text: fmtRange(b.validPrices), tone: 'normal' };
-        if (b.expiredPrices.length) return { name: b.name, text: `${fmtRange(b.expiredPrices)}（历史）`, tone: 'muted' };
-        if (b.unavailable) return { name: b.name, text: '采集暂停', tone: 'warn' };
-        if (b.suppressed) return { name: b.name, text: '无历史留存', tone: 'muted' };
-        if (b.otherPrices.length) return { name: b.name, text: `${fmtRange(b.otherPrices)}（非公开/限购）`, tone: 'muted' };
-        return { name: b.name, text: '暂无报价', tone: 'muted' };
-      });
-    })();
+    const renderOfficialSlotHtml = (title, slot, isPrimaryActive) => {
+      if (slot.status === 'disputed') {
+        return `
+          <div class="official-slot is-disputed" data-official-slot="${title}">
+            <div class="official-slot-head">
+              <span class="official-slot-title">${title}</span>
+              <span class="badge badge-warn">待核验 · 争议隐藏</span>
+            </div>
+            <div class="official-slot-val is-muted">数值已隐藏（待核验）</div>
+            <div class="official-slot-meta">${esc(slot.disputeNote || '存在同版本同条件分歧，已隐藏并交管理员复核')}</div>
+          </div>`;
+      }
+      if (slot.status === 'revoked') {
+        return `
+          <div class="official-slot is-unavailable" data-official-slot="${title}">
+            <div class="official-slot-head">
+              <span class="official-slot-title">${title}</span>
+              <span class="badge badge-danger">已撤权停用</span>
+            </div>
+            <div class="official-slot-val is-muted">已停用清理</div>
+            <div class="official-slot-meta">授权已撤回，已清理原值与派生金额</div>
+          </div>`;
+      }
+      if (!slot.present || slot.amount == null || !slot.usable) {
+        return `
+          <div class="official-slot is-unavailable" data-official-slot="${title}">
+            <div class="official-slot-head">
+              <span class="official-slot-title">${title}</span>
+              <span class="badge">暂无记录</span>
+            </div>
+            <div class="official-slot-val is-muted">暂无</div>
+            <div class="official-slot-meta">${off.versionDisputed ? '版本归属待核验，暂不使用' : '首次收录未查得明确对应版本的公开官网价（不倒推）'}</div>
+          </div>`;
+      }
+      return `
+        <div class="official-slot ${isPrimaryActive ? 'is-active' : ''}" data-official-slot="${title}">
+          <div class="official-slot-head">
+            <span class="official-slot-title">${title}</span>
+            ${isPrimaryActive ? '<span class="badge badge-lime">当前预算依据</span>' : '<span class="badge">参考分列</span>'}
+          </div>
+          <div class="official-slot-val">¥${slot.amount.toLocaleString()}</div>
+          <div class="official-slot-meta">
+            <span>来源：${esc(slot.source)}</span>
+            <span>日期：${esc(slot.date)}${slot.collectedDate && slot.collectedDate !== slot.date ? ` · 采集 ${esc(slot.collectedDate)}` : ''}</span>
+          </div>
+        </div>`;
+    };
+
+    const schemaList = (DATA.categorySchemas && DATA.categorySchemas[p.gearCategory]) || [];
+    const schemaMap = Object.fromEntries(schemaList.map((s) => [s.key, s]));
+    const detailSpecs = specsFor(p, v);
+    const exclusiveSpecs = v.variantExclusiveSpecs || {};
+    const allExclusiveKeys = Object.keys(exclusiveSpecs);
+    const prodConditions = p.specConditions || {};
 
     main.innerHTML = `
       <div class="crumb">
         <div><a href="#catalog">← 返回装备库</a> &nbsp;/&nbsp; <a href="#hobby/${p.hobbyId}">${esc(state.hobbies.find((h) => h.id === p.hobbyId)?.name || '')}</a> &nbsp;/&nbsp; ${esc(p.brand)} ${esc(p.model)}</div>
         <div class="row">
-          <button type="button" class="btn btn-outline btn-sm" id="toggleJdCaptchaBtn">
-            ${jdStatus === 'captcha_paused' ? '恢复京东采集（当前采集暂停）' : '模拟京东采集暂停（场景12）'}
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" data-correct-type="gear" data-correct-id="${p.id}" data-correct-name="${esc(p.name)}">参数/报价纠错</button>
+          <button type="button" class="btn btn-outline btn-sm" data-correct-type="gear" data-correct-id="${p.id}" data-correct-name="${esc(p.name)}">反馈资料问题 / 纠错</button>
         </div>
       </div>
 
@@ -2581,9 +3111,9 @@
           <h1 style="font-size:clamp(23px,2.3vw,32px)">${esc(p.name)}</h1>
           <p class="muted">${esc(p.summary)}</p>
 
-          <!-- Layer 2: Variant Switcher -->
+          <!-- Step 1: Variant Switcher -->
           <div style="border-top:1px solid var(--line);padding-top:12px">
-            <span class="en">STEP 1 · SELECT VARIANT (SPEC / PACK / KIT)</span>
+            <span class="en">STEP 1 · SELECT VARIANT (VERSION / SPEC / KIT)</span>
             <div class="chip-row" style="margin-top:6px" role="group" aria-label="选择规格版本">
               ${p.variants.map((ver) => `
                 <button type="button" class="chip ${ver.id === v.id ? 'active' : ''}" data-select-variant="${ver.id}" aria-pressed="${ver.id === v.id}">
@@ -2594,109 +3124,173 @@
             <p class="muted" style="margin-top:6px"><strong>当前版本适用范围：</strong>${esc(v.scopeNote || v.specDelta || p.demandLevel || '')}</p>
           </div>
 
-          <!-- Layer 3 & 4: Compact Channel Price Ranges & Collapsible Store SKUs -->
-          <div class="price-box-compact">
-            <div class="price-box-head">
-              <div class="price-box-main" ${qInfo.hasValidPrice
-                ? `data-detail-price-range="${esc(qInfo.rangeText)}"`
-                : `data-detail-price-status="${qInfo.expiredOnly ? 'expired' : 'missing'}"`}>
-                <span class="price-box-label">参考价格</span>
-                ${qInfo.hasValidPrice ? `
-                  <span class="price-range-val">${esc(qInfo.rangeText)}</span>
-                ` : qInfo.expiredOnly ? `
-                  <span class="price-range-val is-muted">暂无实时价（历史约 ¥${qInfo.latestExpired.quote.price.toLocaleString()}）</span>
-                ` : `
-                  <span class="price-range-val is-muted">暂无实时参考价</span>
-                `}
+          <!-- Two-Zone Static Pricing Card: Zone 1 Official Dual Pricing + Zone 2 Channel Static Reference Range -->
+          <div class="pricing-zones" data-pricing-variant="${esc(v.id)}">
+            <!-- Zone 1: Official Static Reference Price -->
+            <div class="pricing-zone is-official" data-official-price-zone="true" ${off.hasOfficialPrice ? `data-official-budget-price="${off.budgetPrice}"` : `data-official-price-status="${esc(off.basis)}"`}>
+              <div class="pricing-zone-head">
+                <div class="row" style="gap:6px">
+                  <span class="zone-title">官网静态参考价</span>
+                  <span class="badge badge-dark">方案预算依据</span>
+                  <span class="badge">非实时</span>
+                </div>
+                <span class="muted" style="font-size:11.5px">人民币 (¥) · 不导购 / 不收佣</span>
               </div>
-              <span class="price-box-note">人民币 (¥) · 仅信息参考 · 无导购返佣</span>
+              <div class="official-dual-grid">
+                ${renderOfficialSlotHtml('官网发行价', off.launch, off.basis === 'launch')}
+                ${renderOfficialSlotHtml('官网常规售价', off.regular, off.basis.startsWith('regular_fallback'))}
+              </div>
+              <div class="official-basis-bar ${off.isFallbackDispute ? 'is-fallback' : !off.hasOfficialPrice ? 'is-missing' : ''}" data-official-basis="${esc(off.basis)}">
+                ${off.hasOfficialPrice
+                  ? `<strong>当前预算取价：¥${off.budgetPrice.toLocaleString()}</strong> · ${esc(off.basisLabel)}`
+                  : `<strong>预算取价未知：</strong>${esc(off.missingReason)}`}
+              </div>
             </div>
 
-            <div class="channel-range-row" aria-label="各渠道参考价格范围">
-              ${channelSummaries.map((cs) => `
-                <span class="channel-range-pill ${cs.tone === 'muted' ? 'is-muted' : cs.tone === 'warn' ? 'is-warn' : ''}">
-                  <span class="ch-name">${esc(cs.name)}</span>
-                  <span class="ch-val">${esc(cs.text)}</span>
-                </span>
-              `).join('')}
-              <span class="channel-range-pill is-muted">
-                <span class="ch-name">拼多多</span>
-                <span class="ch-val">采集暂停</span>
-              </span>
-            </div>
-
-            <details class="quote-details-toggle">
-              <summary>查看店铺核验明细（${qInfo.entries.length} 条） ▾</summary>
-              <div class="quote-list">
-                ${qInfo.entries.length === 0 ? `<p class="muted">当前规格暂无任何已接入店铺 SKU 记录。</p>` : qInfo.entries.map((entry) => {
-                  if (entry.unavailable) {
-                    return `
-                      <div class="quote-row expired">
-                        <div>
-                          <div class="row">
-                            <span class="badge badge-danger">[采集暂停] ${esc(entry.channel?.name || entry.sku.channel)}</span>
-                            <strong>${esc(entry.sku.store)}</strong>
-                          </div>
-                          <div class="muted" style="margin-top:4px">店铺原始标题：${esc(entry.sku.rawTitle)}</div>
-                          <div style="color:var(--danger-ink);font-size:13px;margin-top:4px">${esc(entry.unavailableReason)}</div>
-                        </div>
-                        <span class="badge badge-danger">不参与预算判断</span>
-                      </div>`;
-                  }
-                  const q = entry.quote;
-                  if (entry.isExpired && !entry.canRetainHistory) {
-                    return `
-                      <div class="quote-row expired" data-quote-history-suppressed="true">
-                        <div style="flex:1;min-width:220px">
-                          <div class="row">
-                            <span class="badge badge-warn">[无历史留存权限 · 已隐藏历史报价] ${esc(entry.channel.name)}</span>
-                            <strong>${esc(entry.sku.store)}</strong>
-                          </div>
-                          <div class="muted" style="margin-top:4px">${esc(entry.channel.name)}当前仅获展示权或禁止留存历史，已过期历史报价不再呈现金额，不参与当前区间与预算。</div>
-                        </div>
-                        <span class="badge badge-warn">不参与区间与预算</span>
-                      </div>`;
-                  }
-                  const isLowest = qInfo.lowestPublic && qInfo.lowestPublic.quote === q && qInfo.lowestPublic.sku === entry.sku;
-                  const isHighest = qInfo.highestPublic && qInfo.highestPublic.quote === q && qInfo.highestPublic.sku === entry.sku && qInfo.minPrice !== qInfo.maxPrice;
-                  const excludedTag = entry.isDisplayOnly
-                    ? '<span class="badge badge-warn">[仅展示 · 无比价权]</span>'
-                    : entry.isMember
-                      ? '<span class="badge badge-warn">[会员专享]</span>'
-                      : entry.isPromo
-                        ? '<span class="badge badge-warn">[促销/限时]</span>'
-                        : entry.isOutOfStock && !entry.isExpired
-                          ? '<span class="badge badge-danger">[缺货]</span>'
-                          : '';
-                  return `
-                    <div class="quote-row ${isLowest ? 'lowest' : ''} ${entry.isExpired || !entry.validForBudget ? 'expired' : ''}">
-                      <div style="flex:1;min-width:200px">
-                        <div class="row">
-                          <span class="badge badge-dark">${esc(entry.channel.name)}</span>
-                          <strong>${esc(entry.sku.store)}</strong>
-                          <span class="badge ${entry.validForBudget ? 'badge-ok' : 'badge-warn'}">${esc(q.label)}</span>
-                          ${isLowest ? `<span class="badge badge-lime">区间最低</span>` : ''}
-                          ${isHighest ? `<span class="badge badge-lime">区间最高</span>` : ''}
-                          ${entry.isExpired ? `<span class="badge badge-warn">[历史参考 · ${esc(String(q.observedAt || '').slice(0, 10))}${entry.expiredByChannel ? ' · 渠道到期' : entry.expiredByAge ? (entry.isNicheCadence ? ' · 满7天到期' : ' · 满24h到期') : ''}]</span>` : ''}
-                          ${excludedTag}
-                        </div>
-                        <div class="muted" style="margin-top:4px">原始店铺标题：${esc(entry.sku.rawTitle)}</div>
-                        <div class="muted" style="margin-top:3px">
-                          条件：${esc(q.condition)} · 运费：${esc(entry.sku.shipping)} · 核验时间：${esc(q.observedAt)}
-                        </div>
-                        ${entry.sku.filteredPromoNote ? `<div class="badge badge-warn" style="margin-top:5px;white-space:normal">[限时价已过滤 · 场景15] ${esc(entry.sku.filteredPromoNote)}</div>` : ''}
-                      </div>
-                      <div style="text-align:right">
-                        <div class="${entry.isExpired ? 'cost-expired' : 'cost'}">¥${q.price.toLocaleString()}</div>
-                        <div class="muted">${entry.isExpired ? '已过期/历史参考' : (entry.sku.inStock ? '有货可购' : '缺货/失效')}</div>
-                      </div>
-                    </div>`;
-                }).join('')}
-                <div class="muted" style="font-size:12px">
-                  拼多多采集暂停。不含会员、促销、历史或跨版本价，平台不设购买跳转、佣金或推广转链。
+            <!-- Zone 2: Channel Static Reference Range (Strictly separated, non-realtime, never used for budget or list price filter) -->
+            <div class="pricing-zone is-channel" data-channel-price-zone="true">
+              <div class="pricing-zone-head">
+                <div class="row" style="gap:6px">
+                  <span class="zone-title">渠道静态参考区间</span>
+                  <span class="badge badge-warn">非实时</span>
+                  <span class="badge">仅商品页对照 · 不参与预算与筛选</span>
                 </div>
               </div>
-            </details>
+              <div class="channel-range-summary" ${qInfo.hasChannelRange
+                ? `data-detail-price-range="${esc(qInfo.channelRangeText)}"`
+                : `data-detail-price-status="${qInfo.expiredOnly ? 'expired' : 'missing'}"`}>
+                ${qInfo.hasChannelRange ? `
+                  <span class="channel-range-num">${esc(qInfo.channelRangeText)}</span>
+                  <span class="muted" style="font-size:12px">
+                    ${qInfo.comparableCount > 1 && qInfo.minPrice !== qInfo.maxPrice
+                      ? `基于 ${qInfo.comparableCount} 条获准展示+比较的同规格常规样本（不含官网价）`
+                      : `基于 ${qInfo.comparableCount} 条获准同规格常规样本（单值展示，不含官网价）`}
+                  </span>
+                ` : `
+                  <span class="channel-range-num is-missing">暂无可比渠道价</span>
+                  <span class="muted" style="font-size:12px">${esc(qInfo.channelMissingReason)}</span>
+                `}
+              </div>
+
+              ${qInfo.comparableValid.length > 0 ? `
+                <div class="channel-sample-pills" aria-label="已纳入区间的渠道静态样本">
+                  ${qInfo.comparableValid.map((entry) => `
+                    <span class="channel-range-pill">
+                      <span class="ch-name">${esc(entry.channel.name)}</span>
+                      <span class="ch-val">¥${entry.quote.price.toLocaleString()}</span>
+                      <span class="ch-date">采集 ${esc(String(entry.quote.observedAt || '').slice(0, 10))} · 非实时</span>
+                    </span>
+                  `).join('')}
+                </div>` : ''}
+
+              ${qInfo.samplePriceCount > 0 ? `
+                <div class="channel-range-row" style="margin-top:6px">
+                  <span class="channel-range-pill is-warn" data-sample-isolated-pill="true">
+                    <span class="ch-name">观察样本已隔离</span>
+                    <span class="ch-val">${qInfo.samplePriceCount} 条历史/促销/补贴/发布观察 · 不计区间与预算</span>
+                  </span>
+                </div>` : ''}
+
+              <details class="quote-details-toggle">
+                <summary>查看各渠道静态样本明细与来源（${qInfo.entries.length} 条 · 非实时） ▾</summary>
+                <div class="quote-list">
+                  ${qInfo.entries.length === 0 ? `<p class="muted">${qInfo.samplePriceCount > 0 ? '当前规格暂无获准展示+比较权的渠道常规样本；下方单列的观察样本严禁作为预算或比价依据。' : '当前规格暂无已收录渠道样本记录（允许规格版本无在售店铺 SKU）。'}</p>` : qInfo.entries.map((entry) => {
+                    if (entry.unavailable) {
+                      return `
+                        <div class="quote-row expired">
+                          <div>
+                            <div class="row">
+                              <span class="badge badge-danger">[已停用/未授权] ${esc(entry.channel?.name || entry.sku.channel)}</span>
+                              <strong>${esc(entry.sku.store)}</strong>
+                            </div>
+                            <div class="muted" style="margin-top:4px">店铺原始标题：${esc(entry.sku.rawTitle)}</div>
+                            <div style="color:var(--danger-ink);font-size:13px;margin-top:4px">${esc(entry.unavailableReason)}</div>
+                          </div>
+                          <span class="badge badge-danger">不纳入区间与预算</span>
+                        </div>`;
+                    }
+                    const q = entry.quote;
+                    if (entry.isExpired && !entry.canRetainHistory) {
+                      return `
+                        <div class="quote-row expired" data-quote-history-suppressed="true">
+                          <div style="flex:1;min-width:220px">
+                            <div class="row">
+                              <span class="badge badge-warn">[无历史留存权限 · 已隐藏历史样本] ${esc(entry.channel.name)}</span>
+                              <strong>${esc(entry.sku.store)}</strong>
+                            </div>
+                            <div class="muted" style="margin-top:4px">${esc(entry.channel.name)}当前仅获展示权或禁止留存历史，已到期样本不再呈现金额，不纳入渠道区间。</div>
+                          </div>
+                          <span class="badge badge-warn">不纳入区间与预算</span>
+                        </div>`;
+                    }
+                    const excludedTag = entry.isDisplayOnly
+                      ? '<span class="badge badge-warn">[仅展示 · 无比较权 · 不入区间]</span>'
+                      : entry.isMember
+                        ? '<span class="badge badge-warn">[会员专享 · 排除]</span>'
+                        : entry.isPromo
+                          ? '<span class="badge badge-warn">[促销/限时/补贴 · 排除]</span>'
+                          : '';
+                    return `
+                      <div class="quote-row ${entry.comparableForChannelRange ? 'lowest' : 'expired'}">
+                        <div style="flex:1;min-width:200px">
+                          <div class="row">
+                            <span class="badge badge-dark">${esc(entry.channel.name)}</span>
+                            <strong>${esc(entry.sku.store)}</strong>
+                            <span class="badge ${entry.comparableForChannelRange ? 'badge-ok' : 'badge-warn'}">${esc(q.label)}</span>
+                            <span class="badge">非实时</span>
+                            ${entry.isExpired ? `<span class="badge badge-warn">[来源已到期 · ${esc(String(q.observedAt || '').slice(0, 10))}]</span>` : ''}
+                            ${excludedTag}
+                          </div>
+                          <div class="muted" style="margin-top:4px">原始店铺标题：${esc(entry.sku.rawTitle)}</div>
+                          <div class="muted" style="margin-top:3px">
+                            条件：${esc(q.condition)} · 采集日期：${esc(String(q.observedAt || '').slice(0, 10))}（静态样本，非实时查价）
+                          </div>
+                          ${entry.sku.filteredPromoNote ? `<div class="badge badge-warn" style="margin-top:5px;white-space:normal">[非可比样本已排除] ${esc(entry.sku.filteredPromoNote)}</div>` : ''}
+                        </div>
+                        <div style="text-align:right">
+                          <div class="${entry.comparableForChannelRange ? 'cost' : 'cost-expired'}">¥${q.price.toLocaleString()}</div>
+                          <div class="muted" style="font-size:11.5px">${entry.comparableForChannelRange ? '已纳入渠道区间' : '不纳入渠道区间'}</div>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                  <div class="muted" style="font-size:12px">
+                    渠道静态样本不含官网价、会员、限时、用券、补贴或二手价，不参与预算估算与列表价格筛选；查看页面不向外部商城发起实时询价。
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            ${qInfo.samplePriceCount > 0 ? `
+              <div class="sample-price-panel" data-price-sample-panel="true" data-sample-count="${qInfo.samplePriceCount}">
+                <div class="sample-price-head">
+                  <span class="badge badge-warn">历史 / 促销 / 补贴 / 发布价观察样本 · 非实时报价 · 严禁作为预算或比价依据</span>
+                  <span class="muted" style="font-size:12px">收录观察值：¥${esc(qInfo.sampleObservedRange)}（共 ${qInfo.samplePriceCount} 条）</span>
+                </div>
+                <p class="muted" style="font-size:12px;margin-top:4px">
+                  区间为收录记录极值，可能跨日期、渠道、地区与补贴条件；单点只代表单次记录。库存、保修、发票及公开比价权均未核实；相对时间来自检索索引，非实际核价日期。
+                </p>
+                <div class="sample-price-list">
+                  ${qInfo.samplePrices.map((sp) => `
+                    <div class="sample-price-row" data-sample-record="true">
+                      <div style="flex:1;min-width:180px">
+                        <div class="row" style="gap:6px;flex-wrap:wrap">
+                          <span class="badge badge-warn">${esc(sp.nature)}</span>
+                          ${sp.needsCheck ? `<span class="badge badge-danger">[待核]</span>` : ''}
+                          <strong>${esc(sp.condition)}</strong>
+                          <span class="muted" style="font-size:12px">时间线索（相对检索日）：${esc(sp.timeClue)}</span>
+                        </div>
+                        <div class="muted sample-source-meta">来源标题：${esc(sp.sourceTitle)}</div>
+                        <div class="muted sample-source-meta">参考原文：<a href="${esc(sp.url)}" target="_blank" rel="noopener noreferrer">${esc(sp.url)}</a></div>
+                      </div>
+                      <div style="text-align:right;white-space:nowrap">
+                        <div class="cost-expired">¥${Number(sp.amount).toLocaleString()}</div>
+                        <div class="muted" style="font-size:11px">样本价 · 不计预算</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
           </div>
 
           <div class="row" style="border-top:1px solid var(--line);padding-top:12px">
@@ -2704,6 +3298,7 @@
               ${inCmp ? '✓ 已加入同类对比（去查看）' : '+ 加入同类对比'}
             </button>
             <button type="button" class="btn btn-outline" id="addToKitBtn">+ 加入当前整套方案</button>
+            ${p.variants.length > 1 ? `<button type="button" class="btn btn-outline" id="addPendingToKitBtn">暂不选规格，加入方案</button>` : ''}
             <button type="button" class="btn btn-outline" id="askAiProdBtn">围绕此装备问 AI</button>
             <button type="button" class="btn btn-outline" id="askForumProdBtn">携带型号去社区提问</button>
             <button type="button" class="btn btn-ghost btn-sm" id="toggleOwnedBtn">${isOwned ? '✓ 已标记为「我已有」' : '标记为我已有'}</button>
@@ -2712,31 +3307,80 @@
         </div>
       </section>
 
-      <!-- Layer 2: Why this judgment? (B Detailed Specs + C Characteristic Effects + I Wiki + F Version-scoped Player Experience) -->
+      <!-- Layer 2: Why this judgment? (B Detailed Specs + Version-Exclusive + Key Test Conditions + Disputed Pending Verification) -->
       <section class="split-2" style="margin-top:18px">
         <div class="panel stack">
           <div>
-            <span class="en">LAYER 2 · WHY THIS JUDGMENT? (B SPECS + C INTERPRETATION + I KNOWLEDGE)</span>
-            <h3>所选版本详细参数（按「${esc(p.gearCategory)}」专属属性展示，区分暂无数据与不适用）</h3>
+            <span class="en">LAYER 2 · PROFESSIONAL PARAMETERS, CONDITIONS &amp; VERSION-EXCLUSIVE FIELDS</span>
+            <h3>所选版本专业参数（按「${esc(p.gearCategory)}」专属结构展示，区分暂无数据 / 不适用 / 待核验）</h3>
           </div>
-          ${(DATA.categorySchemas && DATA.categorySchemas[p.gearCategory]) ? `
-            <div class="panel-tint" style="font-size:12.5px">
-              <strong>「${esc(p.gearCategory)}」专属核心属性说明：</strong>
-              ${DATA.categorySchemas[p.gearCategory].map((s) => `<div>• <strong>${esc(s.key)}</strong>：${esc(s.explain)}</div>`).join('')}
-            </div>` : ''}
+          ${schemaList.length ? `
+            <details class="schema-guide-box">
+              <summary>查看「${esc(p.gearCategory)}」专业参数通俗解释与实际影响（${schemaList.length} 项） ▾</summary>
+              <div class="schema-guide-list">
+                ${schemaList.map((s) => `
+                  <div class="schema-guide-item">
+                    <strong>${esc(s.key)}</strong>：${esc(s.explain)}
+                    ${s.impact ? `<div class="muted" style="font-size:12px">实际影响：${esc(s.impact)}</div>` : ''}
+                    ${s.requiredConditions ? `<div class="muted" style="font-size:11.5px">关键测试条件：${esc(s.requiredConditions)}</div>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </details>` : ''}
           <div class="matrix-wrap">
-            <table class="cmp-table" style="min-width:0">
+            <table class="cmp-table spec-detail-table" style="min-width:0">
               <tbody>
-                ${Object.entries(specsFor(p)).map(([key, value]) => {
-                  const source = Array.isArray(p.specs) && p.specs.find(s => s.key === key)?.source;
-                  return `<tr><th style="width:34%;background:#f5f6f1">${esc(key)}</th>
-                    <td>${esc(value == null || value === '' ? '暂无数据' : value)}${source ? ` <span class="muted">(${esc(source)})</span>` : ''}</td></tr>`;
+                ${Object.entries(detailSpecs).map(([key, value]) => {
+                  const dispute = getSpecDisputeRecord(p.id, v.id, key);
+                  const isExclusive = allExclusiveKeys.includes(key);
+                  const exMeta = isExclusive ? exclusiveSpecs[key] : null;
+                  const condMeta = prodConditions[key] || null;
+                  const schemaMeta = schemaMap[key] || null;
+                  const arraySrc = Array.isArray(p.specs) && p.specs.find((s) => s.key === key)?.source;
+                  const sourceText = exMeta?.source || condMeta?.source || arraySrc || '';
+                  if (dispute) {
+                    return `
+                      <tr class="is-disputed-spec" data-disputed-spec="${esc(key)}">
+                        <th style="width:34%">
+                          <div>${esc(key)}</div>
+                          <span class="badge badge-warn" style="margin-top:4px">待核验</span>
+                        </th>
+                        <td>
+                          <div class="disputed-spec-box">
+                            <div class="row" style="gap:6px;align-items:center">
+                              <span class="badge badge-warn">待核验 · 争议数值已隐藏</span>
+                              <button type="button" class="btn btn-outline btn-sm" data-correct-type="gear" data-correct-id="${p.id}" data-correct-name="${esc(p.name)} · ${esc(key)}">补充依据 / 反馈</button>
+                            </div>
+                            <div class="muted" style="font-size:12px;margin-top:4px">${esc(dispute.summary)}</div>
+                          </div>
+                        </td>
+                      </tr>`;
+                  }
+                  const displayVal = value == null || value === '' ? '暂无数据' : value;
+                  return `
+                    <tr>
+                      <th style="width:34%">
+                        <div>${esc(key)} ${isExclusive ? '<span class="badge badge-lime" data-exclusive-spec="true">版本专属</span>' : ''}</div>
+                        ${schemaMeta?.explain ? `<div class="spec-th-hint">${esc(schemaMeta.explain)}</div>` : ''}
+                      </th>
+                      <td>
+                        <div class="spec-val-main">${esc(displayVal)}</div>
+                        ${condMeta ? `<div class="spec-cond-meta" data-spec-condition="true"><strong>测试标准：</strong>${esc(condMeta.standard)} · <strong>关键条件：</strong>${esc(condMeta.condition)}</div>` : ''}
+                        ${exMeta?.condition ? `<div class="spec-cond-meta"><strong>适用边界：</strong>${esc(exMeta.condition)}</div>` : ''}
+                        ${sourceText ? `<div class="muted" style="font-size:11.5px;margin-top:2px">来源：${esc(sourceText)}</div>` : ''}
+                      </td>
+                    </tr>`;
                 }).join('')}
                 <tr><th style="background:#f5f6f1">D 适用人群（具体需求与限制）</th><td>${esc(p.compareTraits?.fitFor || p.compareTraits?.fit || p.demandLevel || '—')}</td></tr>
-                ${p.updateTier ? `<tr><th style="background:#f5f6f1">报价更新周期</th><td>${esc(p.updateTier)}（V1.0 不采集限时优惠）</td></tr>` : ''}
+                <tr><th style="background:#f5f6f1">资料维护方式</th><td>长期静态资料库（人工核对与用户反馈触发复核，不设周期核价与 24h/7d 过期线）</td></tr>
               </tbody>
             </table>
           </div>
+          ${(p.officialSources || []).length ? `
+            <div class="panel-tint stack" style="font-size:12.5px;gap:4px" data-official-sources="true">
+              <strong>型号级官方参考来源（部分字段依据搜索摘要整理，未逐项实测）：</strong>
+              ${p.officialSources.map((src) => `<div class="sample-source-meta">• ${esc(src.label)}：<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.url)}</a></div>`).join('')}
+            </div>` : ''}
           ${(p.wikiTerms || []).length ? `
             <div class="row">
               <span class="muted">I 相关知识与术语百科：</span>
@@ -2755,7 +3399,7 @@
           ${v.hasVariantReview === false ? `
             <div class="panel-warn">
               <strong>[当前规格版本暂无独立测评 · 场景17]</strong>
-              「${esc(v.label)}」目前暂无独立实测或玩家体验记录。为避免误导，我们<strong>不会把其他版本（如单镜版）的体验结论直接套用到本套装</strong>；你仍可正常查阅本版本的规格参数、价格参考与搭配建议。
+              「${esc(v.label)}」目前暂无独立实测或玩家体验记录。为避免误导，我们<strong>不会把其他版本（如单镜版）的体验结论直接套用到本套装</strong>；你仍可正常查阅本版本的规格参数、静态参考价与搭配建议。
             </div>
           ` : `
             <div class="stack">
@@ -2772,7 +3416,7 @@
             </div>
           `}
           <div style="border-top:1px solid var(--line);padding-top:12px">
-            <h4 style="margin-bottom:6px">E 当前规格版本常规价历史趋势（不含限时优惠）</h4>
+            <h4 style="margin-bottom:6px">E 当前规格版本静态采样记录（获准留存渠道 · 非实时）</h4>
             ${historyHtml}
           </div>
         </div>
@@ -2851,14 +3495,9 @@
       });
     });
 
-    document.getElementById('toggleJdCaptchaBtn').addEventListener('click', () => {
-      toggleChannelCaptcha('jd');
-      renderProduct(main, id);
-    });
-
     document.getElementById('addToKitBtn').addEventListener('click', () => {
       if (quantityFor(p.id) >= 5) return showToast('同商品累计最多 5 件');
-      const exists = state.activeKit.items.find(it => it.productId === p.id && it.variantId === v.id);
+      const exists = state.activeKit.items.find((it) => it.productId === p.id && !it.pendingSpec && it.variantId === v.id);
       if (!state.activeKit.items.length) state.activeKit.hobbyId = p.hobbyId;
       if (exists) {
         if (!KitMath.combine(exists, { qty: 1, owned: isOwned }, p.name + v.label)) return;
@@ -2868,6 +3507,10 @@
         showToast(`已将「${p.name}」加入当前整套方案`);
       }
       saveState();
+    });
+
+    document.getElementById('addPendingToKitBtn')?.addEventListener('click', () => {
+      addPendingSpecToKit(p.id);
     });
 
     document.getElementById('askAiProdBtn').addEventListener('click', () => {
@@ -2924,14 +3567,67 @@
   /* ---------- 5. Comparison (Strictly Same-Category Gear OR Complete Kits) ---------- */
 
   function quantityFor(id, except = -1) {
-    return state.activeKit.items.reduce((n,it,i) => n + (it.productId === id && except !== i ? Number(it.qty) : 0),0);
+    return state.activeKit.items.reduce((n, it, i) => n + (it.productId === id && except !== i ? Number(it.qty) : 0), 0);
   }
-  function specsFor(p) {
+  function addPendingSpecToKit(productId) {
+    const prod = getProduct(productId);
+    if (!prod) return;
+    if (quantityFor(prod.id) >= 5) return showToast('同商品累计最多 5 件');
+    if (!state.activeKit.items.length) state.activeKit.hobbyId = prod.hobbyId;
+    const existingPending = state.activeKit.items.find((it) => it.productId === prod.id && (it.pendingSpec || !it.variantId));
+    if (existingPending) {
+      existingPending.qty = Math.min(5 - quantityFor(prod.id, state.activeKit.items.indexOf(existingPending)), (Number(existingPending.qty) || 1) + 1);
+      showToast(`已将「${prod.name}（待选规格）」需求数量增至 ${existingPending.qty} 件`);
+    } else {
+      state.activeKit.items.push({
+        productId: prod.id,
+        variantId: null,
+        pendingSpec: true,
+        qty: 1,
+        owned: false,
+        ownedQty: 0,
+        confirmedOwnedRecordIds: [],
+        rejectedOwnedRecordIds: [],
+        note: '暂不选规格加入（不套用筛选命中价）'
+      });
+      showToast(`已将「${prod.name}」以「待选规格」加入当前方案`);
+    }
+    if (state.role === 'guest') state.guestDraftModified = true;
+    saveState();
+  }
+  function specsFor(p, explicitVariant) {
     const schema = DATA.categorySchemas[p.gearCategory] || [];
-    const base = Array.isArray(p.specs) ? Object.fromEntries(p.specs.map(s => [s.key,s.val])) : p.specs;
-    const fields = {...Object.fromEntries(schema.map(s => [s.key,null])), ...base, ...p.commonSpecs, ...getVariant(p).variantSpecs};
+    const v = explicitVariant || getVariant(p);
+    const base = Array.isArray(p.specs) ? Object.fromEntries(p.specs.map((s) => [s.key, s.val])) : (p.specs || {});
+    const exclusive = v?.variantExclusiveSpecs
+      ? Object.fromEntries(Object.entries(v.variantExclusiveSpecs).map(([k, obj]) => [k, obj.val]))
+      : {};
+    const fields = { ...Object.fromEntries(schema.map((s) => [s.key, null])), ...base, ...(p.commonSpecs || {}), ...(v?.variantSpecs || {}), ...exclusive };
     for (const key of p.inapplicableSpecs || []) fields[key] = '不适用';
     return fields;
+  }
+  function checkCompareRowComparability(items, specKey) {
+    const conds = items.map((p) => {
+      const c = p.specConditions && p.specConditions[specKey];
+      return c || null;
+    });
+    const present = conds.filter(Boolean);
+    if (present.length < 2) return { comparable: true, reason: '' };
+    const standards = [...new Set(present.map((c) => c.standard).filter(Boolean))];
+    const details = [...new Set(present.map((c) => c.condition).filter(Boolean))];
+    if (standards.length > 1) {
+      return {
+        comparable: false,
+        reason: `测试标准不等价（${standards.join(' vs ')}），仅并列原值与条件，不计算差值、不排名、不判优劣`
+      };
+    }
+    if (details.length > 1) {
+      return {
+        comparable: false,
+        reason: `关键测试条件不匹配（${details.join(' vs ')}），仅并列原值与条件，不计算差值、不排名、不判优劣`
+      };
+    }
+    return { comparable: true, standard: standards[0] || '', condition: details[0] || '' };
   }
   function renderCompare(main) {
     const tab = state.compareTab;
@@ -2941,12 +3637,19 @@
     if (tab === 'gear') {
       const items = state.compareGearIds.map(getProduct).filter(Boolean);
       const rowsDef = [
-        { key: 'price', q: '当前参考报价与时间（渠道依据）', fn: (p) => {
+        { key: 'price', q: '官网静态参考价与渠道静态对照（非实时）', fn: (p) => {
           const v = getVariant(p);
           const qi = evaluateVariantQuotes(p, v);
-          if (qi.hasValidPrice) return `<strong>¥${qi.lowestPublic.quote.price.toLocaleString()}</strong>（${esc(qi.lowestPublic.channel.name)} · 实时公开价 · ${esc(qi.lowestPublic.quote.observedAt.slice(5, 16))}）`;
-          if (qi.expiredOnly) return `<span class="badge badge-warn">[历史旧价]</span> ¥${qi.latestExpired.quote.price}（采集于 ${esc(qi.latestExpired.quote.observedAt.slice(0, 10))}，不参与当前比价）`;
-          return `<span class="badge badge-warn">[缺失]</span> 暂无可核实实时报价`;
+          const off = qi.official;
+          const offHtml = off.hasOfficialPrice
+            ? `<div><strong>¥${off.budgetPrice.toLocaleString()}</strong> <span class="price-basis-pill ${off.isFallbackDispute ? 'is-fallback' : ''}">${esc(off.shortBasisTag)}</span></div>`
+            : `<div><span class="badge badge-warn">暂无官网参考价</span></div>`;
+          const chHtml = qi.hasChannelRange
+            ? `<div class="muted" style="font-size:12px;margin-top:3px">渠道静态参考：${esc(qi.channelRangeText)}（非实时 · 不入预算）</div>`
+            : qi.samplePriceCount > 0
+              ? `<div class="muted" style="font-size:12px;margin-top:3px">含 ${qi.samplePriceCount} 条隔离观察样本（不入区间与预算）</div>`
+              : `<div class="muted" style="font-size:12px;margin-top:3px">暂无可比渠道价</div>`;
+          return offHtml + chHtml;
         }},
         { key: 'weight', q: '差在哪里 · 重量与便携负担', fn: (p) => esc(p.compareTraits?.weight ?? '暂无数据') },
         { key: 'material', q: '差在哪里 · 材料与结构（标称 vs 实测）', fn: (p) => esc(p.compareTraits?.material ?? '暂无数据') },
@@ -2956,24 +3659,54 @@
         { key: 'valueNote', q: '值得多花钱吗 · 取舍与保留判断（无评分）', fn: (p) => esc(p.compareTraits?.valueNote ?? '暂无数据') }
       ];
 
-      // Build the union of the selected variants’ detail fields.
-      const keys = new Set(items.flatMap(p => Object.keys(specsFor(p))));
-      for (const q of keys) rowsDef.push({q, fn: p => {
-        const value = specsFor(p)[q];
-        return esc(p.inapplicableSpecs?.includes(q) ? '不适用' : value === '' || value == null ? '暂无数据' : value);
-      }});
+      // Build union of selected variants' professional parameter fields (including version-exclusive fields!)
+      const keys = new Set(items.flatMap((p) => Object.keys(specsFor(p))));
+      for (const q of keys) {
+        const compCheck = checkCompareRowComparability(items, q);
+        const anyExclusive = items.some((p) => Boolean(getVariant(p)?.variantExclusiveSpecs?.[q]));
+        const anyDisputed = items.some((p) => Boolean(getSpecDisputeRecord(p.id, getVariant(p)?.id, q)));
+        rowsDef.push({
+          q,
+          compCheck,
+          anyExclusive,
+          anyDisputed,
+          fn: (p) => {
+            const v = getVariant(p);
+            const dispute = getSpecDisputeRecord(p.id, v?.id, q);
+            if (dispute) {
+              return `<div class="disputed-spec-cell" data-compare-disputed="${esc(q)}"><span class="badge badge-warn">待核验</span><div class="muted" style="font-size:11.5px;margin-top:3px">争议数值已隐藏，暂停参与比较</div></div>`;
+            }
+            const exMeta = v?.variantExclusiveSpecs?.[q];
+            const value = specsFor(p, v)[q];
+            const condMeta = p.specConditions && p.specConditions[q];
+            const rawText = p.inapplicableSpecs?.includes(q)
+              ? '不适用'
+              : (value === '' || value == null)
+                ? (anyExclusive ? '未适用 / 不继承' : '暂无数据')
+                : value;
+            return `
+              <div>${esc(rawText)} ${exMeta ? '<span class="badge badge-lime">版本专属</span>' : ''}</div>
+              ${condMeta ? `<div class="spec-cond-meta" style="margin-top:3px">标准：${esc(condMeta.standard)} · 条件：${esc(condMeta.condition)}</div>` : ''}
+            `;
+          }
+        });
+      }
       const isWeightOnlyPair = items.some((p) => p.id.startsWith('lens-weight-'));
 
       bodyHtml = `
         <div class="panel stack">
           <div class="between">
               <button class="btn btn-dark btn-sm" id="saveComparison">另存装备对比</button>
-              ${(currentAccount()?.comparisons || []).map((c,i) => `<button class="chip" data-load-comparison="${i}">${esc(c.name)}</button>`).join('')}
+              ${(currentAccount()?.comparisons || []).map((c, i) => `<button class="chip" data-load-comparison="${i}">${esc(c.name)}</button>`).join('')}
             <div class="row">
               <span class="muted" style="font-weight:700">快速切换示范组：</span>
-              <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="badminton">场景3：羽球拍（旧价 vs 缺耐用性）</button>
+              <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="badminton">场景3/81：羽球拍（标准不等价不可直比）</button>
+              <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="tennis">场景81/82：网球拍（条件不匹配 &amp; 挥重待核验）</button>
               <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="weight-lenses">场景14：两支仅含重量镜头（300g vs 600g）</button>
               <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="cameras">微单机身（Z30 vs A6400）</button>
+              <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="panasonic-bodies">松下机身（S5M2 vs G9M2）</button>
+              <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="sony-bodies">索尼全幅（α7 IV vs α7C II）</button>
+              <button type="button" class="btn btn-outline btn-sm" data-cmp-preset="sample-lenses">样本镜头对比</button>
             </div>
             <div class="row">
               <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650;cursor:pointer">
@@ -3001,7 +3734,7 @@
               <table class="cmp-table">
                 <thead>
                   <tr>
-                    <th style="width:22%">对比判断维度（无评分/无星级）</th>
+                    <th style="width:24%">对比判断维度（无评分/无排名）</th>
                     ${items.map((p) => `
                       <th>
                         <div class="between">
@@ -3016,13 +3749,24 @@
                 <tbody>
                   ${rowsDef.map((r) => {
                     const cells = items.map((p) => r.fn(p));
-                    const isDiff = new Set(cells).size > 1;
-                    if (state.compareOnlyDiff && !isDiff) return '';
+                    const isNonComparable = r.compCheck && !r.compCheck.comparable;
+                    const isDiff = !isNonComparable && !r.anyDisputed && new Set(cells).size > 1;
+                    if (state.compareOnlyDiff && !isDiff && !isNonComparable && !r.anyDisputed) return '';
                     return `
-                      <tr class="${isDiff ? 'is-diff' : ''}">
+                      <tr class="${isNonComparable ? 'is-non-comparable' : r.anyDisputed ? 'is-disputed-spec' : isDiff ? 'is-diff' : ''}" ${isNonComparable ? `data-non-comparable="${esc(r.q)}"` : ''}>
                         <td>
                           <strong>${esc(r.q)}</strong>
-                          <div style="margin-top:4px">${isDiff ? '<span class="badge badge-lime">[存在差异]</span>' : '<span class="badge">[一致]</span>'}</div>
+                          <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">
+                            ${r.anyExclusive ? '<span class="badge badge-lime">版本专属参数</span>' : ''}
+                            ${isNonComparable
+                              ? '<span class="badge badge-warn">不可直接比较</span>'
+                              : r.anyDisputed
+                                ? '<span class="badge badge-warn">含待核验项 · 暂停比较</span>'
+                                : isDiff
+                                  ? '<span class="badge badge-lime">[存在差异]</span>'
+                                  : '<span class="badge">[一致]</span>'}
+                          </div>
+                          ${isNonComparable ? `<div class="muted" style="font-size:11.5px;margin-top:4px">${esc(r.compCheck.reason)}</div>` : ''}
                         </td>
                         ${cells.map((c) => `<td>${c}</td>`).join('')}
                       </tr>`;
@@ -3039,14 +3783,15 @@
       const e2 = evaluateKit(k2);
 
       const renderKitPriceCell = (ev) => {
-        let html = `<div>整套参考价：<strong>¥${ev.totalRef.toLocaleString()}</strong></div>`;
-        html += `<div>已有沿用抵扣：¥${ev.ownedRef.toLocaleString()}</div>`;
-        html += `<div>用户新增支出：<strong style="color:var(--cost)">¥${ev.newSpend.toLocaleString()}</strong></div>`;
-        if (ev.missingPriceItems.length > 0) {
-          html += `<div class="badge badge-warn" style="margin-top:5px">[含待补价项] 仅统计已知小计，不宣称预算足够</div>`;
+        let html = `<div>整套参考价${ev.hasPartialRefOnly ? '（已知小计）' : ''}：<strong>¥${ev.totalRef.toLocaleString()}</strong></div>`;
+        html += `<div>已有沿用价值${ev.hasPartialRefOnly ? '（已知小计）' : ''}：¥${ev.ownedRef.toLocaleString()}</div>`;
+        html += `<div>预计新增支出${ev.hasUncertainNewSpend ? '（已知小计）' : ''}：<strong style="color:var(--cost)">${ev.hasUncertainNewSpend && ev.newSpend === 0 ? '预计新增未知' : `¥${ev.newSpend.toLocaleString()}`}</strong></div>`;
+        if (ev.hasUncertainNewSpend) {
+          html += `<div class="badge badge-warn" style="margin-top:5px">[含待选/待补价项] 仅统计已知小计，不宣称预算足够</div>`;
         } else {
           html += `<div>${KitMath.meter(ev.budget, ev.newSpend, 0).budgetStatus}</div>`;
         }
+        html += `<div class="muted" style="font-size:11.5px;margin-top:4px">${KitMath.BUDGET_DISCLAIMER}</div>`;
         return html;
       };
 
@@ -3177,8 +3922,12 @@
         b.addEventListener('click', () => {
           const k = b.dataset.cmpPreset;
           if (k === 'badminton') state.compareGearIds = ['bad-victor-9500', 'bad-yonex-77play'];
+          else if (k === 'tennis') state.compareGearIds = ['tennis-pd-2025', 'tennis-lite-275'];
           else if (k === 'weight-lenses') state.compareGearIds = ['lens-weight-300', 'lens-weight-600'];
           else if (k === 'cameras') state.compareGearIds = ['cam-z30', 'cam-a6400'];
+          else if (k === 'panasonic-bodies') state.compareGearIds = ['cam-panasonic-s5m2', 'cam-panasonic-g9m2'];
+          else if (k === 'sony-bodies') state.compareGearIds = ['cam-sony-a7m4', 'cam-sony-a7cm2'];
+          else if (k === 'sample-lenses') state.compareGearIds = ['lens-sony-2470gm2', 'lens-canon-rf50f18', 'lens-nikon-z40f2', 'lens-panasonic-s50'];
           saveState();
           renderCompare(main);
         });
@@ -3267,12 +4016,12 @@
     const savedOnly = (state.savedKits || []).filter((sk) => !state.kitDrafts.some((d) => d.draftId === sk.id));
     const totalKitCount = state.kitDrafts.length + savedOnly.length;
 
-    // Budget progress bar computation
-    const { pct, barClass, budgetStatus } = KitMath.meter(ev.budget, ev.newSpend, ev.missingPriceItems.length);
+    // Budget progress bar computation (only uncertain to-buy items block budget pass; all-owned zero new spend judges normally!)
+    const { pct, barClass, budgetStatus } = KitMath.meter(ev.budget, ev.newSpend, ev.uncertainItems.length);
 
-    const fmtItemPrice = (qi, billableQty) => {
-      if (!qi.hasValidPrice) return '待补价';
-      return `约 ¥${(qi.lowestPublic.quote.price * billableQty).toLocaleString()}`;
+    const fmtItemPrice = (qi, countQty) => {
+      if (!qi || !qi.hasBudgetPrice) return '未知（待补官网价）';
+      return `¥${(qi.budgetPrice * countQty).toLocaleString()}`;
     };
 
     const renderTemplateCardHtml = (ck, showHobbyBadge = true) => {
@@ -3312,13 +4061,13 @@
                 <a class="tpl-item-chip" href="#product/${prod.id}" data-close-modal-nav="1" title="查看「${esc(prod.name)}」详情">
                   <img src="${esc(prod.image)}" alt="${esc(prod.name)}">
                   <span>${esc(prod.brand)} ${esc(prod.model)}</span>
-                  <span class="tpl-chip-price">${it.owned ? '已有沿用' : (qi.hasValidPrice ? esc(qi.rangeText) : '暂无实时价')}</span>
+                  <span class="tpl-chip-price">${it.owned ? '已有沿用' : (qi.hasBudgetPrice ? `官网 ¥${qi.budgetPrice.toLocaleString()}` : '暂无官网价')}</span>
                 </a>`;
             }).join('')}
           </div>
           <div class="tpl-footer">
             <div class="tpl-total">
-              整套参考：<strong>约 ¥${cev.totalRef.toLocaleString()}</strong>
+              整套参考：<strong>¥${cev.totalRef.toLocaleString()}</strong>
               <span class="muted" style="font-size:12px;margin-left:6px">共 ${(ck.items || []).length} 件 · 建议预算 ¥${Number(ck.budgetDefault || cev.totalRef).toLocaleString()}</span>
             </div>
             <button type="button" class="btn btn-dark btn-sm" data-copy-kit="${ck.id}">复制并编辑</button>
@@ -3400,11 +4149,47 @@
               </div>
             </div>
           ` : `
+            ${ev.reopenDiff ? `
+              <div class="reopen-recalc-card" data-reopen-recalc="true" aria-live="polite">
+                <div class="between" style="gap:8px;flex-wrap:wrap">
+                  <div class="row" style="gap:6px">
+                    <span class="badge badge-dark">已自动本地重算 · 0 外部询价</span>
+                    <strong>默认显示本次估算</strong>
+                  </div>
+                  <span class="muted" style="font-size:12px">原保存日期：${esc(ev.reopenDiff.savedDate || '历史记录')}</span>
+                </div>
+                ${ev.reopenDiff.historyRetentionAllowed ? `
+                  <div class="reopen-compare-row">
+                    <div>
+                      <span class="muted">原估算（${esc(ev.reopenDiff.savedDate)}）：</span>
+                      <span>整套 ¥${Number(ev.reopenDiff.origTotalRef || 0).toLocaleString()} · 新增 <strong>¥${Number(ev.reopenDiff.origNewSpend || 0).toLocaleString()}</strong></span>
+                    </div>
+                    <div>
+                      <span class="muted">本次估算：</span>
+                      <span>整套 ¥${ev.totalRef.toLocaleString()} · 新增 <strong>${ev.hasUncertainNewSpend && ev.newSpend === 0 ? '预计新增未知' : `¥${ev.newSpend.toLocaleString()}`}</strong></span>
+                    </div>
+                  </div>
+                  ${ev.reopenDiff.reasons.length ? `
+                    <ul class="reopen-reasons-list">
+                      ${ev.reopenDiff.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}
+                    </ul>` : `<div class="muted" style="font-size:12px">当前持有、抵扣与库内官网静态价与保存时一致，估算无变化。</div>`}
+                ` : `
+                  <div class="muted" style="font-size:12px">该方案关联来源无历史留存权，未保留原估算快照；当前展示基于库内有效官网价与当前持有的本次本地重算结果。</div>
+                  ${ev.reopenDiff.reasons.length ? `<ul class="reopen-reasons-list">${ev.reopenDiff.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+                `}
+              </div>` : ''}
+
+            ${ev.fallbackDisputeNotes.length ? `
+              <div class="panel-warn stack" style="font-size:12.5px;padding:10px 12px" data-option-a-fallback-banner="true">
+                <strong>官网发行价争议回退提示（方案 A 已生效）：</strong>
+                ${ev.fallbackDisputeNotes.map((n) => `<div>• ${esc(n)}</div>`).join('')}
+              </div>` : ''}
+
             ${ev.bundleDetails.length ? `
               <div class="panel-tint stack" style="font-size:12.5px;padding:10px 12px" data-bundle-summary="true">
                 ${ev.bundleDetails.map((bd) => `
                   <details class="bundle-manifest">
-                    <summary style="cursor:pointer;font-weight:700">套机清单：${esc(bd.manifest.bundleLabel)}（内含组件仅计一次，防重复计价）</summary>
+                    <summary style="cursor:pointer;font-weight:700">套机清单（方案 A）：${esc(bd.manifest.bundleLabel)}（保留已有沿用，自动优先覆盖同规格需购项）</summary>
                     <ul style="padding-left:18px;margin-top:6px;display:grid;gap:4px">
                       ${bd.manifest.includedComponents.map((c) => `<li><strong>${esc(c.name)}</strong> ×${c.qty} <span class="badge badge-ok">${esc(c.role)}</span> — <span class="muted">${esc(c.priceNote)}</span></li>`).join('')}
                     </ul>
@@ -3415,20 +4200,112 @@
             ${kit.items.map((item, idx) => {
               const p = getProduct(item.productId);
               if (!p) return '';
-              const v = getVariant(p, item.variantId);
-              const qi = evaluateVariantQuotes(p, v);
-              const di = (ev.itemDedupeInfo && ev.itemDedupeInfo[idx]) || { qty: Math.max(1, Number(item.qty) || 1), dedupedQty: 0, billableQty: Math.max(1, Number(item.qty) || 1), differentVariant: false };
+              const di = (ev.itemDedupeInfo && ev.itemDedupeInfo[idx]) || { qty: Math.max(1, Number(item.qty) || 1), r: KitMath.reuse(item), dedupedQty: 0, billableQty: Math.max(1, Number(item.qty) || 1), toBuyQty: Math.max(0, (Number(item.qty) || 1) - KitMath.reuse(item)), differentVariant: false, isPendingSpec: false, versionMismatch: false };
               const swapCandidates = getActiveProducts().filter((cand) => cand.gearCategory === p.gearCategory || cand.hobbyId === p.hobbyId);
               const isIncompatItem = ev.incompatibleReasons.length && ev.incompatibleReasons.some((r) => r.includes(p.model) || r.includes(p.name));
+
+              if (di.isPendingSpec) {
+                const confirmedRecs = di.confirmedRecords || [];
+                const candRecs = di.candidateRecords || [];
+                return `
+                  <article class="kit-item-card is-pending-spec ${di.toBuyQty === 0 ? 'is-owned' : ''}" data-kit-item-id="${esc(p.id)}" data-kit-pending-spec="true">
+                    <a class="kit-thumb" href="#product/${p.id}" title="查看「${esc(p.name)}」详情">
+                      <img src="${esc(p.image)}" alt="${esc(p.name)}">
+                    </a>
+                    <div class="kit-item-body">
+                      <div class="kit-item-top">
+                        <span class="badge">${esc(p.gearCategory)}</span>
+                        <a class="kit-item-name" href="#product/${p.id}">${esc(p.name)}</a>
+                        <span class="badge badge-warn" data-pending-spec-badge="true">待选规格</span>
+                        ${di.toBuyQty === 0 ? '<span class="badge badge-ok">已由确认持有全额覆盖 · 新增 ¥0</span>' : '<span class="muted" style="font-size:12px">不套用筛选命中价</span>'}
+                      </div>
+                      <div class="kit-item-controls">
+                        <select class="kit-mini-select" data-kit-variant="${idx}" aria-label="为待选规格选择具体版本">
+                          <option value="" selected>待选规格（请选择具体版本）</option>
+                          ${p.variants.map((ver) => `<option value="${ver.id}">${esc(ver.label)}</option>`).join('')}
+                        </select>
+                        <div class="kit-qty" aria-label="数量">
+                          <button type="button" data-kit-qty-delta="-1" data-kit-qty-idx="${idx}" aria-label="减少数量">−</button>
+                          <span>${di.qty}</span>
+                          <button type="button" data-kit-qty-delta="1" data-kit-qty-idx="${idx}" aria-label="增加数量">+</button>
+                        </div>
+                        <span class="muted" style="font-size:12px">已确认抵扣 ${di.r} 件 · 仍需新增 ${di.toBuyQty} 件</span>
+                      </div>
+                      ${confirmedRecs.length > 0 ? `
+                        <div class="deduct-confirm-box is-confirmed">
+                          ${confirmedRecs.map((rec) => {
+                            const rv = (p.variants || []).find((x) => x.id === rec.variantId);
+                            return `
+                              <div class="between" style="gap:6px;flex-wrap:wrap">
+                                <span>✓ 已确认使用同款持有：<strong>${esc(rv ? rv.label : rec.variantId)}</strong>（记录 ${esc(rec.recordId)}，不重复抵扣）</span>
+                                <button type="button" class="btn btn-ghost btn-sm" data-unconfirm-deduct="${idx}" data-record-id="${esc(rec.recordId)}">撤销抵扣</button>
+                              </div>`;
+                          }).join('')}
+                        </div>` : ''}
+                      ${di.toBuyQty > 0 && candRecs.length > 0 ? `
+                        <div class="deduct-confirm-box" data-pending-deduct-prompt="${idx}">
+                          <div style="font-weight:700;margin-bottom:4px">检测到剩余同款持有（须逐件确认适用后才可抵扣待选需求）：</div>
+                          ${candRecs.map((rec) => {
+                            const rv = (p.variants || []).find((x) => x.id === rec.variantId);
+                            return `
+                              <div class="between" style="gap:6px;flex-wrap:wrap;padding:4px 0">
+                                <span>剩余同款：<strong>${esc(rv ? rv.label : rec.variantId)}</strong>（记录 ${esc(rec.recordId)}）</span>
+                                <div class="row" style="gap:4px">
+                                  <button type="button" class="btn btn-lime btn-sm" data-confirm-deduct="${idx}" data-record-id="${esc(rec.recordId)}">确认适用并抵扣 1 件</button>
+                                  <button type="button" class="btn btn-outline btn-sm" data-reject-deduct="${idx}" data-record-id="${esc(rec.recordId)}">不适用（不抵扣）</button>
+                                </div>
+                              </div>`;
+                          }).join('')}
+                        </div>` : ''}
+                    </div>
+                    <div class="kit-item-right">
+                      <div>
+                        ${di.toBuyQty === 0
+                          ? `<div class="kit-item-price is-zero" data-kit-line-total="${idx}">已全抵扣 · ¥0</div><div class="kit-item-subprice">不推定待选单价</div>`
+                          : `<div class="kit-item-price is-missing" data-kit-line-total="${idx}">待选规格</div><div class="kit-item-subprice">不套用筛选价</div>`}
+                      </div>
+                      <button type="button" class="kit-remove-btn" data-kit-remove="${idx}" aria-label="移除 ${esc(p.name)}">移除</button>
+                    </div>
+                  </article>`;
+              }
+
+              if (di.versionMismatch) {
+                return `
+                  <article class="kit-item-card is-incompat" data-kit-item-id="${esc(p.id)}" data-version-mismatch="true">
+                    <a class="kit-thumb" href="#product/${p.id}"><img src="${esc(p.image)}" alt="${esc(p.name)}"></a>
+                    <div class="kit-item-body">
+                      <div class="kit-item-top">
+                        <span class="badge badge-danger">版本无法对应</span>
+                        <a class="kit-item-name" href="#product/${p.id}">${esc(p.name)}</a>
+                      </div>
+                      <div class="muted" style="font-size:12px">原保存版本（${esc(item.variantId)}）已无法对应当前库内记录，已保留需求 ×${di.qty}，请重新确认规格版本：</div>
+                      <div class="kit-item-controls">
+                        <select class="kit-mini-select" data-kit-variant="${idx}" aria-label="重新选择规格版本">
+                          <option value="" selected>请重新确认规格版本</option>
+                          ${p.variants.map((ver) => `<option value="${ver.id}">${esc(ver.label)}</option>`).join('')}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="kit-item-right">
+                      <div class="kit-item-price is-missing">待确认版本</div>
+                      <button type="button" class="kit-remove-btn" data-kit-remove="${idx}">移除</button>
+                    </div>
+                  </article>`;
+              }
+
+              const v = getVariant(p, item.variantId);
+              const qi = di.qInfo || evaluateVariantQuotes(p, v);
+              const off = qi.official;
               const dedupeBadge = di.dedupedQty > 0 && di.billableQty === 0
                 ? `<span class="badge badge-lime" data-dedupe-status="full">套机已含 · 不重复计价</span>`
                 : di.dedupedQty > 0 && di.billableQty > 0
-                  ? `<span class="badge badge-ok" data-dedupe-status="partial">套机已含 ${di.dedupedQty} 支 · 额外 ${di.billableQty} 支计费</span>`
+                  ? `<span class="badge badge-ok" data-dedupe-status="partial">方案 A：套机覆盖需购 ${di.dedupedQty} 件 · 保留沿用 ${di.r} 件 · 另购 ${di.toBuyQty} 件</span>`
                   : di.differentVariant
-                    ? `<span class="badge badge-warn" data-dedupe-status="diff-variant">不同版本 · 独立计费 ${di.billableQty} 支</span>`
+                    ? `<span class="badge badge-warn" data-dedupe-status="diff-variant">不同版本 · 独立计费 ${di.billableQty} 件</span>`
                     : '';
+              const linkedRec = item.linkedRecordId ? getOwnedGearRecords().find((r) => r.recordId === item.linkedRecordId) : null;
               return `
-                <article class="kit-item-card ${item.owned ? 'is-owned' : ''} ${isIncompatItem ? 'is-incompat' : ''}" data-kit-item-id="${esc(p.id)}" data-kit-item-variant="${esc(v.id)}">
+                <article class="kit-item-card ${di.toBuyQty === 0 && di.r > 0 ? 'is-owned' : ''} ${isIncompatItem ? 'is-incompat' : ''}" data-kit-item-id="${esc(p.id)}" data-kit-item-variant="${esc(v.id)}">
                   <a class="kit-thumb" href="#product/${p.id}" title="查看「${esc(p.name)}」详情">
                     <img src="${esc(p.image)}" alt="${esc(p.name)}">
                   </a>
@@ -3437,7 +4314,8 @@
                       <span class="badge">${esc(p.gearCategory)}</span>
                       <a class="kit-item-name" href="#product/${p.id}">${esc(p.name)}</a>
                       ${dedupeBadge}
-                      ${!qi.hasValidPrice ? `<span class="badge badge-warn">暂无实时报价</span>` : ''}
+                      ${off.isFallbackDispute ? `<span class="badge badge-warn">方案A回退常规价</span>` : ''}
+                      ${!qi.hasBudgetPrice && di.billableQty > 0 ? `<span class="badge badge-warn">${di.toBuyQty === 0 ? '全沿用 · 单价未知' : '官网价未知'}</span>` : ''}
                     </div>
                     <div class="kit-item-controls">
                       ${p.variants.length > 1 ? `
@@ -3453,7 +4331,10 @@
                       <button type="button" class="kit-owned-toggle ${item.owned ? 'active' : ''}" data-kit-owned-btn="${idx}" aria-pressed="${Boolean(item.owned)}">
                         ${item.owned ? '✓ 我已有' : '+ 标记已有'}
                       </button>
-                      ${KitMath.control(item, idx, di.billableQty)}
+                      <button type="button" class="kit-owned-toggle is-mark-bought" data-mark-purchased="${idx}" title="标记已购并选填仅本人可见的实付价（共用同一条购买记录）">
+                        ${linkedRec ? '✓ 已购·改实付' : '标记已购 / 填实付'}
+                      </button>
+                      ${KitMath.control(item, idx, di.billableQty, di.dedupedQty)}
                       <div class="kit-qty" aria-label="数量">
                         <button type="button" data-kit-qty-delta="-1" data-kit-qty-idx="${idx}" aria-label="减少数量">−</button>
                         <span>${di.qty}</span>
@@ -3463,13 +4344,13 @@
                   </div>
                   <div class="kit-item-right">
                     <div>
-                      ${KitMath.buy(item, di.billableQty) == null ? '套装覆盖归属待确认' : di.billableQty && item.owned
-                        ? `<div class="kit-item-price is-zero" data-kit-line-total="${idx}">已有 · ¥0</div><div class="kit-item-subprice">${qi.hasValidPrice ? `原参考 ${esc(qi.rangeText)}` : '不计入新增支出'}</div>`
-                        : di.billableQty === 0
-                          ? `<div class="kit-item-price is-zero" data-kit-line-total="${idx}">套机已含 · ¥0</div><div class="kit-item-subprice">避免重复计入</div>`
-                          : qi.hasValidPrice
-                            ? `<div class="kit-item-price" data-kit-line-total="${idx}">${fmtItemPrice(qi, di.billableQty - KitMath.reuse(item))}</div><div class="kit-item-subprice">${di.billableQty > 1 ? `单件 ${esc(qi.rangeText)}` : '常规公开参考区间'}</div>`
-                            : `<div class="kit-item-price is-missing" data-kit-line-total="${idx}">待补价</div><div class="kit-item-subprice">仅统计已知小计</div>`
+                      ${di.billableQty === 0
+                        ? `<div class="kit-item-price is-zero" data-kit-line-total="${idx}">套机已含 · ¥0</div><div class="kit-item-subprice">避免重复计入</div>`
+                        : di.toBuyQty === 0
+                          ? `<div class="kit-item-price is-zero" data-kit-line-total="${idx}">${di.dedupedQty > 0 ? '沿用+套机覆盖 · ¥0' : '已有沿用 · ¥0'}</div><div class="kit-item-subprice">${qi.hasBudgetPrice ? `${esc(off.shortBasisTag)} ¥${qi.budgetPrice.toLocaleString()}` : '全沿用不计新增'}</div>`
+                          : qi.hasBudgetPrice
+                            ? `<div class="kit-item-price" data-kit-line-total="${idx}">${fmtItemPrice(qi, di.toBuyQty)}</div><div class="kit-item-subprice">${esc(off.shortBasisTag)}${di.toBuyQty > 1 ? ` · 单件 ¥${qi.budgetPrice.toLocaleString()}` : ''}</div>`
+                            : `<div class="kit-item-price is-missing" data-kit-line-total="${idx}">未知</div><div class="kit-item-subprice">无可用官网价 · 仅计已知小计</div>`
                       }
                     </div>
                     <button type="button" class="kit-remove-btn" data-kit-remove="${idx}" aria-label="移除 ${esc(p.name)}">移除</button>
@@ -3506,22 +4387,24 @@
         <!-- Right: Sticky Budget & Compatibility Summary Card -->
         <aside class="kits-summary-card">
           <div class="summary-spend-box">
-            <span class="summary-spend-label">本次需新增参考支出${ev.missingPriceItems.length ? '（已知小计）' : ''}</span>
+            <span class="summary-spend-label">预计新增支出${ev.hasUncertainNewSpend ? '（已知小计）' : ''}</span>
             <div class="summary-spend-num">
               ${kit.items.length === 0
                 ? '¥0'
-                : (ev.newSpend === 0 && !ev.missingPriceItems.length ? '¥0（均已拥有）' : `约 ¥${ev.newSpend.toLocaleString()}`)}
+                : (ev.hasUncertainNewSpend && ev.newSpend === 0
+                  ? '预计新增未知'
+                  : (ev.newSpend === 0 && !ev.hasUncertainNewSpend ? '¥0（均已拥有）' : `约 ¥${ev.newSpend.toLocaleString()}`))}
             </div>
-            <span class="muted" style="font-size:12px">按各规格最低有效常规公开价估算 · 无导购返佣</span>
+            <span class="muted" style="font-size:12px">按所选规格官网静态参考价估算（发行价优先、常规售价兜底）· 个人实付不替代官网价</span>
           </div>
 
           <div class="summary-breakdown">
             <div class="summary-row">
-              <span>方案装备总参考${ev.missingPriceItems.length ? '（已知小计）' : ''}</span>
-              <strong data-kit-total="${ev.totalRef}">约 ¥${ev.totalRef.toLocaleString()}</strong>
+              <span>整套参考价${ev.hasPartialRefOnly ? '（已知小计）' : ''}</span>
+              <strong data-kit-total="${ev.totalRef}">¥${ev.totalRef.toLocaleString()}</strong>
             </div>
             <div class="summary-row is-deduct">
-              <span>已有装备抵扣${ev.missingPriceItems.length ? '（已知小计）' : ''}</span>
+              <span>已有装备沿用价值${ev.hasPartialRefOnly ? '（已知小计）' : ''}</span>
               <strong>${ev.ownedRef > 0 ? `− ¥${ev.ownedRef.toLocaleString()}` : '¥0'}</strong>
             </div>
           </div>
@@ -3536,9 +4419,10 @@
             </div>
             <div class="budget-bar"><div class="budget-bar-fill ${barClass}" style="width:${pct}%"></div></div>
             <div class="budget-status-text ${barClass === 'is-over' ? 'is-over' : barClass === 'is-warn' ? 'is-warn' : ''}">${budgetStatus}</div>
+            <div class="budget-disclaimer-fixed" data-budget-disclaimer="true">${KitMath.BUDGET_DISCLAIMER}</div>
           </div>
 
-          <div class="compat-box ${ev.incompatibleReasons.length ? 'is-danger' : (ev.compatStatus === 'unknown' || ev.missingPriceItems.length ? 'is-warn' : '')}" data-kit-compat-status="${esc(ev.compatStatus)}" data-kit-usable="${String(ev.wholeKitUsable)}" aria-live="polite">
+          <div class="compat-box ${ev.incompatibleReasons.length ? 'is-danger' : (ev.compatStatus === 'unknown' || ev.hasUncertainNewSpend ? 'is-warn' : '')}" data-kit-compat-status="${esc(ev.compatStatus)}" data-kit-usable="${String(ev.wholeKitUsable)}" aria-live="polite">
             ${ev.incompatibleReasons.length ? `
               <div data-compat-panel="incompatible">
                 <strong>⚠ 检测到不兼容项（不得标整套可用）</strong>
@@ -3551,13 +4435,18 @@
                 ${ev.unknownCompatReasons.map((c) => `<div style="margin-top:3px">• ${esc(c)}</div>`).join('')}
               </div>
             ` : ''}
-            ${ev.missingPriceItems.length ? `
-              <strong>存在待补价项</strong>
-              ${ev.missingPriceItems.map((m) => `<div style="margin-top:3px">• ${esc(m.name)}：${esc(m.reason)}</div>`).join('')}
+            ${ev.uncertainItems.length ? `
+              <strong>存在待选规格或官网价待补项（总预算待定）</strong>
+              ${ev.uncertainItems.map((m) => `<div style="margin-top:3px">• ${esc(m.name)}：${esc(m.reason)}</div>`).join('')}
             ` : !ev.wholeKitUsable ? '' : `
               <strong>✓ 接口与搭配核验通过</strong>
               <span>${kit.items.length ? '当前方案已核对版本的接口/卡口规格一致，整套可配合使用。' : '添加装备后将自动校验接口与卡口兼容性。'}</span>
             `}
+            ${(ev.compatNotes || []).length ? `
+              <div style="margin-top:6px;font-size:12px" data-compat-notes="true">
+                ${ev.compatNotes.map((n) => `<div>• 搭配提示：${esc(n)}</div>`).join('')}
+              </div>
+            ` : ''}
           </div>
 
           <div class="summary-cta-stack">
@@ -3582,6 +4471,8 @@
           <button type="button" class="btn btn-outline btn-sm" id="swapIncompatibleBtn">换入不兼容（索尼 E 18-135）</button>
           <button type="button" class="btn btn-outline btn-sm" id="swapUnknownCompatBtn">试配未知兼容（示范镜头 A）</button>
           <button type="button" class="btn btn-outline btn-sm" id="swapNoPriceBtn">换入缺价（尼康 Z 18-140）</button>
+          <button type="button" class="btn btn-outline btn-sm" id="presetG9IncompatBtn">松下 G9 II + L卡口 S50（卡口不兼容 &amp; 样本价隔离）</button>
+          <button type="button" class="btn btn-outline btn-sm" id="presetS5CompatBtn">松下 S5M2 + L卡口 S50（原生兼容约 1040g）</button>
           <button type="button" class="btn btn-outline btn-sm" id="resetScenario6Btn">恢复场景6示范（已有Z30+新24mm）</button>
         </div>
         <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-top:10px;color:var(--ink-soft)">
@@ -3647,19 +4538,23 @@
           const v0 = p.variants[0];
           const qi = evaluateVariantQuotes(p, v0);
           const inKit = state.activeKit.items.some((it) => it.productId === p.id);
+          const isMulti = (p.variants || []).length > 1;
           return `
             <div class="picker-row">
               <a href="#product/${p.id}" data-close-modal-nav="1" title="查看「${esc(p.name)}」详情" style="display:block;line-height:0">
                 <img src="${esc(p.image)}" alt="${esc(p.name)}">
               </a>
               <div>
-                <div class="row" style="gap:6px"><span class="badge">${esc(p.gearCategory)}</span></div>
+                <div class="row" style="gap:6px"><span class="badge">${esc(p.gearCategory)}</span>${isMulti ? `<span class="badge badge-lime">${p.variants.length} 规格</span>` : ''}</div>
                 <a class="kit-item-name" href="#product/${p.id}" data-close-modal-nav="1" style="display:inline-block;font-size:14px;margin-top:3px">${esc(p.name)}</a>
-                <div class="muted" style="font-size:12px">${esc(v0.label)} · ${qi.hasValidPrice ? esc(qi.rangeText) : '暂无实时报价'}</div>
+                <div class="muted" style="font-size:12px">${isMulti ? '选规格查看官网参考价（也可暂不选规格加入）' : `${esc(v0.label)} · ${qi.hasBudgetPrice ? `官网 ¥${qi.budgetPrice.toLocaleString()}` : '暂无官网价'}`}</div>
               </div>
-              <button type="button" class="btn ${inKit ? 'btn-outline' : 'btn-dark'} btn-sm" data-pick-gear="${p.id}">
-                ${inKit ? '+ 再加一件' : '+ 加入方案'}
-              </button>
+              <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">
+                ${isMulti ? `<button type="button" class="btn btn-outline btn-sm" data-pick-pending-gear="${p.id}">暂不选规格加入</button>` : ''}
+                <button type="button" class="btn ${inKit ? 'btn-outline' : 'btn-dark'} btn-sm" data-pick-gear="${p.id}">
+                  ${inKit ? '+ 再加一件' : '+ 加入方案'}
+                </button>
+              </div>
             </div>`;
         }).join('') || `<p class="muted">当前「${esc(hobbyNameOf(selHobbyId))}」品类中未找到匹配装备。</p>`;
 
@@ -3669,12 +4564,21 @@
         listEl.querySelectorAll('[data-close-modal-nav]').forEach((a) => {
           a.onclick = () => closeModal();
         });
+        listEl.querySelectorAll('[data-pick-pending-gear]').forEach((btn) => {
+          btn.onclick = () => {
+            addPendingSpecToKit(btn.dataset.pickPendingGear);
+            syncActiveToDrafts();
+            saveState();
+            closeModal();
+            renderKits(main);
+          };
+        });
         listEl.querySelectorAll('[data-pick-gear]').forEach((btn) => {
           btn.onclick = () => {
             const prod = getProduct(btn.dataset.pickGear);
             if (!prod) return;
             if (quantityFor(prod.id) >= 5) return showToast('同商品累计最多 5 件');
-            const existing = state.activeKit.items.find(it => it.productId === prod.id && it.variantId === prod.variants[0].id);
+            const existing = state.activeKit.items.find((it) => it.productId === prod.id && !it.pendingSpec && it.variantId === prod.variants[0].id);
             if (existing) {
               if (!KitMath.combine(existing, { qty: 1, owned: state.userProfile.ownedGearIds.includes(prod.id) }, prod.name + prod.variants[0].label)) return;
             }
@@ -3856,13 +4760,11 @@
           if (kind === 'saved') {
             const sk = state.savedKits.find((s) => s.id === tid);
             if (!sk) return;
-            const opened = clone(sk);
-            opened.id = 'user-kit-active';
-            opened.draftId = sk.id;
+            const opened = reconcileKitOnReopen({ ...clone(sk), id: 'user-kit-active', draftId: sk.id });
             state.activeKit = opened;
             syncActiveToDrafts();
             saveState();
-            showToast(`已打开保存于 ${sk.savedAt || '历史'} 的方案并重新核算现价`);
+            showToast(`已重开保存于 ${sk.savedAt || '历史'} 的方案并完成本地重算（0 外部询价）`);
           } else {
             const target = state.kitDrafts.find((d) => d.draftId === tid);
             if (!target) return;
@@ -4066,11 +4968,139 @@
     main.querySelectorAll('[data-kit-variant]').forEach((sel) => {
       sel.addEventListener('change', () => {
         const idx = Number(sel.dataset.kitVariant);
-        if (!KitMath.replace(state.activeKit.items, idx, { productId: state.activeKit.items[idx].productId, variantId: sel.value }, sel.selectedOptions[0].text)) return renderKits(main);
+        const row = state.activeKit.items[idx];
+        if (!row) return;
+        const nextVarId = sel.value;
+        if (!nextVarId) return;
+        if (row.pendingSpec || !row.variantId || !(getProduct(row.productId)?.variants || []).some((v) => v.id === row.variantId)) {
+          // Resolving a pending-spec or version-mismatched row into a concrete variant: re-check holdings & merge if needed
+          const targetIdx = state.activeKit.items.findIndex((other, oIdx) => oIdx !== idx && other.productId === row.productId && !other.pendingSpec && other.variantId === nextVarId);
+          row.pendingSpec = false;
+          row.variantId = nextVarId;
+          row.confirmedOwnedRecordIds = [];
+          row.rejectedOwnedRecordIds = [];
+          const exactOwned = getOwnedGearRecords().filter((r) => r.productId === row.productId && r.variantId === nextVarId).length;
+          KitMath.set(row, Math.min(row.qty, exactOwned));
+          if (targetIdx >= 0) {
+            const target = state.activeKit.items[targetIdx];
+            if (!KitMath.combine(target, row, sel.selectedOptions[0].text, true)) return renderKits(main);
+            state.activeKit.items.splice(idx, 1);
+          }
+        } else {
+          if (!KitMath.replace(state.activeKit.items, idx, { productId: row.productId, variantId: nextVarId }, sel.selectedOptions[0].text)) return renderKits(main);
+        }
         if (state.role === 'guest') state.guestDraftModified = true;
         syncActiveToDrafts();
         saveState();
         renderKits(main);
+      });
+    });
+
+    // Per-item confirmation for remaining same-model holdings on pending-spec rows (Scenario 76)
+    main.querySelectorAll('[data-confirm-deduct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.confirmDeduct);
+        const rid = btn.dataset.recordId;
+        const row = state.activeKit.items[idx];
+        if (!row || !rid) return;
+        if (!Array.isArray(row.confirmedOwnedRecordIds)) row.confirmedOwnedRecordIds = [];
+        if (!row.confirmedOwnedRecordIds.includes(rid)) row.confirmedOwnedRecordIds.push(rid);
+        row.rejectedOwnedRecordIds = (row.rejectedOwnedRecordIds || []).filter((x) => x !== rid);
+        KitMath.set(row, Math.min(row.qty, row.confirmedOwnedRecordIds.length));
+        syncActiveToDrafts();
+        saveState();
+        showToast('已逐件确认该同款持有适用于待选需求并抵扣 1 件（不重复抵扣）');
+        renderKits(main);
+      });
+    });
+    main.querySelectorAll('[data-reject-deduct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.rejectDeduct);
+        const rid = btn.dataset.recordId;
+        const row = state.activeKit.items[idx];
+        if (!row || !rid) return;
+        if (!Array.isArray(row.rejectedOwnedRecordIds)) row.rejectedOwnedRecordIds = [];
+        if (!row.rejectedOwnedRecordIds.includes(rid)) row.rejectedOwnedRecordIds.push(rid);
+        syncActiveToDrafts();
+        saveState();
+        showToast('已标记该同款不适用，不予抵扣');
+        renderKits(main);
+      });
+    });
+    main.querySelectorAll('[data-unconfirm-deduct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.unconfirmDeduct);
+        const rid = btn.dataset.recordId;
+        const row = state.activeKit.items[idx];
+        if (!row || !rid) return;
+        row.confirmedOwnedRecordIds = (row.confirmedOwnedRecordIds || []).filter((x) => x !== rid);
+        KitMath.set(row, Math.min(row.qty, row.confirmedOwnedRecordIds.length));
+        syncActiveToDrafts();
+        saveState();
+        showToast('已撤销该件抵扣');
+        renderKits(main);
+      });
+    });
+
+    // Dual-entry "标记已购" + optional private actual paid price modal (Scenario 79)
+    main.querySelectorAll('[data-mark-purchased]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.markPurchased);
+        const row = state.activeKit.items[idx];
+        if (!row) return;
+        if (state.role === 'guest') {
+          openLoginPrompt('标记已购并记录个人装备与选填实付价');
+          return;
+        }
+        const prod = getProduct(row.productId);
+        const ver = prod ? getVariant(prod, row.variantId) : null;
+        if (!prod || !ver) return;
+        const existingRec = row.linkedRecordId ? getOwnedGearRecords().find((r) => r.recordId === row.linkedRecordId) : null;
+        const existingPaid = existingRec && typeof existingRec.actualPaidPrice === 'number' ? existingRec.actualPaidPrice : '';
+        openModal('MARK PURCHASED · PRIVATE ACTUAL PAID', `标记已购：${prod.name}（${getVariantShortLabel(ver)}）`, `
+          <div class="panel-tint stack" style="font-size:12.5px">
+            <strong>双入口共用同一条购买记录（只统计一次 · 严格隔离）：</strong>
+            <div>1. <strong>持有状态变更</strong>与<strong>实付金额填写</strong>分开处理：确认后将写入「我的装备」并可同步更新本行沿用数。</div>
+            <div>2. <strong>实付价完全选填</strong>（留空记为「未知」，不按 ¥0 计），<strong>始终仅本人可见</strong>，不替代官网预算单价，不影响列表筛选、预算或分享页。</div>
+          </div>
+          <form id="markPurchasedForm" class="stack">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:650">
+              <input type="checkbox" id="mpUpdateReuseChk" checked> 同步将该装备在本方案中标记为沿用已有（至少 1 件）
+            </label>
+            <div class="field">
+              <label for="mpActualPaidInput">个人实付价 ¥（选填 · 仅本人可见 · 留空标未知）</label>
+              <input type="number" min="0" step="any" id="mpActualPaidInput" value="${esc(existingPaid)}" placeholder="例如 1800；留空则个人投入记为「未知」">
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button type="button" class="btn btn-outline" id="mpCancelBtn">取消</button>
+              <button type="submit" class="btn btn-lime">确认标记已购并保存</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('mpCancelBtn')?.addEventListener('click', closeModal);
+        document.getElementById('markPurchasedForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const rawPaid = document.getElementById('mpActualPaidInput')?.value.trim();
+          const updateReuse = document.getElementById('mpUpdateReuseChk')?.checked;
+          const rec = upsertPurchaseRecord({
+            recordId: row.linkedRecordId || null,
+            productId: prod.id,
+            variantId: ver.id,
+            actualPaidPrice: rawPaid,
+            entrySource: 'kit_purchased'
+          });
+          if (rec) row.linkedRecordId = rec.recordId;
+          if (updateReuse) {
+            KitMath.set(row, Math.min(row.qty, Math.max(1, KitMath.reuse(row))));
+          }
+          syncActiveToDrafts();
+          saveState();
+          closeModal();
+          showToast(rawPaid === ''
+            ? '已标记已购并同步至「我的装备」（实付价标为未知，仅本人可见）'
+            : `已标记已购并记录个人实付 ¥${Number(rawPaid).toLocaleString()}（共用单笔记录，不改变官网预算单价）`);
+          renderKits(main);
+        });
       });
     });
 
@@ -4195,6 +5225,42 @@
       renderKits(main);
     });
 
+    document.getElementById('presetG9IncompatBtn')?.addEventListener('click', () => {
+      state.activeKit = {
+        id: 'user-kit-active',
+        draftId: state.activeKit.draftId || 'draft-main',
+        name: '松下 G9 II + L卡口 S50 兼容性核验方案',
+        hobbyId: 'photography',
+        budget: 12000,
+        items: [
+          { productId: 'cam-panasonic-g9m2', variantId: 'body-only', qty: 1, owned: false, note: 'M4/3 卡口机身（样本中无原生 M4/3 镜头）' },
+          { productId: 'lens-panasonic-s50', variantId: 'std-single', qty: 1, owned: false, note: 'L 卡口镜头（不能直接安装于 G9 II）' }
+        ]
+      };
+      if (state.role === 'guest') state.guestDraftModified = true;
+      syncActiveToDrafts();
+      saveState();
+      renderKits(main);
+    });
+
+    document.getElementById('presetS5CompatBtn')?.addEventListener('click', () => {
+      state.activeKit = {
+        id: 'user-kit-active',
+        draftId: state.activeKit.draftId || 'draft-main',
+        name: '松下 S5M2 + L卡口 S50 原生搭配核验',
+        hobbyId: 'photography',
+        budget: 12000,
+        items: [
+          { productId: 'cam-panasonic-s5m2', variantId: 'body-only', qty: 1, owned: false, note: 'L 卡口全画幅机身（约 740g）' },
+          { productId: 'lens-panasonic-s50', variantId: 'std-single', qty: 1, owned: false, note: 'L 卡口镜头（约 300g，机镜合计约 1040g）' }
+        ]
+      };
+      if (state.role === 'guest') state.guestDraftModified = true;
+      syncActiveToDrafts();
+      saveState();
+      renderKits(main);
+    });
+
     document.getElementById('resetScenario6Btn')?.addEventListener('click', () => {
       const src = clone(DATA.communityKits[0]);
       src.id = 'user-kit-active';
@@ -4247,16 +5313,48 @@
         return;
       }
       const curEv = evaluateKit(state.activeKit);
+      const ownedRecs = getOwnedGearRecords();
       const savedCopy = clone(state.activeKit);
       savedCopy.id = 'saved-kit-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
       savedCopy.idempotencyToken = token;
-      savedCopy.savedAt = new Date().toLocaleString('zh-CN');
+      savedCopy.savedAt = new Date().toISOString().slice(0, 10);
       savedCopy.savedSnapshotTotal = curEv.totalRef;
+      delete savedCopy._reopenedLocalRecalc;
+      delete savedCopy._reopenHoldingNotes;
+
+      // Record exact owned counts at save time for accurate reopen holding-change detection (Scenario 78)
+      (savedCopy.items || []).forEach((it) => {
+        if (!it.pendingSpec && it.variantId) {
+          it._savedExactOwnedCount = ownedRecs.filter((r) => r.productId === it.productId && r.variantId === it.variantId).length;
+        }
+      });
+
+      // Respect history-retention authorization when storing original estimate snapshot (Items 44–45)
+      const historyRetentionAllowed = state.remed?.allowKitHistorySnapshot !== false;
+      savedCopy.savedSnapshot = historyRetentionAllowed ? {
+        historyRetentionAllowed: true,
+        date: savedCopy.savedAt,
+        totalRef: curEv.totalRef,
+        ownedRef: curEv.ownedRef,
+        newSpend: curEv.newSpend,
+        itemSnapshots: (savedCopy.items || []).map((it) => {
+          const prod = getProduct(it.productId);
+          const ver = prod && !it.pendingSpec && it.variantId ? (prod.variants || []).find((v) => v.id === it.variantId) : null;
+          const qi = prod && ver ? evaluateVariantQuotes(prod, ver) : null;
+          return {
+            productId: it.productId,
+            variantId: it.pendingSpec ? null : (it.variantId || null),
+            variantLabel: ver ? ver.label : '待选规格',
+            unitPrice: qi && qi.hasBudgetPrice ? qi.budgetPrice : null
+          };
+        })
+      } : { historyRetentionAllowed: false, date: savedCopy.savedAt };
+
       state.savedKits.unshift(savedCopy);
       state.guestDraftModified = false;
       syncActiveToDrafts();
       saveState();
-      showToast('方案保存成功！可在顶部方案下拉中随时切换核对现价');
+      showToast('方案保存成功！再次打开将按当前持有与库内官网价自动本地重算');
       renderKits(main);
     }
 
@@ -4286,7 +5384,7 @@
         <label><input type="checkbox" id="shBudget"> 公开本次预算上限（当前：${ev.budget === null ? "未设上限" : "¥" + ev.budget.toLocaleString()}，默认隐藏）</label>
         <div class="panel-tint" style="font-size:13px">
           <strong>以下私人信息强制隔离，绝不随分享页暴露：</strong>
-          个人中心私人备注、AI 历史对话、个人搜索与浏览记录。
+          <strong>个人实付价与个人投入记录</strong>、个人中心私人备注、AI 历史对话、个人搜索与浏览记录。
         </div>
       </div>
       <div class="row" style="justify-content:flex-end">
@@ -4303,7 +5401,11 @@
         author: currentAccount().name,
         kitName: kit.name,
         sourcePostId: kit.sourcePostId || (DATA.communityKits.find((k) => k.id === kit.sourceKitId)?.sourcePostId) || null,
-        items: clone(kit.items),
+        items: clone(kit.items).map((it) => {
+          // Strip private linkedRecordId / actual paid hints before creating public share snapshot (Scenario 79 & 33)
+          const clean = { productId: it.productId, variantId: it.variantId, pendingSpec: Boolean(it.pendingSpec), qty: it.qty, owned: Boolean(it.owned), ownedQty: it.ownedQty };
+          return clean;
+        }),
         showOwned: document.getElementById('shOwned').checked,
         showBudget: document.getElementById('shBudget').checked && ev.budget !== null,
         budget: document.getElementById('shBudget').checked ? ev.budget : null,
@@ -4335,15 +5437,22 @@
         <h1>${esc(sanitizeKitName(snap.kitName, srcInvalid))}</h1>
         <div class="muted">分享者：${esc(snap.author)} · 生成时间：${esc(snap.createdAt)}${srcInvalid ? ' · 来源：<strong>原内容已不可用</strong>（已剥离失效来源文字/图片/署名与链接）' : ''}</div>
         <div class="panel-tint">
-          <strong>隐私验证提示（场景 8）：</strong>
+          <strong>隐私验证提示（场景 8 &amp; 79）：</strong>
           此分享页仅包含发布者确认公开的字段。
           ${snap.showBudget ? `发布者已选择公开预算（¥${snap.budget.toLocaleString()}）。` : '<strong>发布者未公开个人预算，此处已隐藏。</strong>'}
-          私人备注、AI 咨询记录与搜索历史均已彻底隔离，无法从本页访问。
+          <strong>个人实付价与个人投入统计</strong>、私人备注、AI 咨询记录与搜索历史均已彻底隐藏隔离，无法从本页访问。
         </div>
         <div class="stack">
           ${snap.items.map((it) => {
             const p = getProduct(it.productId);
             if (!p) return '';
+            if (it.pendingSpec || !it.variantId) {
+              return `
+                <div class="quote-row">
+                  <div><strong>${esc(p.name)}</strong>（待选规格）×${it.qty}</div>
+                  <div><span class="badge badge-warn">待选规格</span></div>
+                </div>`;
+            }
             const v = getVariant(p, it.variantId);
             const qi = evaluateVariantQuotes(p, v);
             return `
@@ -4352,11 +5461,11 @@
                   <strong>${esc(p.name)}</strong>（${esc(v.label)}）×${it.qty}
                   ${snap.showOwned && it.owned ? `<span class="badge badge-ok" style="margin-left:6px">分享者沿用已有</span>` : ''}
                 </div>
-                <div>${qi.hasValidPrice ? `当前公开参考价 ¥${qi.lowestPublic.quote.price.toLocaleString()}` : '<span class="badge badge-warn">暂无实时报价</span>'}</div>
+                <div>${qi.hasBudgetPrice ? `官网静态参考价 ¥${qi.budgetPrice.toLocaleString()}（${esc(qi.official.shortBasisTag)} · 非实时）` : '<span class="badge badge-warn">暂无官网参考价</span>'}</div>
               </div>`;
           }).join('')}
         </div>
-        <div class="muted">整套公开参考总价（已知项）：<strong>¥${ev.totalRef.toLocaleString()}</strong></div>
+        <div class="muted">整套参考总价${ev.hasPartialRefOnly ? '（已知小计）' : ''}：<strong>¥${ev.totalRef.toLocaleString()}</strong> · ${KitMath.BUDGET_DISCLAIMER}</div>
       </section>
     `;
   }
@@ -5254,50 +6363,20 @@
         <section class="stack">
           <div class="panel-tint between">
             <div>
-              <strong>多平台采集、7天周期与反爬降级控制台（场景 12 &amp; 15）：</strong>
-              热门与普通商品每日核验 1 次，冷门商品每 7 天核验 1 次；V1.0 入库前过滤限时优惠，不进入历史、套装预算或 AI 建议。
+              <strong>静态参考价与数据授权治理台（方案 A · 场景 12, 15, 48 &amp; 74）：</strong>
+              MVP 已取消周期核价、规格轮询、实时比价及 24h/7d 统一过期线。首次收录建档官网双价与获准渠道静态样本，后续由人工核对与用户反馈触发复核；查看、保存与重开方案外部询价请求为 0。
             </div>
-            <button type="button" class="btn btn-dark btn-sm" id="run7DaySimBtn">模拟连续 7 天更新周期（场景15）</button>
+            <span class="badge badge-ok">零轮询 · 人工复核维护</span>
           </div>
-          ${state.cadenceSimResult ? `
-            <div class="panel-ok panel-tint" aria-live="polite">
-              <strong>[7天调度模拟完成 · 场景15]</strong>
-              热门商品（尼康 Z30 / Pure Drive 2025）核验 <strong>7 次</strong>；
-              普通商品（威克多 9500 / HARIO V60）核验 <strong>7 次</strong>；
-              冷门商品（Boost Drive 275g）核验 <strong>1 次</strong>；
-              渠道返回常规价与限时秒杀价时，<strong>已过滤 4 条限时价</strong>（仅保留常规价，限时价未写入历史、预算或 AI）。
-            </div>` : ''}
-          <div class="card-grid">
-            ${Object.values(state.channels).map((ch) => `
-              <article class="panel stack">
-                <div class="between">
-                  <h4>${esc(ch.name)}</h4>
-                  <span class="badge ${ch.status === 'active' ? 'badge-ok' : ch.status === 'captcha_paused' ? 'badge-danger' : 'badge-warn'}">
-                    ${{ active: '正常更新', captcha_paused: '验证码停止采集', rate_limited: '限流退避暂停', unauthorized: '未获授权' }[ch.status]}
-                  </span>
-                </div>
-                <div class="muted">策略：${esc(ch.cadence)}</div>
-                <div class="muted">权限：${esc(ch.authNote)}</div>
-                <div class="muted">最后核验：${esc(ch.lastChecked)}</div>
-                ${ch.alert ? `<div class="panel-danger" style="padding:8px 10px;font-size:12.5px">${esc(ch.alert)}</div>` : ''}
-                ${ch.id !== 'pdd' ? `
-                  <div class="row">
-                    <button type="button" class="btn btn-danger btn-sm" data-ch-action="captcha" data-ch="${ch.id}">触发验证码</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-ch-action="rate" data-ch="${ch.id}">模拟429</button>
-                    <button type="button" class="btn btn-lime btn-sm" data-ch-action="active" data-ch="${ch.id}">人工恢复</button>
-                  </div>` : '<span class="muted">待平台授权核实后方可启用</span>'}
-              </article>
-            `).join('')}
-          </div>
+          ${window.R2P_REMED ? window.R2P_REMED.renderChannelLedgerPanel(extCtx(), isAdmin) : ''}
           <article class="panel stack">
-            <h4>采集任务与告警日志（脱敏，不含密钥与凭据）</h4>
+            <h4>静态收录、人工复核与撤权处置日志（脱敏，不含密钥、凭据与禁留正文）</h4>
             <div class="stack" style="font-size:13px">
               ${state.channelLogs.slice(0, 8).map((l) => `
                 <div><span class="badge ${l.level === 'error' ? 'badge-danger' : l.level === 'warn' ? 'badge-warn' : ''}">${esc(l.time)} · ${esc(l.channel)}</span> ${esc(l.msg)}</div>
               `).join('')}
             </div>
           </article>
-          ${window.R2P_REMED ? window.R2P_REMED.renderChannelLedgerPanel(extCtx(), isAdmin) : ''}
         </section>`;
     } else if (tab === 'moderation') {
       const modPosts = state.posts.filter((p) => p.modStatus === 'pending_review' || p.modStatus === 'rejected');
@@ -6091,9 +7170,18 @@
     } else if (q.includes('9500') || q.includes('77') || q.includes('耐用') || q.includes('碳纤维')) {
       reply = '两款羽球拍对比与证据核查（不凭材料名称推定胜负）：\n1. 价格时效差异：威克多挑战者 9500 当前有实时公开价（¥249）；尤尼克斯天斧 77 Play 当前仅有 16 天前的历史参考价（¥329），已过期，不能直接按旧价宣称性价比高低。\n2. 质量证据差异：虽然两款厂商均声明为“碳纤维”，但材料名称本身不能证明耐用性。天斧 77 Play 有第三方中杆疲劳实测，而挑战者 9500 目前【缺失第三方耐用性实测】且有玩家反映漆水偏薄。\n3. 安全提醒：新手均建议 22–24 磅起步，优先确保室内防滑羽球鞋。';
       sources = ['威克多/尤尼克斯官方规格', '羽球器材实测记录', '多渠道核验时间戳'];
+    } else if (q.includes('挥重') || q.includes('Pure Drive') || q.includes('争议')) {
+      const disp = getSpecDisputeRecord('tennis-pd-2025', 'g2', '挥重');
+      if (disp) {
+        reply = '[已上线争议参数隐藏规则生效 · 场景 20 & 82]\n• Babolat Pure Drive 2025（2号柄 G2）的「挥重」参数当前存在同版本同条件资料分歧，已标为「待核验」并隐藏双方争议数值。\n• AI 不输入、不披露、不引用也不取平均该争议值，待管理员裁定并重建后再恢复引用。\n• 其他独立有效资料（如空拍 300g、100 平方英寸拍面、官网发行价 ¥1,599，采集于 2026-12-13，非实时）仍可正常参考。';
+        sources = ['PRD §4 已上线争议隐藏优先规则', 'Babolat Pure Drive 2025 标准商品资料（非实时静态参考价）'];
+      } else {
+        reply = 'Babolat Pure Drive 2025（2号柄 G2）挥重参数已由管理员核验裁定并从生效记录重建，官网发行价 ¥1,599（非实时静态参考价，不以渠道价作预算依据）。';
+        sources = ['管理员裁定生效记录（2026-12-23）'];
+      }
     } else if (q.includes('预算') || fromGuide) {
-      reply = `基于条件（${state.aiGuideState.budget} / ${state.aiGuideState.weight}）的可核对候选：\n• 若预算 ≤ ¥2,500 且尚未买机身：建议先用手机试拍，或沿用已有机身再单配轻量定焦。\n• 若看重便携（<600g）：尼康 Z30 单机身（405g，参考价 ¥3,000）+ Z DX 24mm f/1.7（135g，参考价 ¥2,000），整套 540g；代价是无电子取景器，强光下看屏略反光。\n• 安全边界重申：户外拍摄请勿用长焦直视太阳，注意交通与天气撤退底线。\n（以上仅为基于参数与公开报价的取舍说明，不提供评分或匹配百分比。）`;
-      sources = ['尼康 Z30 / Z 24mm 标准商品资料', '摄影安全边界'];
+      reply = `基于条件（${state.aiGuideState.budget} / ${state.aiGuideState.weight}）的可核对候选：\n• 若预算 ≤ ¥2,500 且尚未买机身：建议先用手机试拍，或沿用已有机身再单配轻量定焦。\n• 若看重便携（<600g）：尼康 Z30 单机身（405g，官网发行价 ¥3,000，非实时）+ Z DX 24mm f/1.7（135g，官网发行价 ¥2,500 / 官网常规售价 ¥2,000，非实时），整套 540g；代价是无电子取景器，强光下看屏略反光。\n• 安全边界重申：户外拍摄请勿用长焦直视太阳，注意交通与天气撤退底线。\n（以上价格均为带来源日期的非实时静态参考价，预算以官网价为准、不采信渠道价，且不提供评分或匹配百分比。）`;
+      sources = ['尼康 Z30 / Z 24mm 官网静态参考价（2026-12-13 · 非实时）', '摄影安全边界'];
     } else {
       reply = `围绕「${state.aiContext ? state.aiContext.label : q}」的客观建议：\n建议先核对具体规格版本的参数单位、来源类型（厂商声明 vs 第三方实测）以及报价采集时间。若涉及户外或高强度运动，请务必优先查看页面顶部的安全边界（可自主尝试 / 建议有指导 / 应当停止）。我无法对装备打分或给出个人安全保证。`;
       sources = ['入门派知识库与安全规则'];
@@ -6215,6 +7303,12 @@
         }
         saveState();
         renderApp();
+      });
+    });
+
+    root.querySelectorAll('[data-add-pending-kit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        addPendingSpecToKit(btn.dataset.addPendingKit);
       });
     });
 

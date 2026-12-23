@@ -21,6 +21,17 @@ window.R2P_V1_EXT = {
         followedHobbies: ['photography', 'badminton', 'coffee'],
         savedGearIds: ['cam-z30', 'lens-z-24'],
         ownedGearIds: ['cam-z30'],
+        ownedGearRecords: [
+          {
+            recordId: 'own-rec-z30-1',
+            productId: 'cam-z30',
+            variantId: 'body-only',
+            purchasedAt: '2025-10-12',
+            actualPaidPrice: 2600,
+            entrySource: 'my_gear',
+            note: '仅本人可见（不替代官网发行价 ¥3,000）'
+          }
+        ],
         savedWikiIds: ['focal-length'],
         savedPostIds: ['post-2'],
         likedPostIds: [],
@@ -52,8 +63,8 @@ window.R2P_V1_EXT = {
             id: 'ntf-a-2',
             type: 'B',
             typeLabel: '系统通知',
-            title: '平台公告：V1.0 常规价每日核验机制上线',
-            body: '热门与普通商品每日核验 1 次，冷门商品每 7 天核验 1 次，不采集限时优惠。',
+            title: '平台公告：V1.0 静态参考价（方案 A）与全品类专业参数上线',
+            body: '方案预算统一采用官网静态参考价（发行价优先、常规售价兜底），商品页另列非实时渠道静态区间，已取消周期轮询与 24h/7d 统一过期线。',
             channels: ['站内消息', '邮件补充送达'],
             link: '#catalog',
             time: '2026-12-13 12:00',
@@ -85,6 +96,7 @@ window.R2P_V1_EXT = {
         followedHobbies: ['coffee', 'tennis'],
         savedGearIds: ['tennis-pd-2025'],
         ownedGearIds: [],
+        ownedGearRecords: [],
         savedWikiIds: ['grip-size'],
         savedPostIds: [],
         likedPostIds: [],
@@ -104,8 +116,8 @@ window.R2P_V1_EXT = {
             id: 'ntf-b-1',
             type: 'B',
             typeLabel: '系统通知',
-            title: '平台公告：V1.0 常规价每日核验机制上线',
-            body: '热门与普通商品每日核验 1 次，冷门商品每 7 天核验 1 次。',
+            title: '平台公告：V1.0 静态参考价（方案 A）与全品类专业参数上线',
+            body: '方案预算统一采用官网静态参考价（发行价优先、常规售价兜底），商品页另列非实时渠道静态区间。',
             channels: ['站内消息', '邮件补充送达'],
             link: '#catalog',
             time: '2026-12-13 12:00',
@@ -388,9 +400,16 @@ window.R2P_V1_EXT = {
     }
 
     const acc = state.accounts[state.role] || state.accounts.member_a;
+    if (!Array.isArray(acc.ownedGearRecords)) acc.ownedGearRecords = [];
     const boundList = ['phone', 'email', 'wechat'].filter((k) => !!acc.bindings[k]);
     const shareList = Object.values(state.sharedSnapshots);
     const myReportsAsAuthor = state.reports.filter((r) => r.targetAuthor === acc.name || acc.id === 'member_a');
+
+    // Personal actual paid investment summary (strictly private, unknown NEVER counted as 0, shared record counted ONCE)
+    const knownPaidTotal = acc.ownedGearRecords.reduce((sum, rec) => sum + (typeof rec.actualPaidPrice === 'number' && !Number.isNaN(rec.actualPaidPrice) ? rec.actualPaidPrice : 0), 0);
+    const knownPaidCount = acc.ownedGearRecords.filter((rec) => typeof rec.actualPaidPrice === 'number' && !Number.isNaN(rec.actualPaidPrice)).length;
+    const unknownPaidCount = acc.ownedGearRecords.length - knownPaidCount;
+    const allGearOptions = (window.R2P_DATA && window.R2P_DATA.products) || [];
 
     main.innerHTML = `
       <div class="section-head" style="margin-top:8px">
@@ -515,6 +534,70 @@ window.R2P_V1_EXT = {
             </div>
           </article>
 
+          <!-- My Gear & Personal Actual Paid Price (Strictly Private · Dual Entry Shared Record) -->
+          <article class="panel stack" data-my-gear-panel="true">
+            <div class="between">
+              <div>
+                <span class="en">MY GEAR &amp; PERSONAL ACTUAL PAID INVESTMENT (SCENARIO 79)</span>
+                <h3>我的装备与个人实付投入</h3>
+              </div>
+              <span class="badge badge-dark">🔒 仅本人可见 · 不参与公共算价</span>
+            </div>
+            <div class="private-spend-summary" data-personal-spend-summary="true">
+              <div class="private-spend-stat">
+                <span class="muted">已知实付投入小计</span>
+                <strong data-known-paid-total="${knownPaidTotal}">¥${knownPaidTotal.toLocaleString()}</strong>
+              </div>
+              <div class="private-spend-stat">
+                <span class="muted">未填实付笔数（标未知，不按 0 计）</span>
+                <strong data-unknown-paid-count="${unknownPaidCount}">${unknownPaidCount} 笔未知</strong>
+              </div>
+              <div class="private-spend-stat">
+                <span class="muted">共用购买记录数（同笔只计一次）</span>
+                <strong data-owned-record-count="${acc.ownedGearRecords.length}">${acc.ownedGearRecords.length} 笔</strong>
+              </div>
+            </div>
+            <p class="muted" style="font-size:12px">
+              在「我的装备」与方案「标记已购」两个入口录入的同笔装备共用同一条购买记录，只统计一次；实付价始终仅本人可见、无公开选项、不随分享页暴露，且绝不替代官网预算单价或影响列表筛选与抵扣。
+            </p>
+            <div class="stack" id="ownedGearRecordsList">
+              ${acc.ownedGearRecords.length === 0 ? '<div class="muted" style="font-size:13px">暂无已购/已有装备记录，可在下方添加或在方案工作台点击「标记已购」。</div>' : acc.ownedGearRecords.map((rec, rIdx) => {
+                const prod = getProduct(rec.productId);
+                const ver = prod ? ((prod.variants || []).find((x) => x.id === rec.variantId) || prod.variants[0]) : null;
+                const hasPaid = typeof rec.actualPaidPrice === 'number' && !Number.isNaN(rec.actualPaidPrice);
+                return `
+                  <div class="owned-rec-row" data-owned-record-id="${esc(rec.recordId)}">
+                    <div style="flex:1;min-width:190px">
+                      <div class="row" style="gap:6px">
+                        <strong>${esc(prod ? prod.name : rec.productId)}</strong>
+                        <span class="badge">${esc(ver ? ver.label : rec.variantId)}</span>
+                        <span class="badge ${rec.entrySource === 'kit_purchased' ? 'badge-lime' : ''}">${rec.entrySource === 'kit_purchased' ? '来自方案标记已购' : '我的装备录入'}</span>
+                      </div>
+                      <div class="muted" style="font-size:12px;margin-top:3px">
+                        记录编号：<code>${esc(rec.recordId)}</code> · 购入日：${esc(rec.purchasedAt || '未填')} · 实付：<strong>${hasPaid ? `¥${rec.actualPaidPrice.toLocaleString()}` : '未知（未按 0 计）'}</strong>
+                      </div>
+                    </div>
+                    <div class="row" style="gap:6px;align-items:center">
+                      <label class="paid-inline-edit" aria-label="编辑实付金额">
+                        <span class="muted" style="font-size:12px">实付 ¥</span>
+                        <input type="number" min="0" step="any" data-edit-paid-input="${rIdx}" value="${hasPaid ? rec.actualPaidPrice : ''}" placeholder="留空标未知">
+                      </label>
+                      <button type="button" class="btn btn-dark btn-sm" data-save-paid-idx="${rIdx}">保存实付</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-remove-owned-rec="${rIdx}">移出持有</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+            <form id="addOwnedGearForm" class="owned-add-form">
+              <select class="form-select" id="addOwnedProdSel" aria-label="选择装备">
+                ${allGearOptions.slice(0, 26).map((p) => `<option value="${esc(p.id)}">${esc(p.brand)} ${esc(p.model)}</option>`).join('')}
+              </select>
+              <select class="form-select" id="addOwnedVarSel" aria-label="选择规格版本"></select>
+              <input class="form-control" type="number" min="0" step="any" id="addOwnedPaidInp" placeholder="实付价 ¥（选填，留空标未知）" aria-label="选填实付价">
+              <button type="submit" class="btn btn-lime btn-sm">+ 添加到我的装备</button>
+            </form>
+          </article>
+
           <article class="panel stack">
             <span class="en">PRIVACY BOUNDARIES &amp; DELETION ENTRY (SCENARIOS 33–34)</span>
             <h3>隐私范围与账号注销预留入口</h3>
@@ -522,7 +605,7 @@ window.R2P_V1_EXT = {
               <strong>三层可见性规则：</strong>
               ① 默认公开：昵称、头像、简介、公开帖子与回复；
               ② 默认仅自己可见（可单条分享）：兴趣、收藏、已有装备、方案；
-              ③ <strong>始终仅自己可见（无公开选项）</strong>：手机号/邮箱/微信、浏览与搜索记录、AI 对话与长期记忆。
+              ③ <strong>始终仅自己可见（无公开选项）</strong>：手机号/邮箱/微信、<strong>个人实付价与个人投入记录</strong>、浏览与搜索记录、AI 对话与长期记忆。
             </div>
             <div class="panel-warn" style="font-size:13px"><strong>私人备注（始终仅自己可见）：</strong>${esc(acc.privateNote)}</div>
             <div class="between">
@@ -743,6 +826,75 @@ window.R2P_V1_EXT = {
         snap.isPrivate = !snap.isPrivate;
         saveState();
         showToast(snap.isPrivate ? '已改回私密：其他人打开原分享链接将无法访问' : '已重新公开只读分享');
+        renderApp();
+      });
+    });
+
+    // Personal Actual Paid Price & Owned Gear Records Management (Scenario 79)
+    const syncOwnedIdsFromRecords = () => {
+      acc.ownedGearIds = [...new Set(acc.ownedGearRecords.map((r) => r.productId))];
+      state.userProfile.ownedGearIds = [...acc.ownedGearIds];
+    };
+    const prodSel = document.getElementById('addOwnedProdSel');
+    const varSel = document.getElementById('addOwnedVarSel');
+    const populateOwnedVars = () => {
+      if (!prodSel || !varSel) return;
+      const p = getProduct(prodSel.value);
+      const vars = (p && p.variants) || [];
+      varSel.innerHTML = vars.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('');
+    };
+    if (prodSel && varSel) {
+      populateOwnedVars();
+      prodSel.addEventListener('change', populateOwnedVars);
+    }
+    const addOwnedForm = document.getElementById('addOwnedGearForm');
+    if (addOwnedForm) {
+      addOwnedForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pid = prodSel?.value;
+        const vid = varSel?.value;
+        const rawPaid = document.getElementById('addOwnedPaidInp')?.value.trim();
+        if (!pid || !vid) return;
+        const paidNum = rawPaid === '' ? null : Math.max(0, Number(rawPaid));
+        acc.ownedGearRecords.push({
+          recordId: 'own-rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          productId: pid,
+          variantId: vid,
+          purchasedAt: '2026-12-23',
+          actualPaidPrice: Number.isFinite(paidNum) ? paidNum : null,
+          entrySource: 'my_gear',
+          note: '我的装备录入（仅本人可见）'
+        });
+        syncOwnedIdsFromRecords();
+        saveState();
+        showToast(paidNum === null ? '已添加到我的装备（实付价标为未知，不按 0 计）' : `已添加到我的装备（个人实付 ¥${paidNum.toLocaleString()}，仅本人可见）`);
+        renderApp();
+      });
+    }
+    main.querySelectorAll('[data-save-paid-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.savePaidIdx);
+        const rec = acc.ownedGearRecords[idx];
+        const inp = main.querySelector(`[data-edit-paid-input="${idx}"]`);
+        if (!rec || !inp) return;
+        const raw = inp.value.trim();
+        rec.actualPaidPrice = raw === '' ? null : Math.max(0, Number(raw) || 0);
+        saveState();
+        showToast(rec.actualPaidPrice === null
+          ? '实付价已更新为「未知」（仅本人可见，不改变公共官网预算单价）'
+          : `实付价已更新为 ¥${rec.actualPaidPrice.toLocaleString()}（同笔只计一次，仅本人可见，不改变公共算价）`);
+        renderApp();
+      });
+    });
+    main.querySelectorAll('[data-remove-owned-rec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.removeOwnedRec);
+        const rec = acc.ownedGearRecords[idx];
+        if (!rec) return;
+        acc.ownedGearRecords.splice(idx, 1);
+        syncOwnedIdsFromRecords();
+        saveState();
+        showToast('已移出我的装备：重开关联历史方案将自动本地重算并退出抵扣');
         renderApp();
       });
     });

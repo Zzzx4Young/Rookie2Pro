@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <rect width="500" height="400" fill="#eeeeeb"/>
+  <circle cx="250" cy="126" r="56" fill="#232623"/>
+  <circle cx="250" cy="126" r="42" fill="#f7f7f5" stroke="#c8fa38" stroke-width="4"/>
+  <circle cx="250" cy="126" r="24" fill="#e5e8df"/>
+  <rect x="212" y="174" width="76" height="122" rx="10" fill="#232623"/>
+  <rect x="226" y="196" width="48" height="34" rx="5" fill="#3a3f3a"/>
+  <rect x="234" y="246" width="32" height="18" rx="4" fill="#c8fa38"/>
+  <rect x="224" y="296" width="52" height="16" rx="4" fill="#646961"/>
+  <rect x="234" y="312" width="32" height="10" rx="2" fill="#171915"/>
+  <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">ROUND-HEAD FLASH · 76 WS · SONY HOTSHOE</text>
+</svg>

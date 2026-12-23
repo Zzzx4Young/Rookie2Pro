@@ -101,7 +101,13 @@ window.R2P_DATA = {
       },
       wikiTerms: ['focal-length'],
       toolType: 'photo-trial',
-      relatedGearIds: ['cam-z30', 'cam-a6400', 'lens-z-24', 'lens-e-18-135', 'lens-z-18-140', 'lens-weight-300', 'lens-weight-600'],
+      relatedGearIds: [
+        'cam-z30', 'cam-a6400', 'lens-z-24', 'lens-e-18-135', 'lens-z-18-140', 'lens-weight-300', 'lens-weight-600',
+        'cam-sony-a7m4', 'cam-sony-a7cm2', 'cam-canon-r6ii', 'cam-canon-r8', 'cam-nikon-z6iii', 'cam-nikon-z5ii',
+        'cam-fuji-xt5', 'cam-fuji-xs20', 'cam-panasonic-s5m2', 'cam-panasonic-g9m2',
+        'lens-sony-2470gm2', 'lens-canon-rf50f18', 'lens-nikon-z40f2', 'lens-fuji-xf35f2', 'lens-panasonic-s50',
+        'acc-dji-rs4mini', 'acc-dji-mic2', 'acc-godox-v1pros', 'acc-sony-sfg128t', 'acc-sony-npfz100'
+      ],
       childLinks: ['outdoor-photo']
     },
     {
@@ -651,12 +657,42 @@ window.R2P_DATA = {
     }
   },
 
+  photographySampleGuide: {
+    title: '摄影装备样本｜2026-12-22（阅读与搭配）',
+    notes: [
+      { key: '范围', text: '5个品牌各2台机身（共10台）；周边选5支镜头及5件支持器材（稳定器、无线麦克风、闪光灯、存储卡、电池），共20件新增样本。' },
+      { key: '价格（严格隔离）', text: '32条记录均为人民币历史观察值（含历史特价、促销、补贴、发布价、过期优惠及历史用户记录）。区间是收录记录的极值，可能跨日期、渠道、地区、补贴条件；单点只代表单次记录；库存、保修、发票及公开比价权未核实，严禁作为实时报价或当前预算依据。' },
+      { key: '来源与待核口径', text: '品牌资料为型号级来源，含官网、发布稿及规格页。部分字段依据搜索摘要整理，未逐项实测（标注待核）。价格明细相对时间来自检索索引，非实际核价日期。选购说明为分析。' },
+      { key: '机身口径', text: '重量通常含电池及一张卡，不含镜头；尺寸及重量为约值。常规ISO不含扩展，部分模式范围收窄。卡槽 A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽。' },
+      { key: '性能条件', text: '连拍为特定设置上限，受对焦、格式、缓存、快门和电量影响。防抖为厂商指定条件，不能直接排名。不同品牌的点、区与可选位置不能按数量排名。' },
+      { key: '视频条件', text: '帧率按标称值简写，60p可对应59.94p。所列是代表模式，画幅随防抖及记录设置变化。高码率须核对说明书、卡与固件。' },
+      { key: '镜头与搭配重量', text: '按本表原生画幅估算35mm等效视角。最近对焦从成像面计算。下方搭配合计仅含工作机身和镜头，非完整上机负载。' }
+    ],
+    nativePairings: [
+      { bodyId: 'cam-sony-a7m4', body: 'α7 IV · ILCE-7M4', lensId: 'lens-sony-2470gm2', lens: 'FE 24–70mm F2.8 GM II · SEL2470GM2', weightText: '约 1353 g', compatible: true },
+      { bodyId: 'cam-sony-a7cm2', body: 'α7C II · ILCE-7CM2', lensId: 'lens-sony-2470gm2', lens: 'FE 24–70mm F2.8 GM II · SEL2470GM2', weightText: '约 1209 g', compatible: true },
+      { bodyId: 'cam-canon-r6ii', body: 'EOS R6 Mark II', lensId: 'lens-canon-rf50f18', lens: 'RF50mm F1.8 STM', weightText: '约 830 g', compatible: true },
+      { bodyId: 'cam-canon-r8', body: 'EOS R8', lensId: 'lens-canon-rf50f18', lens: 'RF50mm F1.8 STM', weightText: '约 621 g（注意R8与该镜均无光学防抖）', compatible: true },
+      { bodyId: 'cam-nikon-z6iii', body: 'Z6III', lensId: 'lens-nikon-z40f2', lens: 'NIKKOR Z 40mm f/2 普通版', weightText: '约 930 g', compatible: true },
+      { bodyId: 'cam-nikon-z5ii', body: 'Z5II', lensId: 'lens-nikon-z40f2', lens: 'NIKKOR Z 40mm f/2 普通版', weightText: '约 870 g', compatible: true },
+      { bodyId: 'cam-fuji-xt5', body: 'X-T5', lensId: 'lens-fuji-xf35f2', lens: 'XF35mmF2 R WR', weightText: '约 727 g', compatible: true },
+      { bodyId: 'cam-fuji-xs20', body: 'X-S20', lensId: 'lens-fuji-xf35f2', lens: 'XF35mmF2 R WR', weightText: '约 661 g', compatible: true },
+      { bodyId: 'cam-panasonic-s5m2', body: 'LUMIX DC-S5M2', lensId: 'lens-panasonic-s50', lens: 'LUMIX S 50mm F1.8 · S-S50', weightText: '约 1040 g', compatible: true },
+      { bodyId: 'cam-panasonic-g9m2', body: 'LUMIX DC-G9M2', lensId: null, lens: '样本中没有原生 M4/3 镜头，须另配（不能直接装 L 卡口 S-S50）', weightText: '不可直装 L 卡口', compatible: false }
+    ]
+  },
+
   categoryScenarios: {
     all: ['全部场景'],
     网球拍: ['休闲打球', '俱乐部比赛', '新手初学'],
     羽毛球拍: ['双打平抽', '单打拉吊', '新手初学'],
-    微单机身: ['旅行便携', '日常Vlog', '人像追焦'],
-    微单镜头: ['旅行挂机', '人文扫街', '人像虚化', '户外风光'],
+    微单机身: ['旅行轻装', '活动拍摄', '视频创作', '日常扫街', '人像追焦', '户外远景'],
+    微单镜头: ['旅行轻装', '日常扫街', '人像虚化', '活动拍摄', '户外远景', '视频创作'],
+    稳定器: ['视频创作', '旅行轻装'],
+    无线麦克风: ['视频创作', '双人访谈'],
+    闪光灯: ['活动拍摄', '人像虚化'],
+    存储卡: ['活动拍摄', '视频创作'],
+    电池: ['旅行轻装', '活动拍摄', '视频创作'],
     咖啡磨豆机: ['手冲中细研磨', '意式极细微调'],
     手冲器具: ['日常单人手冲', '控温进阶'],
     咖啡豆: ['果酸花香手冲', '家庭日常口粮'],
@@ -666,6 +702,38 @@ window.R2P_DATA = {
   },
 
   categorySchemas: {
+    微单机身: [
+      { key: '传感器', explain: '决定画幅大小、像素与读出速度（常规ISO不含扩展，部分模式范围收窄）' },
+      { key: '镜头卡口', explain: '决定可直接安装的原生镜头系统（不同卡口如 M4/3 与 L 卡口不可直接互装）' },
+      { key: '机身重量', explain: '通常含电池及一张卡、不含镜头，为约值；整机负重须加计镜头与配件' },
+      { key: '卡槽规格', explain: 'A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽；高码率视频须核卡速' },
+      { key: '适配电池', explain: '不同品牌/系列电池不通用，备用电池须按机身对应型号选配' }
+    ],
+    稳定器: [
+      { key: '型号版本', explain: '区分标准版与套装版，核对配件清单' },
+      { key: '测试负载', explain: '仅代表重量区间；合格仍须实核镜头长度、伸缩重心、轴臂间隙、控制线与固件' },
+      { key: '接口与规格', explain: '决定快装扩展与相机控制线匹配方式' }
+    ],
+    无线麦克风: [
+      { key: '型号版本', explain: '区分一发一收与两发一收含充电盒等版本' },
+      { key: '机内存储与内录', explain: '发射器内录 32 位浮点不等于相机模拟输入录音效果' },
+      { key: '接口与规格', explain: '核对接收器 3.5mm TRS / USB-C 与机身的接入方式' }
+    ],
+    闪光灯: [
+      { key: '型号版本', explain: '热靴版按相机品牌严格区分（如 S 版仅限索尼热靴）' },
+      { key: '功率与变焦范围', explain: '结合回电与高速同步上限判断补光能力，高速同步依机身支持' },
+      { key: '接口与规格', explain: '确认热靴 TTL 协议与无线引闪系统兼容' }
+    ],
+    存储卡: [
+      { key: '型号版本', explain: '区分容量与系列版本，标称最高读写速度为厂商测试上限' },
+      { key: '持续写入等级', explain: '视频录制应核对 V90 等持续写入等级与机身编码要求，不可顶替强制 CFexpress 模式' },
+      { key: '接口与规格', explain: '确认 SD 全尺寸 UHS-II 槽位兼容性' }
+    ],
+    电池: [
+      { key: '型号版本', explain: '区分原厂单颗、双电或副厂版本' },
+      { key: '标称容量', explain: '标称电压/mAh/Wh 仅反映电芯规格，不能直接推算拍摄张数' },
+      { key: '适用与限制', explain: '严格核对适配机身型号清单' }
+    ],
     城市通勤车: [
       { key: '车架材质', explain: '铝合金车架兼顾轻量化与耐锈蚀，适合日常通勤与周末绿道' },
       { key: '轮径与胎宽', explain: '700C×32–38C 兼顾滚阻与滤震，比窄胎更容错' },
@@ -700,9 +768,40 @@ window.R2P_DATA = {
       { key: '重量', explain: '直接影响单手握持与整天旅行背包的携带负担' }
     ],
     羽毛球拍: [
-      { key: '拍重规格', explain: '4U 约 80–84g 适合大多数新手，3U 偏重更吃发力' },
-      { key: '中杆软硬', explain: '偏软更易借力打高远球，偏硬需要更集中发力' },
-      { key: '质保磅数', explain: '厂商标称上限；新手建议拉 22–24 磅即可' }
+      { key: '拍重规格', explain: '4U 约 80–84g 适合大多数新手，3U 偏重更吃发力', impact: '直接影响连续挥拍速度与手腕疲劳度', standard: '空拍未穿线标称', requiredConditions: '称重状态（空拍/穿线）与室温' },
+      { key: '中杆软硬', explain: '偏软更易借力打高远球，偏硬需要更集中发力', impact: '决定出球弹性与发力门槛', standard: '各品牌独立标尺（非跨品牌等价）', requiredConditions: '测试标准与加载点位' },
+      { key: '质保磅数', explain: '厂商标称上限；新手建议拉 22–24 磅即可', impact: '超出上限拉线会失去质保并增加塌陷断框风险', standard: '厂商质保规范', requiredConditions: '穿线方式与球拍版本' }
+    ],
+    羽毛球: [
+      { key: '毛片材质', explain: '区分鹅毛、鸭毛与人造尼龙毛片', impact: '影响耐打度、飞行稳定性与单场耗材成本', standard: '厂商材质标称', requiredConditions: '含水率/是否熏蒸' },
+      { key: '球头', explain: '全软木、双拼软木或复合软木球头', impact: '决定击球扎实感与飞行轨迹一致性', standard: '厂商结构标称', requiredConditions: '室温与湿度' },
+      { key: '球速建议', explain: '76/77/78 速对应不同温度与海拔空气密度', impact: '选错球速会导致球飞过底线或打不到后场', standard: '通用球速编号', requiredConditions: '测试室温与海拔' },
+      { key: '包装规格', explain: '单筒装球数量（通常 12 只/筒）', impact: '用于核算单只耗材成本，不同装量不混算', standard: '包装计数', requiredConditions: '计价单位' }
+    ],
+    羽毛球鞋: [
+      { key: '鞋底材质', explain: '无痕生胶/防滑橡胶大底，专为木地板与塑胶场设计', impact: '决定急停抓地力与是否被球馆允许入场', standard: '室内球馆无痕规范', requiredConditions: '干燥木地板/PVC 场地' },
+      { key: '防侧翻设计', explain: '外侧加宽防扭片与抗扭碳板/TPU 结构', impact: '降低跨步救球时踝关节内翻扭伤风险', standard: '结构配置核验', requiredConditions: '尺码与鞋楦宽度' },
+      { key: '单只重量', explain: '常规参考码（如 42 码）单只鞋重', impact: '在启动敏捷度与缓震保护间取舍', standard: '同尺码单只称重', requiredConditions: '参考尺码' }
+    ],
+    咖啡豆: [
+      { key: '烘焙度', explain: '浅烘突出花果酸甜，深烘突出焦糖可可苦韵', impact: '决定风味走向与适用冲煮方式（手冲 vs 意式）', standard: 'Agtron 色值/烘焙商分级', requiredConditions: '烘焙批次与养豆天数' },
+      { key: '处理法', explain: '水洗更干净明亮，日晒与蜜处理更甜厚带发酵感', impact: '直接影响口感干净度与香气层次', standard: '产区处理法标注', requiredConditions: '产地与品种' },
+      { key: '净重与包装', explain: '常见 200g 尝鲜装与 500g 家庭装', impact: '不同净重严格分开比价，开封后需尽快饮完防氧化', standard: '净含量克重', requiredConditions: '单包净重与排气阀包装' }
+    ],
+    手冲器具: [
+      { key: '滤杯结构与流速', explain: '肋骨导流槽与底部孔径决定下水快慢', impact: '流速快风味更干净，流速慢萃取更醇厚但也更易过萃', standard: '几何结构实测', requiredConditions: '配用滤纸型号与粉量' },
+      { key: '材质与保温性', explain: '树脂轻便导热慢、陶瓷保温稳、金属升温快', impact: '影响萃取水温稳定度与清洗耐用度', standard: '厂商材质标称', requiredConditions: '预热条件与室温' },
+      { key: '适用容量/规格', explain: '01 号约 1–2 人份，02 号约 2–4 人份；手冲壶看额定容量', impact: '避免小滤杯硬冲大粉量导致溢出与萃取不均', standard: '公称容量', requiredConditions: '粉水比范围' }
+    ],
+    意式咖啡机: [
+      { key: '冲煮头规格', explain: '58mm 商用兼容规格或 51/54mm 家用规格', impact: '决定粉碗、压粉锤、布粉器等配件通用性', standard: '手柄内径毫米', requiredConditions: '粉碗尺寸' },
+      { key: '温控与加热方式', explain: 'PID 控温锅炉、子母锅炉或加热块结构', impact: '决定连续出杯水温稳定性与预热等待时间', standard: '实验室出水温度实测', requiredConditions: '室温与连续出杯间隔' },
+      { key: '泵压与泄压结构', explain: '标称 9 Bar 萃取压力与三通电磁阀泄压', impact: '影响油脂萃取稳定度与取下手柄防烫安全性', standard: '冲煮头压力实测', requiredConditions: '实测点位（泵端 vs 冲煮头）' }
+    ],
+    慢跑鞋: [
+      { key: '中底类型', explain: '无碳板缓震泡棉 vs 嵌入式尼龙/碳板', impact: '决定缓震容错度与对小腿/足底肌力要求', standard: '厂商中底结构标称', requiredConditions: '跑者体重与配速区间' },
+      { key: '前后掌落差', explain: '后跟与前掌中底厚度差（Drop，单位 mm）', impact: '8–10mm 对后跟落地新手更友好，低落差更吃跟腱力量', standard: '同尺码静态栈高差', requiredConditions: '测量尺码（如 US 9 / EU 42.5）' },
+      { key: '单只重量', explain: '标准测试码单只鞋重', impact: '影响长距离抬腿负担与缓震材料厚度取舍', standard: '同尺码单只称重', requiredConditions: '参考尺码' }
     ]
   },
 
@@ -1268,7 +1367,7 @@ window.R2P_DATA = {
       demandLevel: '入门人文定焦',
       upgradeNote: '相比套机变焦头，f/1.7 大光圈在室内与夜景进光量提升约 4 倍、仅重 135g；代价是不能变焦，构图需靠走动。',
       image: 'assets/photo4.webp',
-      summary: '等效 36mm 经典人文焦段，仅 135g 极轻便，Z30 挂机绝配（参考价 ¥2,000）。',
+      summary: '等效 36mm 经典人文焦段，仅 135g 极轻便，Z30 挂机绝配（官网发行价 ¥2,500 · 官网常规售价 ¥2,000）。',
       safetyReminder: '仅适配尼康 Z 卡口机身，塑料卡口安装时勿蛮力硬拧。',
       wikiTerms: ['focal-length'],
       mount: 'Nikon-Z',
@@ -1350,6 +1449,32 @@ window.R2P_DATA = {
           history: [
             { date: '12-13', jd: 2129 }
           ]
+        },
+        {
+          id: 'z-mount-channel-only',
+          label: 'Z卡口 · 渠道限定礼盒版（仅渠道参考价）',
+          scopeNote: '渠道限定礼盒版本：暂无官网发行价或官网常规售价，仅有渠道静态样本，不参与列表预算筛选与方案预算估算',
+          variantSpecs: { 卡口: 'Nikon Z', 重量: '135g（另附礼盒收纳袋）' },
+          officialPricing: {
+            launchPrice: null,
+            regularPrice: null,
+            versionDisputed: false
+          },
+          hasVariantReview: false,
+          skus: [
+            {
+              skuId: 'jd-z24-gift',
+              channel: 'jd',
+              store: '尼康授权渠道礼盒专营店',
+              rawTitle: '尼康 Z DX 24mm f/1.7 定焦镜头 渠道限定礼盒版',
+              shipping: '包邮',
+              inStock: true,
+              quotes: [
+                { kind: 'public', label: '渠道静态常规价', price: 2000, condition: '无门槛常规标价（非实时，仅商品页渠道对照）', observedAt: '2026-12-13 15:40', expired: false }
+              ]
+            }
+          ],
+          history: []
         }
       ]
     },
@@ -2293,6 +2418,2388 @@ window.R2P_DATA = {
           ]
         }
       ]
+    },
+    /* ===== Photography Sample Catalog (2026-12-22: 10 bodies + 5 lenses + 5 accessories, 32 isolated sample prices) ===== */
+    {
+      "id": "cam-sony-a7m4",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "SONY 索尼",
+      "model": "α7 IV · ILCE-7M4",
+      "name": "索尼 α7 IV · ILCE-7M4 微单机身",
+      "demandLevel": "全画幅均衡主力",
+      "upgradeNote": "选购分析：双卡利于活动备份，广角视频要考虑裁切。本表原生搭配 FE 24–70mm F2.8 GM II · SEL2470GM2 合计约 1353 g（仅含工作机身与镜头）；电池适配 NP-FZ100；支持索尼热靴闪光灯（如 V1Pro S）与 SD UHS-II 卡槽（高码率模式须按说明书核对 CFexpress Type A/SD 要求）。",
+      "image": "assets/photo1.webp",
+      "summary": "全画幅 E卡口 · 33MP · 工作重约658g（含电池及一张卡）。双卡利于活动备份，广角视频要考虑裁切。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Sony-E",
+      "scenarios": [
+        "活动拍摄",
+        "旅行轻装",
+        "视频创作"
+      ],
+      "weightGrams": 658,
+      "confirmedAliases": [
+        "α7 IV",
+        "A7M4",
+        "A7 IV",
+        "Alpha 7 IV",
+        "ILCE-7M4",
+        "索尼 α7 IV",
+        "索尼 A7M4",
+        "索尼 ILCE-7M4"
+      ],
+      "compatMeta": {
+        "batteryModel": "NP-FZ100",
+        "hotshoeBrand": "Sony",
+        "hasSdSlot": true,
+        "hasCfexpress": true,
+        "slotSpec": "A/SD 共槽 + SD",
+        "workingWeightG": 658,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.sony.com.cn/content/sonyportal/zh-cn/cms/newscenter/product/2021/20211022-1.html.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7m4/specifications"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "背照式 CMOS",
+        "有效像素": "33 MP（最大照片 7008×4672 px）",
+        "镜头卡口": "E 卡口（Sony-E）",
+        "常规ISO（静态）": "100–51200（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "759 相位点（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴 5.5档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "10 Hi+；RAW压缩方式影响速度（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "4K60 10bit 4:2:2（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "60p 仅 Super 35",
+        "视频曲线": "S-Log3",
+        "EVF取景器": "369 万点",
+        "屏幕与翻转": "104 侧翻 万点",
+        "卡槽规格": "A/SD 共槽 + SD（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "NP-FZ100",
+        "机身重量": "约 658 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 131.3×96.4×79.8 mm（约值）",
+        "选购说明（分析）": "双卡利于活动备份，广角视频要考虑裁切",
+        "待核与口径提示": "部分字段依据官网/发布稿搜索摘要整理，未逐项实测（待核）；连拍 10 fps 为 Hi+ 特定设置上限且受 RAW 压缩方式、对焦与缓存影响；五轴 5.5 档为厂商指定条件；4K60 仅 Super 35；2 条价格样本均为国补/会员返现活动历史记录。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 背照式 CMOS 33MP · E卡口 · 卡槽 A/SD 共槽 + SD · 电池 NP-FZ100",
+          "detail": "https://www.sony.com.cn/content/sonyportal/zh-cn/cms/newscenter/product/2021/20211022-1.html.html；https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7m4/specifications",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "部分字段依据官网/发布稿搜索摘要整理，未逐项实测（待核）；连拍 10 fps 为 Hi+ 特定设置上限且受 RAW 压缩方式、对焦与缓存影响；五轴 5.5 档为厂商指定条件；4K60 仅 Super 35；2 条价格样本均为国补/会员返现活动历史记录。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "双卡利于活动备份，广角视频要考虑裁切。本表原生搭配 FE 24–70mm F2.8 GM II · SEL2470GM2 合计约 1353 g（仅含工作机身与镜头）；电池适配 NP-FZ100；支持索尼热靴闪光灯（如 V1Pro S）与 SD UHS-II 卡槽（高码率模式须按说明书核对 CFexpress Type A/SD 要求）。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 658 g（含电池及一张卡，不含镜头）· 131.3×96.4×79.8 mm",
+        "material": "全画幅 背照式 CMOS（33MP · 机身防抖：五轴 5.5档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 FE 24–70mm F2.8 GM II · SEL2470GM2 合计约 1353 g（仅含工作机身与镜头）；电池适配 NP-FZ100；支持索尼热靴闪光灯（如 V1Pro S）与 SD UHS-II 卡槽（高码率模式须按说明书核对 CFexpress Type A/SD 要求）。",
+        "fitFor": "全画幅均衡主力 · 双卡利于活动备份，广角视频要考虑裁切",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥10552.41–10557.66），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（E卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：α7 IV · ILCE-7M4 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "α7 IV · ILCE-7M4 单机身",
+            "卡口": "Sony-E",
+            "适配电池型号": "NP-FZ100",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "10552.41–10557.66",
+          "samplePrices": [
+            {
+              "amount": 10552.41,
+              "nature": "补贴/满减历史样本",
+              "condition": "京东满减国补",
+              "timeClue": "2 months ago",
+              "url": "https://dcdv.zol.com.cn/1260/12600342_all.html",
+              "sourceTitle": "索尼A7M4单机身直降2766元（全文）_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 10557.66,
+              "nature": "补贴/满减历史样本",
+              "condition": "首购会员国补及返现",
+              "timeClue": "6 months ago",
+              "url": "https://dcdv.zol.com.cn/1188/11886854.html",
+              "sourceTitle": "索尼A7 IV单机身直降2511元_数码影音-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-sony-a7cm2",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "SONY 索尼",
+      "model": "α7C II · ILCE-7CM2",
+      "name": "索尼 α7C II · ILCE-7CM2 微单机身",
+      "demandLevel": "全画幅轻量旅行",
+      "upgradeNote": "选购分析：单卡，旅行减重；不同地区标重约514–515g。本表原生搭配 FE 24–70mm F2.8 GM II · SEL2470GM2 合计约 1209 g（仅含工作机身与镜头）；电池适配 NP-FZ100；单 SD UHS-II 卡槽。",
+      "image": "assets/photo3.webp",
+      "summary": "全画幅 E卡口 · 33MP · 工作重约514g（含电池及一张卡）。单卡，旅行减重；不同地区标重约514–515g。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Sony-E",
+      "scenarios": [
+        "旅行轻装",
+        "日常扫街",
+        "视频创作"
+      ],
+      "weightGrams": 514,
+      "confirmedAliases": [
+        "α7C II",
+        "A7C2",
+        "A7C II",
+        "Alpha 7C II",
+        "ILCE-7CM2",
+        "索尼 α7C II",
+        "索尼 ILCE-7CM2"
+      ],
+      "compatMeta": {
+        "batteryModel": "NP-FZ100",
+        "hotshoeBrand": "Sony",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD",
+        "workingWeightG": 514,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.sony.com.cn/content/sonyportal/zh-cn/cms/newscenter/product/2023/20230830-1.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7cm2/specifications"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "背照式 CMOS",
+        "有效像素": "33 MP（最大照片 7008×4672 px）",
+        "镜头卡口": "E 卡口（Sony-E）",
+        "常规ISO（静态）": "100–51200（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "759 相位点（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴 7档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "10 Hi+（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "4K60 10bit 4:2:2（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "60p 仅 Super 35",
+        "视频曲线": "S-Log3",
+        "EVF取景器": "236 万点",
+        "屏幕与翻转": "104 侧翻 万点",
+        "卡槽规格": "SD（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "NP-FZ100",
+        "机身重量": "约 514 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 124×71.1×63.4 mm（约值）",
+        "选购说明（分析）": "单卡，旅行减重；不同地区标重约514–515g",
+        "待核与口径提示": "[口径差异·待核] 不同地区官方标重存在约 514–515 g 差异（待核）；部分字段依据搜索摘要整理未逐项实测（待核）；五轴 7 档与 10 fps Hi+ 均为特定条件上限；4K60 仅 Super 35；2 条价格样本为京东黑机历史促销/特惠。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 背照式 CMOS 33MP · E卡口 · 卡槽 SD · 电池 NP-FZ100",
+          "detail": "https://www.sony.com.cn/content/sonyportal/zh-cn/cms/newscenter/product/2023/20230830-1.html；https://www.sony.com/electronics/support/e-mount-body-ilce-7-series/ilce-7cm2/specifications",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[口径差异·待核] 不同地区官方标重存在约 514–515 g 差异（待核）；部分字段依据搜索摘要整理未逐项实测（待核）；五轴 7 档与 10 fps Hi+ 均为特定条件上限；4K60 仅 Super 35；2 条价格样本为京东黑机历史促销/特惠。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "单卡，旅行减重；不同地区标重约514–515g。本表原生搭配 FE 24–70mm F2.8 GM II · SEL2470GM2 合计约 1209 g（仅含工作机身与镜头）；电池适配 NP-FZ100；单 SD UHS-II 卡槽。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 514 g（含电池及一张卡，不含镜头）· 124×71.1×63.4 mm",
+        "material": "全画幅 背照式 CMOS（33MP · 机身防抖：五轴 7档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 FE 24–70mm F2.8 GM II · SEL2470GM2 合计约 1209 g（仅含工作机身与镜头）；电池适配 NP-FZ100；单 SD UHS-II 卡槽。",
+        "fitFor": "全画幅轻量旅行 · 单卡，旅行减重；不同地区标重约514–515g",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥11048–11129），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（E卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：α7C II · ILCE-7CM2 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "α7C II · ILCE-7CM2 单机身",
+            "卡口": "Sony-E",
+            "适配电池型号": "NP-FZ100",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "11048–11129",
+          "samplePrices": [
+            {
+              "amount": 11048,
+              "nature": "历史促销/活动价样本",
+              "condition": "京东黑机特惠",
+              "timeClue": "2026-06-06",
+              "url": "https://dcdv.zol.com.cn/1193/11937042.html",
+              "sourceTitle": "索尼Alpha 7C II相机京东特惠仅11048元_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 11129,
+              "nature": "历史促销/活动价样本",
+              "condition": "京东黑机促销",
+              "timeClue": "8 months ago",
+              "url": "https://dcdv.zol.com.cn/1160/11607580.html",
+              "sourceTitle": "索尼Alpha 7C II黑机促销，到手11129元_数码影音-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-canon-r6ii",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "Canon 佳能",
+      "model": "EOS R6 Mark II",
+      "name": "佳能 EOS R6 Mark II 微单机身",
+      "demandLevel": "全画幅高速全能",
+      "upgradeNote": "选购分析：双卡和机身防抖利于手持活动拍摄。本表原生搭配 RF50mm F1.8 STM 合计约 830 g（仅含工作机身与镜头）；双 SD UHS-II 卡槽；电池为 LP-E6NH（不适配索尼 NP-FZ100）；非索尼热靴（不适配神牛 V1Pro S 索尼热靴版）。",
+      "image": "assets/photo0.webp",
+      "summary": "全画幅 RF卡口 · 24.2MP · 工作重约670g（含电池及一张卡）。双卡和机身防抖利于手持活动拍摄。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Canon-RF",
+      "scenarios": [
+        "活动拍摄",
+        "人像追焦",
+        "视频创作"
+      ],
+      "weightGrams": 670,
+      "confirmedAliases": [
+        "EOS R6 Mark II",
+        "R6 Mark II",
+        "R6 II",
+        "R62",
+        "佳能 EOS R6 Mark II",
+        "佳能 R6 II"
+      ],
+      "compatMeta": {
+        "batteryModel": "LP-E6NH",
+        "hotshoeBrand": "Canon",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD ×2",
+        "workingWeightG": 670,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.canon.com.cn/product/r6ii/spec.html"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "CMOS",
+        "有效像素": "24.2 MP（最大照片 6000×4000 px）",
+        "镜头卡口": "RF 卡口（Canon-RF）",
+        "常规ISO（静态）": "100–102400（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "全像素双核 II；自动最多1053区（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴；协同最高8档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "12 机械 / 40 电子（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "4K60 6K超采样（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "支持全宽60p",
+        "视频曲线": "Canon Log 3",
+        "EVF取景器": "369 万点",
+        "屏幕与翻转": "162 侧翻 万点",
+        "卡槽规格": "SD ×2（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "LP-E6NH",
+        "机身重量": "约 670 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 138.4×98.4×88.4 mm（约值）",
+        "选购说明（分析）": "双卡和机身防抖利于手持活动拍摄",
+        "待核与口径提示": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；防抖协同最高 8 档依赖特定镜头与厂商条件，不能跨品牌直接排名；12 机械 / 40 电子为特定模式上限；2 条价格样本跨地区与叠补条件。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 CMOS 24.2MP · RF卡口 · 卡槽 SD ×2 · 电池 LP-E6NH",
+          "detail": "https://www.canon.com.cn/product/r6ii/spec.html",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；防抖协同最高 8 档依赖特定镜头与厂商条件，不能跨品牌直接排名；12 机械 / 40 电子为特定模式上限；2 条价格样本跨地区与叠补条件。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "双卡和机身防抖利于手持活动拍摄。本表原生搭配 RF50mm F1.8 STM 合计约 830 g（仅含工作机身与镜头）；双 SD UHS-II 卡槽；电池为 LP-E6NH（不适配索尼 NP-FZ100）；非索尼热靴（不适配神牛 V1Pro S 索尼热靴版）。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 670 g（含电池及一张卡，不含镜头）· 138.4×98.4×88.4 mm",
+        "material": "全画幅 CMOS（24.2MP · 机身防抖：五轴；协同最高8档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 RF50mm F1.8 STM 合计约 830 g（仅含工作机身与镜头）；双 SD UHS-II 卡槽；电池为 LP-E6NH（不适配索尼 NP-FZ100）；非索尼热靴（不适配神牛 V1Pro S 索尼热靴版）。",
+        "fitFor": "全画幅高速全能 · 双卡和机身防抖利于手持活动拍摄",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥10299–11000），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（RF卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：EOS R6 Mark II 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "EOS R6 Mark II 单机身",
+            "卡口": "Canon-RF",
+            "适配电池型号": "LP-E6NH",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "10299–11000",
+          "samplePrices": [
+            {
+              "amount": 10299,
+              "nature": "补贴/满减历史样本",
+              "condition": "南京叠补",
+              "timeClue": "2 months ago",
+              "url": "https://price.zol.com.cn/1260/12608460.html",
+              "sourceTitle": "南京零阻力数码：佳能EOS R6 Mark II国庆节假日特价10299元，国补省补区补+双十一叠加-佳能 EOS R6 Mark II_南",
+              "needsCheck": false
+            },
+            {
+              "amount": 11000,
+              "nature": "历史地区特价样本",
+              "condition": "沈阳特价",
+              "timeClue": "1.1 years ago",
+              "url": "https://dcdv.zol.com.cn/1073/10731929_all.html",
+              "sourceTitle": "佳能 EOS R6 Mark II单机特价11000元（全文）-佳能 EOS R6 Mark II_沈阳数码相机行情-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-canon-r8",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "Canon 佳能",
+      "model": "EOS R8",
+      "name": "佳能 EOS R8 微单机身",
+      "demandLevel": "全画幅轻量入门",
+      "upgradeNote": "选购分析：轻量全幅，搭配无IS定焦时照片无光学防抖。本表原生搭配 RF50mm F1.8 STM 合计约 621 g（仅含工作机身与镜头）；注意机身无五轴防抖且 RF50mm F1.8 STM 无光学防抖，弱光拍摄须留意安全快门；单 SD 卡槽；电池为 LP-E17。",
+      "image": "assets/photo2.webp",
+      "summary": "全画幅 RF卡口 · 24.2MP · 工作重约461g（含电池及一张卡）。轻量全幅，搭配无IS定焦时照片无光学防抖。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Canon-RF",
+      "scenarios": [
+        "旅行轻装",
+        "日常扫街",
+        "视频创作"
+      ],
+      "weightGrams": 461,
+      "confirmedAliases": [
+        "EOS R8",
+        "R8",
+        "佳能 EOS R8",
+        "佳能 R8"
+      ],
+      "compatMeta": {
+        "batteryModel": "LP-E17",
+        "hotshoeBrand": "Canon",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD",
+        "workingWeightG": 461,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://m.canon.com.cn/product/r8/spec.html"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "CMOS",
+        "有效像素": "24.2 MP（最大照片 6000×4000 px）",
+        "镜头卡口": "RF 卡口（Canon-RF）",
+        "常规ISO（静态）": "100–102400（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "全像素双核 II；自动最多1053区（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "无；支持镜头IS与短片数码防抖（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "6 电子前帘 / 40 电子（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "4K60 6K超采样（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "支持全宽60p",
+        "视频曲线": "Canon Log 3",
+        "EVF取景器": "236 万点",
+        "屏幕与翻转": "162 侧翻 万点",
+        "卡槽规格": "SD（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "LP-E17",
+        "机身重量": "约 461 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 132.5×86.1×70 mm（约值）",
+        "选购说明（分析）": "轻量全幅，搭配无IS定焦时照片无光学防抖",
+        "待核与口径提示": "[价格日期未明·待核] 2 条 ZOL 列表价格样本均「发布日期未明」，时效与可购性待核；仅单一移动规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；无全机械快门（6 fps 为电子前帘上限）。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 CMOS 24.2MP · RF卡口 · 卡槽 SD · 电池 LP-E17",
+          "detail": "https://m.canon.com.cn/product/r8/spec.html",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[价格日期未明·待核] 2 条 ZOL 列表价格样本均「发布日期未明」，时效与可购性待核；仅单一移动规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；无全机械快门（6 fps 为电子前帘上限）。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "轻量全幅，搭配无IS定焦时照片无光学防抖。本表原生搭配 RF50mm F1.8 STM 合计约 621 g（仅含工作机身与镜头）；注意机身无五轴防抖且 RF50mm F1.8 STM 无光学防抖，弱光拍摄须留意安全快门；单 SD 卡槽；电池为 LP-E17。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 461 g（含电池及一张卡，不含镜头）· 132.5×86.1×70 mm",
+        "material": "全画幅 CMOS（24.2MP · 机身防抖：无；支持镜头IS与短片数码防抖）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 RF50mm F1.8 STM 合计约 621 g（仅含工作机身与镜头）；注意机身无五轴防抖且 RF50mm F1.8 STM 无光学防抖，弱光拍摄须留意安全快门；单 SD 卡槽；电池为 LP-E17。",
+        "fitFor": "全画幅轻量入门 · 轻量全幅，搭配无IS定焦时照片无光学防抖",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥8299–8419），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（RF卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：EOS R8 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "EOS R8 单机身",
+            "卡口": "Canon-RF",
+            "适配电池型号": "LP-E17",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "8299–8419",
+          "samplePrices": [
+            {
+              "amount": 8299,
+              "nature": "历史列表价（日期未明·待核）",
+              "condition": "单机官方标配列表",
+              "timeClue": "发布日期未明",
+              "url": "https://detail.zol.com.cn/digital_camera/index1453970.shtml",
+              "sourceTitle": "佳能EOSR8报价_佳能EOSR8参数_图片_口碑-ZOL中关村在线",
+              "needsCheck": true
+            },
+            {
+              "amount": 8419,
+              "nature": "历史列表价（日期未明·待核）",
+              "condition": "单机列表",
+              "timeClue": "发布日期未明",
+              "url": "https://detail.zol.com.cn/digital_camera/index1453970.shtml",
+              "sourceTitle": "佳能EOSR8报价_佳能EOSR8参数_图片_口碑-ZOL中关村在线",
+              "needsCheck": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-nikon-z6iii",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "Nikon 尼康",
+      "model": "Z6III",
+      "name": "尼康 Z6III 微单机身",
+      "demandLevel": "全画幅高速混合",
+      "upgradeNote": "选购分析：高速RAW和内录视频；先核卡速。本表原生搭配 NIKKOR Z 40mm f/2 普通版合计约 930 g（仅含工作机身与镜头）；卡槽为 CFexpress Type B/XQD 共槽 + SD UHS-II，6K60 N-RAW 等高码率模式须先核对存储卡规格（SD 卡不能顶替强制 CFexpress 的模式）；电池 EN-EL15c。",
+      "image": "assets/photo1.webp",
+      "summary": "全画幅 Z卡口 · 24.5MP · 工作重约760g（含电池及一张卡）。高速RAW和内录视频；先核卡速。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Nikon-Z",
+      "scenarios": [
+        "活动拍摄",
+        "视频创作",
+        "户外远景"
+      ],
+      "weightGrams": 760,
+      "confirmedAliases": [
+        "Z6III",
+        "Z6 III",
+        "Z6 3",
+        "尼康 Z6III"
+      ],
+      "compatMeta": {
+        "batteryModel": "EN-EL15c",
+        "hotshoeBrand": "Nikon",
+        "hasSdSlot": true,
+        "hasCfexpress": true,
+        "slotSpec": "B/XQD 共槽 + SD",
+        "workingWeightG": 760,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.nikon.com.cn/sc_CN/product/mirrorless/z6iii"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://imaging.nikon.com/imaging/lineup/mirrorless/z6_3/"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "部分堆栈 CMOS",
+        "有效像素": "24.5 MP（最大照片 6048×4032 px）",
+        "镜头卡口": "Z 卡口（Nikon-Z）",
+        "常规ISO（静态）": "100–64000（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "单点273 / 自动区域299点（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴 最高8档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "14 机械 / 20 电子 RAW（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "6K60 N-RAW（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "4K120 采用DX区域",
+        "视频曲线": "N-Log",
+        "EVF取景器": "576 万点",
+        "屏幕与翻转": "210 侧翻 万点",
+        "卡槽规格": "B/XQD 共槽 + SD（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "EN-EL15c",
+        "机身重量": "约 760 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 138.5×101.5×74 mm（约值）",
+        "选购说明（分析）": "高速RAW和内录视频；先核卡速",
+        "待核与口径提示": "部分字段依据搜索摘要整理未逐项实测（待核）；五轴最高 8 档与 14 机械 / 20 电子 RAW 为特定设置上限；4K120 采用 DX 裁切区域；仅 1 条去年沈阳经销商历史特价单点样本。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 部分堆栈 CMOS 24.5MP · Z卡口 · 卡槽 B/XQD 共槽 + SD · 电池 EN-EL15c",
+          "detail": "https://www.nikon.com.cn/sc_CN/product/mirrorless/z6iii；https://imaging.nikon.com/imaging/lineup/mirrorless/z6_3/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "部分字段依据搜索摘要整理未逐项实测（待核）；五轴最高 8 档与 14 机械 / 20 电子 RAW 为特定设置上限；4K120 采用 DX 裁切区域；仅 1 条去年沈阳经销商历史特价单点样本。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "高速RAW和内录视频；先核卡速。本表原生搭配 NIKKOR Z 40mm f/2 普通版合计约 930 g（仅含工作机身与镜头）；卡槽为 CFexpress Type B/XQD 共槽 + SD UHS-II，6K60 N-RAW 等高码率模式须先核对存储卡规格（SD 卡不能顶替强制 CFexpress 的模式）；电池 EN-EL15c。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 760 g（含电池及一张卡，不含镜头）· 138.5×101.5×74 mm",
+        "material": "全画幅 部分堆栈 CMOS（24.5MP · 机身防抖：五轴 最高8档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 NIKKOR Z 40mm f/2 普通版合计约 930 g（仅含工作机身与镜头）；卡槽为 CFexpress Type B/XQD 共槽 + SD UHS-II，6K60 N-RAW 等高码率模式须先核对存储卡规格（SD 卡不能顶替强制 CFexpress 的模式）；电池 EN-EL15c。",
+        "fitFor": "全画幅高速混合 · 高速RAW和内录视频；先核卡速",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/促销/补贴样本（观察值 ¥11500），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（Z卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：Z6III 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 1 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "Z6III 单机身",
+            "卡口": "Nikon-Z",
+            "适配电池型号": "EN-EL15c",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "11500",
+          "samplePrices": [
+            {
+              "amount": 11500,
+              "nature": "历史地区特价样本",
+              "condition": "沈阳经销商特价",
+              "timeClue": "last year",
+              "url": "https://dcdv.zol.com.cn/1110/11105234.html",
+              "sourceTitle": "沈阳 尼康 Z6III单机 特价11500元-尼康 Z6III_沈阳数码相机行情-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-nikon-z5ii",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "Nikon 尼康",
+      "model": "Z5II",
+      "name": "尼康 Z5II 微单机身",
+      "demandLevel": "全画幅双卡进阶",
+      "upgradeNote": "选购分析：双SD便于备份，广角视频留意视角。本表原生搭配 NIKKOR Z 40mm f/2 普通版合计约 870 g（仅含工作机身与镜头）；双 SD UHS-II 卡槽便于活动备份；电池 EN-EL15c。",
+      "image": "assets/photo3.webp",
+      "summary": "全画幅 Z卡口 · 24.5MP · 工作重约700g（含电池及一张卡）。双SD便于备份，广角视频留意视角。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Nikon-Z",
+      "scenarios": [
+        "旅行轻装",
+        "活动拍摄",
+        "日常扫街"
+      ],
+      "weightGrams": 700,
+      "confirmedAliases": [
+        "Z5II",
+        "Z5 II",
+        "Z5 2",
+        "尼康 Z5II"
+      ],
+      "compatMeta": {
+        "batteryModel": "EN-EL15c",
+        "hotshoeBrand": "Nikon",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD ×2",
+        "workingWeightG": 700,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.nikon.com.cn/sc_CN/product/mirrorless/z5ii"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://imaging.nikon.com/imaging/lineup/mirrorless/z5_2/"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "背照式 CMOS",
+        "有效像素": "24.5 MP（最大照片 6048×4032 px）",
+        "镜头卡口": "Z 卡口（Nikon-Z）",
+        "常规ISO（静态）": "100–64000（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "单点 AF 273点（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴 中央最高7.5档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "14 高速连拍扩展；C30为JPEG（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "4K30 全宽（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "60p 约1.5倍裁切",
+        "视频曲线": "N-Log",
+        "EVF取景器": "369 万点",
+        "屏幕与翻转": "210 侧翻 万点",
+        "卡槽规格": "SD ×2（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "EN-EL15c",
+        "机身重量": "约 700 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 134×100.5×72 mm（约值）",
+        "选购说明（分析）": "双SD便于备份，广角视频留意视角",
+        "待核与口径提示": "部分字段依据搜索摘要整理未逐项实测（待核）；C30 高速连拍仅限 JPEG，14 fps 为高速连拍扩展条件；五轴中央最高 7.5 档为厂商指定条件；4K60 约 1.5 倍裁切；仅 1 条单机活动价单点样本。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 背照式 CMOS 24.5MP · Z卡口 · 卡槽 SD ×2 · 电池 EN-EL15c",
+          "detail": "https://www.nikon.com.cn/sc_CN/product/mirrorless/z5ii；https://imaging.nikon.com/imaging/lineup/mirrorless/z5_2/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "部分字段依据搜索摘要整理未逐项实测（待核）；C30 高速连拍仅限 JPEG，14 fps 为高速连拍扩展条件；五轴中央最高 7.5 档为厂商指定条件；4K60 约 1.5 倍裁切；仅 1 条单机活动价单点样本。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "双SD便于备份，广角视频留意视角。本表原生搭配 NIKKOR Z 40mm f/2 普通版合计约 870 g（仅含工作机身与镜头）；双 SD UHS-II 卡槽便于活动备份；电池 EN-EL15c。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 700 g（含电池及一张卡，不含镜头）· 134×100.5×72 mm",
+        "material": "全画幅 背照式 CMOS（24.5MP · 机身防抖：五轴 中央最高7.5档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 NIKKOR Z 40mm f/2 普通版合计约 870 g（仅含工作机身与镜头）；双 SD UHS-II 卡槽便于活动备份；电池 EN-EL15c。",
+        "fitFor": "全画幅双卡进阶 · 双SD便于备份，广角视频留意视角",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/促销/补贴样本（观察值 ¥7904），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（Z卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：Z5II 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 1 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "Z5II 单机身",
+            "卡口": "Nikon-Z",
+            "适配电池型号": "EN-EL15c",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "7904",
+          "samplePrices": [
+            {
+              "amount": 7904,
+              "nature": "历史促销/活动价样本",
+              "condition": "单机活动价",
+              "timeClue": "last week",
+              "url": "https://jd.zol.com.cn/1282/12828867.html",
+              "sourceTitle": "尼康Z5II全画幅微单机身特惠到手仅7904元_尼康 Z5II_家电导购-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-fuji-xt5",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "FUJIFILM 富士",
+      "model": "X-T5",
+      "name": "富士 X-T5 微单机身",
+      "demandLevel": "APS-C 高像素静态主力",
+      "upgradeNote": "选购分析：像素高便于后期裁图，屏幕不朝前。本表原生搭配 XF35mmF2 R WR 合计约 727 g（仅含工作机身与镜头）；三向翻折屏不朝前（不适合自拍监看）；双 SD UHS-II 卡槽；电池 NP-W235。",
+      "image": "assets/photo4.webp",
+      "summary": "APS-C X卡口 · 40.2MP · 工作重约557g（含电池及一张卡）。像素高便于后期裁图，屏幕不朝前。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Fujifilm-X",
+      "scenarios": [
+        "日常扫街",
+        "旅行轻装",
+        "户外远景"
+      ],
+      "weightGrams": 557,
+      "confirmedAliases": [
+        "X-T5",
+        "XT5",
+        "富士 X-T5"
+      ],
+      "compatMeta": {
+        "batteryModel": "NP-W235",
+        "hotshoeBrand": "Fujifilm",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD ×2",
+        "workingWeightG": 557,
+        "sensorFormat": "APS-C"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.fujifilm-x.com/zh-cn/products/cameras/x-t5/specifications/"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "APS-C",
+        "传感器": "X-Trans CMOS 5 HR 背照式",
+        "有效像素": "40.2 MP（最大照片 7728×5152 px）",
+        "镜头卡口": "X 卡口（Fujifilm-X）",
+        "常规ISO（静态）": "125–12800（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "混合 AF；最多425个可选点（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴 7档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "15 机械 / 20 电子1.29倍裁切（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "6.2K30 10bit（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "4K60 约1.14倍裁切",
+        "视频曲线": "F-Log2",
+        "EVF取景器": "369 万点",
+        "屏幕与翻转": "184 三向翻折 万点",
+        "卡槽规格": "SD ×2（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "NP-W235",
+        "机身重量": "约 557 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 129.5×91×63.8 mm（约值）",
+        "选购说明（分析）": "像素高便于后期裁图，屏幕不朝前",
+        "待核与口径提示": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；20 fps 电子连拍存在 1.29 倍裁切，4K60 约 1.14 倍裁切；常规静态 ISO 125–12800 不含扩展；2 条价格样本跨度约 2.5 年。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "APS-C X-Trans CMOS 5 HR 背照式 40.2MP · X卡口 · 卡槽 SD ×2 · 电池 NP-W235",
+          "detail": "https://www.fujifilm-x.com/zh-cn/products/cameras/x-t5/specifications/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；20 fps 电子连拍存在 1.29 倍裁切，4K60 约 1.14 倍裁切；常规静态 ISO 125–12800 不含扩展；2 条价格样本跨度约 2.5 年。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "像素高便于后期裁图，屏幕不朝前。本表原生搭配 XF35mmF2 R WR 合计约 727 g（仅含工作机身与镜头）；三向翻折屏不朝前（不适合自拍监看）；双 SD UHS-II 卡槽；电池 NP-W235。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 557 g（含电池及一张卡，不含镜头）· 129.5×91×63.8 mm",
+        "material": "APS-C X-Trans CMOS 5 HR 背照式（40.2MP · 机身防抖：五轴 7档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 XF35mmF2 R WR 合计约 727 g（仅含工作机身与镜头）；三向翻折屏不朝前（不适合自拍监看）；双 SD UHS-II 卡槽；电池 NP-W235。",
+        "fitFor": "APS-C 高像素静态主力 · 像素高便于后期裁图，屏幕不朝前",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥9690–10899），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（X卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：X-T5 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "X-T5 单机身",
+            "卡口": "Fujifilm-X",
+            "适配电池型号": "NP-W235",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "9690–10899",
+          "samplePrices": [
+            {
+              "amount": 9690,
+              "nature": "历史促销/活动价样本",
+              "condition": "黑机限时活动",
+              "timeClue": "2 months ago",
+              "url": "https://dcdv.zol.com.cn/1259/12596734_all.html",
+              "sourceTitle": "富士X-T5微单限时特惠到手仅9690元（全文）_富士 X-T5_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 10899,
+              "nature": "历史地区特价样本",
+              "condition": "北京历史特价",
+              "timeClue": "2.5 years ago",
+              "url": "https://dcdv.zol.com.cn/881/8811489.html",
+              "sourceTitle": "富士 XT5/X-T5 单机身 价格 10899_富士 X-T5_数码影音报价-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-fuji-xs20",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "FUJIFILM 富士",
+      "model": "X-S20",
+      "name": "富士 X-S20 微单机身",
+      "demandLevel": "APS-C 轻便图文视频",
+      "upgradeNote": "选购分析：可自拍，开放画幅方便横竖二次构图。本表原生搭配 XF35mmF2 R WR 合计约 661 g（仅含工作机身与镜头）；侧翻屏支持自拍，6.2K30 3:2 开放画幅便于横竖二次构图；单 SD UHS-II 卡槽；电池 NP-W235。",
+      "image": "assets/photo5.webp",
+      "summary": "APS-C X卡口 · 26.1MP · 工作重约491g（含电池及一张卡）。可自拍，开放画幅方便横竖二次构图。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Fujifilm-X",
+      "scenarios": [
+        "旅行轻装",
+        "视频创作",
+        "日常扫街"
+      ],
+      "weightGrams": 491,
+      "confirmedAliases": [
+        "X-S20",
+        "XS20",
+        "富士 X-S20"
+      ],
+      "compatMeta": {
+        "batteryModel": "NP-W235",
+        "hotshoeBrand": "Fujifilm",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD",
+        "workingWeightG": 491,
+        "sensorFormat": "APS-C"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.fujifilm-x.com/zh-cn/products/cameras/x-s20/specifications/"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "APS-C",
+        "传感器": "X-Trans CMOS 4 背照式",
+        "有效像素": "26.1 MP（最大照片 6240×4160 px）",
+        "镜头卡口": "X 卡口（Fujifilm-X）",
+        "常规ISO（静态）": "160–12800（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "混合 AF；最多425个可选点（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴 7档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "8 机械 / 20 电子 / 30 电子1.25倍（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "6.2K30 3:2（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "4K60 约1.18倍裁切",
+        "视频曲线": "F-Log2",
+        "EVF取景器": "236 万点",
+        "屏幕与翻转": "184 侧翻 万点",
+        "卡槽规格": "SD（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "NP-W235",
+        "机身重量": "约 491 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 127.7×85.1×65.4 mm（约值）",
+        "选购说明（分析）": "可自拍，开放画幅方便横竖二次构图",
+        "待核与口径提示": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；30 fps 电子连拍存在 1.25 倍裁切，4K60 约 1.18 倍裁切；价格样本距今 2–3 年且含经销商以旧换新置换宣传（附条件，待核）。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "APS-C X-Trans CMOS 4 背照式 26.1MP · X卡口 · 卡槽 SD · 电池 NP-W235",
+          "detail": "https://www.fujifilm-x.com/zh-cn/products/cameras/x-s20/specifications/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；30 fps 电子连拍存在 1.25 倍裁切，4K60 约 1.18 倍裁切；价格样本距今 2–3 年且含经销商以旧换新置换宣传（附条件，待核）。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "可自拍，开放画幅方便横竖二次构图。本表原生搭配 XF35mmF2 R WR 合计约 661 g（仅含工作机身与镜头）；侧翻屏支持自拍，6.2K30 3:2 开放画幅便于横竖二次构图；单 SD UHS-II 卡槽；电池 NP-W235。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 491 g（含电池及一张卡，不含镜头）· 127.7×85.1×65.4 mm",
+        "material": "APS-C X-Trans CMOS 4 背照式（26.1MP · 机身防抖：五轴 7档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 XF35mmF2 R WR 合计约 661 g（仅含工作机身与镜头）；侧翻屏支持自拍，6.2K30 3:2 开放画幅便于横竖二次构图；单 SD UHS-II 卡槽；电池 NP-W235。",
+        "fitFor": "APS-C 轻便图文视频 · 可自拍，开放画幅方便横竖二次构图",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥6999–8199），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（X卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：X-S20 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "X-S20 单机身",
+            "卡口": "Fujifilm-X",
+            "适配电池型号": "NP-W235",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "6999–8199",
+          "samplePrices": [
+            {
+              "amount": 6999,
+              "nature": "历史地区特价样本",
+              "condition": "北京特价",
+              "timeClue": "3.0 years ago",
+              "url": "https://dcdv.zol.com.cn/845/8455303.html",
+              "sourceTitle": "富士X-S20 单机身数码相机北京6999元_富士 X-S20_数码影音报价-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 8199,
+              "nature": "附条件置换宣传样本",
+              "condition": "经销商置换宣传",
+              "timeClue": "2.0 years ago",
+              "url": "https://dcdv.zol.com.cn/935/9350806.html",
+              "sourceTitle": "富士 X-S20（单机身）支持置换以旧换新_富士 X-S20_数码影音报价-中关村在线",
+              "needsCheck": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-panasonic-s5m2",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "Panasonic 松下",
+      "model": "LUMIX DC-S5M2",
+      "name": "松下 LUMIX DC-S5M2 微单机身",
+      "demandLevel": "全画幅视频混合主力",
+      "upgradeNote": "选购分析：主动散热，长录需核环境和模式。本表原生搭配 LUMIX S 50mm F1.8 · S-S50 合计约 1040 g（仅含工作机身与镜头）；L 卡口全画幅；双 SD UHS-II 卡槽；电池 DMW-BLK22。",
+      "image": "assets/photo6.webp",
+      "summary": "全画幅 L卡口 · 24.2MP · 工作重约740g（含电池及一张卡）。主动散热，长录需核环境和模式。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "L-Mount",
+      "scenarios": [
+        "视频创作",
+        "活动拍摄",
+        "旅行轻装"
+      ],
+      "weightGrams": 740,
+      "confirmedAliases": [
+        "LUMIX DC-S5M2",
+        "DC-S5M2",
+        "S5M2",
+        "S5II",
+        "S5 II",
+        "LUMIX S5II",
+        "松下 DC-S5M2",
+        "松下 S5M2",
+        "松下 S5II"
+      ],
+      "compatMeta": {
+        "batteryModel": "DMW-BLK22",
+        "hotshoeBrand": "Panasonic",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD ×2",
+        "workingWeightG": 740,
+        "sensorFormat": "全画幅"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://consumer.panasonic.cn/product/cameras-camcorders/lumix-series/lumix-s-series/dc-s5m2gk.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.panasonic.com/my/consumer/camera-camcorder/lumix-s-series-full-frame-cameras-learn/technology/lumix-s5ii-special-features/ready-for-the-most-ambitious-shoots.html"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "全画幅",
+        "传感器": "CMOS",
+        "有效像素": "24.2 MP（最大照片 6000×4000 px）",
+        "镜头卡口": "L 卡口（L-Mount）",
+        "常规ISO（静态）": "100–51200（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "相位混合 AF 779区（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴5档；协同6.5档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "9 机械AFS / 7 AFC / 30 电子（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "6K30 3:2（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "4K60 APS-C区域",
+        "视频曲线": "V-Log",
+        "EVF取景器": "368 万点",
+        "屏幕与翻转": "184 侧翻 万点",
+        "卡槽规格": "SD ×2（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "DMW-BLK22",
+        "机身重量": "约 740 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 134.3×102.3×90.1 mm（约值）",
+        "选购说明（分析）": "主动散热，长录需核环境和模式",
+        "待核与口径提示": "[型号页后缀与长录条件·待核] 官方资料页 URL 对应 dc-s5m2gk（单机身/套机口径待核）；主动散热长录时长须按环境温度与记录模式实核（待核）；部分字段依据搜索摘要整理未逐项实测；4K60 仅 APS-C 区域；仅 1 条 10 个月前京东满减单点样本。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "全画幅 CMOS 24.2MP · L卡口 · 卡槽 SD ×2 · 电池 DMW-BLK22",
+          "detail": "https://consumer.panasonic.cn/product/cameras-camcorders/lumix-series/lumix-s-series/dc-s5m2gk.html；https://www.panasonic.com/my/consumer/camera-camcorder/lumix-s-series-full-frame-cameras-learn/technology/lumix-s5ii-special-features/ready-for-the-most-ambitious-shoots.html",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[型号页后缀与长录条件·待核] 官方资料页 URL 对应 dc-s5m2gk（单机身/套机口径待核）；主动散热长录时长须按环境温度与记录模式实核（待核）；部分字段依据搜索摘要整理未逐项实测；4K60 仅 APS-C 区域；仅 1 条 10 个月前京东满减单点样本。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "主动散热，长录需核环境和模式。本表原生搭配 LUMIX S 50mm F1.8 · S-S50 合计约 1040 g（仅含工作机身与镜头）；L 卡口全画幅；双 SD UHS-II 卡槽；电池 DMW-BLK22。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 740 g（含电池及一张卡，不含镜头）· 134.3×102.3×90.1 mm",
+        "material": "全画幅 CMOS（24.2MP · 机身防抖：五轴5档；协同6.5档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "本表原生搭配 LUMIX S 50mm F1.8 · S-S50 合计约 1040 g（仅含工作机身与镜头）；L 卡口全画幅；双 SD UHS-II 卡槽；电池 DMW-BLK22。",
+        "fitFor": "全画幅视频混合主力 · 主动散热，长录需核环境和模式",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/促销/补贴样本（观察值 ¥8498），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（L卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：LUMIX DC-S5M2 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 1 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "LUMIX DC-S5M2 单机身",
+            "卡口": "L-Mount",
+            "适配电池型号": "DMW-BLK22",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "8498",
+          "samplePrices": [
+            {
+              "amount": 8498,
+              "nature": "历史促销/活动价样本",
+              "condition": "京东满减",
+              "timeClue": "10 months ago",
+              "url": "https://dcdv.zol.com.cn/1130/11307204.html",
+              "sourceTitle": "松下S5M2全画幅微单限时特惠_数码影音-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cam-panasonic-g9m2",
+      "hobbyId": "photography",
+      "gearCategory": "微单机身",
+      "brand": "Panasonic 松下",
+      "model": "LUMIX DC-G9M2",
+      "name": "松下 LUMIX DC-G9M2 微单机身",
+      "demandLevel": "M4/3 高速追焦与视频",
+      "upgradeNote": "选购分析：电子高速追焦，不能直接装L卡口镜头。[重要卡口提示] 本机为 M4/3 卡口，不能直接安装 L 卡口镜头（例如本表松下 LUMIX S 50mm F1.8 · S-S50）！当前样本中暂无原生 M4/3 镜头，须另配原生 M4/3 镜头；双 SD UHS-II 卡槽；电池 DMW-BLK22。",
+      "image": "assets/photo7.webp",
+      "summary": "M4/3 M4/3卡口 · 25.2MP · 工作重约658g（含电池及一张卡）。电子高速追焦，不能直接装L卡口镜头。样本价已隔离（非实时报价，不计入预算）。",
+      "safetyReminder": "参数源自型号级官方资料与搜索摘要，部分字段未逐项实测（待核）；高速连拍、防抖档位与视频裁切均依赖特定设置条件，不同品牌对焦点/区不可按数量直接排名。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "M4/3",
+      "scenarios": [
+        "活动拍摄",
+        "视频创作",
+        "户外远景"
+      ],
+      "weightGrams": 658,
+      "confirmedAliases": [
+        "LUMIX DC-G9M2",
+        "DC-G9M2",
+        "G9M2",
+        "G9II",
+        "G9 II",
+        "LUMIX G9 II",
+        "松下 DC-G9M2",
+        "松下 G9M2",
+        "松下 G9 II"
+      ],
+      "compatMeta": {
+        "batteryModel": "DMW-BLK22",
+        "hotshoeBrand": "Panasonic",
+        "hasSdSlot": true,
+        "hasCfexpress": false,
+        "slotSpec": "SD ×2",
+        "workingWeightG": 658,
+        "sensorFormat": "M4/3"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://consumer.panasonic.cn/product/cameras-camcorders/lumix-series/lumix-g-series/DC-G9M2.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.panasonic.com/nz/consumer/cameras-camcorders/lumix-g-mirrorless-dslm-cameras-learn/lumix-g9m2-special-features/lumix-g9ii-special-features/capture-the-moment.html"
+        }
+      ],
+      "commonSpecs": {
+        "画幅": "M4/3",
+        "传感器": "Live MOS",
+        "有效像素": "25.2 MP（最大照片 5776×4336 px）",
+        "镜头卡口": "M4/3 卡口（M4/3）",
+        "常规ISO（静态）": "100–25600（不含扩展，部分模式范围收窄）",
+        "自动对焦口径": "相位混合 AF 779区（不同品牌点/区/可选位置不可按数量直接排名）",
+        "机身防抖与宣传上限": "五轴最高8档（厂商指定条件，不能直接跨品牌排名）",
+        "连拍示例（特定设置上限）": "14 机械AFS / 10 AFC；60 电子AFC / 75 AFS（受对焦、格式、缓存、快门与电量影响）",
+        "视频内录示例": "5.8K30 4:3（标称帧率简写，如 60p 可对应 59.94p；高码率须核对说明书、卡与固件）",
+        "4K高帧率限制": "支持4K120；按记录区域核视角",
+        "视频曲线": "V-Log",
+        "EVF取景器": "368 万点",
+        "屏幕与翻转": "184 侧翻 万点",
+        "卡槽规格": "SD ×2（A/B 指 CFexpress Type A/B，SD 指支持 UHS-II 的槽）",
+        "适配电池": "DMW-BLK22",
+        "机身重量": "约 658 g（通常含电池及一张卡，不含镜头，约值）",
+        "尺寸（宽×高×深）": "约 134.3×102.3×90.1 mm（约值）",
+        "选购说明（分析）": "电子高速追焦，不能直接装L卡口镜头",
+        "待核与口径提示": "[4K120 视角与无原生镜·待核] 支持 4K120 但须按具体记录区域核对视角裁切（待核）；当前样本库缺少原生 M4/3 镜头，无法构成原生直装套机；部分字段依据搜索摘要整理未逐项实测；2 条价格样本为同日（2026-01-09）同活动刷卡优惠前后记录。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "M4/3 Live MOS 25.2MP · M4/3卡口 · 卡槽 SD ×2 · 电池 DMW-BLK22",
+          "detail": "https://consumer.panasonic.cn/product/cameras-camcorders/lumix-series/lumix-g-series/DC-G9M2.html；https://www.panasonic.com/nz/consumer/cameras-camcorders/lumix-g-mirrorless-dslm-cameras-learn/lumix-g9m2-special-features/lumix-g9ii-special-features/capture-the-moment.html",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[4K120 视角与无原生镜·待核] 支持 4K120 但须按具体记录区域核对视角裁切（待核）；当前样本库缺少原生 M4/3 镜头，无法构成原生直装套机；部分字段依据搜索摘要整理未逐项实测；2 条价格样本为同日（2026-01-09）同活动刷卡优惠前后记录。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "选购分析（非实测）",
+          "label": "电子高速追焦，不能直接装L卡口镜头。[重要卡口提示] 本机为 M4/3 卡口，不能直接安装 L 卡口镜头（例如本表松下 LUMIX S 50mm F1.8 · S-S50）！当前样本中暂无原生 M4/3 镜头，须另配原生 M4/3 镜头；双 SD UHS-II 卡槽；电池 DMW-BLK22。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 658 g（含电池及一张卡，不含镜头）· 134.3×102.3×90.1 mm",
+        "material": "M4/3 Live MOS（25.2MP · 机身防抖：五轴最高8档）",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测，仅含官方型号级资料与摘要口径",
+        "compatibility": "[重要卡口提示] 本机为 M4/3 卡口，不能直接安装 L 卡口镜头（例如本表松下 LUMIX S 50mm F1.8 · S-S50）！当前样本中暂无原生 M4/3 镜头，须另配原生 M4/3 镜头；双 SD UHS-II 卡槽；电池 DMW-BLK22。",
+        "fitFor": "M4/3 高速追焦与视频 · 电子高速追焦，不能直接装L卡口镜头",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销/补贴样本（观察值 ¥8118–8298），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "body-only",
+          "label": "单机身（M4/3卡口 · 含原配电池口径）",
+          "scopeNote": "型号版本：LUMIX DC-G9M2 单机身（不含镜头）。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销/补贴观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "LUMIX DC-G9M2 单机身",
+            "卡口": "M4/3",
+            "适配电池型号": "DMW-BLK22",
+            "实时报价状态": "无授权实时常规价（历史/促销/补贴样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "8118–8298",
+          "samplePrices": [
+            {
+              "amount": 8118,
+              "nature": "附条件活动价样本",
+              "condition": "信用卡优惠",
+              "timeClue": "2026-01-09",
+              "url": "https://dcdv.zol.com.cn/1114/11144989.html",
+              "sourceTitle": "松下G9M2微单8118元_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 8298,
+              "nature": "附条件活动价样本",
+              "condition": "同活动刷卡前",
+              "timeClue": "2026-01-09",
+              "url": "https://dcdv.zol.com.cn/1114/11144989.html",
+              "sourceTitle": "松下G9M2微单8118元_数码影音-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lens-sony-2470gm2",
+      "hobbyId": "photography",
+      "gearCategory": "微单镜头",
+      "brand": "SONY 索尼",
+      "model": "FE 24–70mm F2.8 GM II · SEL2470GM2",
+      "name": "索尼 FE 24–70mm F2.8 GM II · SEL2470GM2 镜头",
+      "demandLevel": "全画幅标准恒定大光圈变焦",
+      "upgradeNote": "使用说明：变焦覆盖环境人像到半身，稳定器需复核伸缩重心。E 卡口全画幅；原生适配本表 α7 IV（合计约 1353 g）/ α7C II（合计约 1209 g）；亦可安装于现有索尼 A6400（APS-C 约 1.5× 视角裁切）；上稳定器（如 RS 4 Mini）须复核变焦伸缩后的重心与轴臂间隙。",
+      "image": "assets/photo8.webp",
+      "summary": "E卡口（覆盖全画幅）· 24–70mm（等效约24–70mm）· F2.8 恒定 · 约695g。变焦覆盖环境人像到半身，稳定器需复核伸缩重心。样本价已隔离（非实时报价）。",
+      "safetyReminder": "等效视角按本表原生画幅估算，最近对焦距离从成像面计算；部分字段依据搜索摘要整理未逐项实测（待核）；搭配前务必核对卡口兼容。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Sony-E",
+      "scenarios": [
+        "活动拍摄",
+        "人像虚化",
+        "旅行轻装"
+      ],
+      "weightGrams": 695,
+      "confirmedAliases": [
+        "SEL2470GM2",
+        "FE 24-70mm F2.8 GM II",
+        "FE 24–70mm F2.8 GM II",
+        "24-70 GM II",
+        "索尼 SEL2470GM2"
+      ],
+      "compatMeta": {
+        "coverageFormat": "全画幅",
+        "workingWeightG": 695,
+        "hasLensIS": false,
+        "nativeBodiesInTable": "α7 IV / α7C II"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.sony.com.cn/content/sonyportal/zh-cn/cms/newscenter/product/2022/20220428-1.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.sony.com/electronics/support/e-mount-lenses-full-frame-lenses/sel2470gm2/specifications"
+        }
+      ],
+      "commonSpecs": {
+        "焦距": "24–70 mm（按原生画幅估算 35mm 等效视角：24–70 mm）",
+        "最大光圈": "F2.8 恒定（最小光圈 F22）",
+        "镜头卡口": "E 卡口（Sony-E · 覆盖全画幅）",
+        "重量": "约 695 g（不含机身，约值）",
+        "光学结构与叶片": "15组20片 · 11 片光圈叶片",
+        "最近对焦与倍率": "最近对焦 0.21广 / 0.30长 m（从成像面计算）· 最大放大倍率 0.32×",
+        "滤镜与尺寸": "滤镜口径 82 mm · 直径×长约 87.8×119.9 mm",
+        "对焦驱动": "4个XD线性马达",
+        "镜头防抖": "无",
+        "原生适配本表机身": "α7 IV / α7C II",
+        "使用说明（分析）": "变焦覆盖环境人像到半身，稳定器需复核伸缩重心",
+        "待核与口径提示": "部分字段依据搜索摘要整理未逐项实测（待核）；最近对焦 0.21m（广角）/ 0.30m（长焦）均从成像面计算；无镜头光学防抖；2 条价格样本均为地区经销商历史特价（辽宁/沈阳）。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "E卡口 · 全画幅 · 24–70mm F2.8 恒定 · 15组20片 · 约 695 g",
+          "detail": "https://www.sony.com.cn/content/sonyportal/zh-cn/cms/newscenter/product/2022/20220428-1.html；https://www.sony.com/electronics/support/e-mount-lenses-full-frame-lenses/sel2470gm2/specifications",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "部分字段依据搜索摘要整理未逐项实测（待核）；最近对焦 0.21m（广角）/ 0.30m（长焦）均从成像面计算；无镜头光学防抖；2 条价格样本均为地区经销商历史特价（辽宁/沈阳）。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "搭配与使用说明（分析）",
+          "label": "变焦覆盖环境人像到半身，稳定器需复核伸缩重心。E 卡口全画幅；原生适配本表 α7 IV（合计约 1353 g）/ α7C II（合计约 1209 g）；亦可安装于现有索尼 A6400（APS-C 约 1.5× 视角裁切）；上稳定器（如 RS 4 Mini）须复核变焦伸缩后的重心与轴臂间隙。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 695 g · Ø87.8×119.9 mm · 滤镜 82 mm",
+        "material": "15组20片 · 11 叶片 · 驱动：4个XD线性马达 · 镜头防抖：无",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测",
+        "compatibility": "E 卡口全画幅；原生适配本表 α7 IV（合计约 1353 g）/ α7C II（合计约 1209 g）；亦可安装于现有索尼 A6400（APS-C 约 1.5× 视角裁切）；上稳定器（如 RS 4 Mini）须复核变焦伸缩后的重心与轴臂间隙。",
+        "fitFor": "全画幅标准恒定大光圈变焦 · 变焦覆盖环境人像到半身，稳定器需复核伸缩重心",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销样本（观察值 ¥9800–10800），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-single",
+          "label": "E卡口 · 单镜（FE 24–70mm F2.8 GM II · SEL2470GM2）",
+          "scopeNote": "型号版本：FE 24–70mm F2.8 GM II · SEL2470GM2。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "FE 24–70mm F2.8 GM II · SEL2470GM2",
+            "卡口": "Sony-E",
+            "实时报价状态": "无授权实时常规价（历史/促销样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "9800–10800",
+          "samplePrices": [
+            {
+              "amount": 9800,
+              "nature": "历史地区特价样本",
+              "condition": "辽宁特价",
+              "timeClue": "3 months ago",
+              "url": "https://m.zol.com.cn/article/12384289.html",
+              "sourceTitle": "索尼 FE 24-70mm f/2.8 GM II特价9800-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 10800,
+              "nature": "历史地区特价样本",
+              "condition": "沈阳特价",
+              "timeClue": "7 months ago",
+              "url": "https://lens.zol.com.cn/1174/11742036.html",
+              "sourceTitle": "索尼 FE 24-70mm f/2.8 GM II特价10800-索尼 FE 24-70mm f/2.8 GM II_沈阳镜头行情-中关村在",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lens-canon-rf50f18",
+      "hobbyId": "photography",
+      "gearCategory": "微单镜头",
+      "brand": "Canon 佳能",
+      "model": "RF50mm F1.8 STM",
+      "name": "佳能 RF50mm F1.8 STM 镜头",
+      "demandLevel": "全画幅轻量入门标定",
+      "upgradeNote": "使用说明：R8无机身防抖，弱光注意安全快门。RF 卡口全画幅；原生适配本表 EOS R6 Mark II（合计约 830 g）/ EOS R8（合计约 621 g）；注意本镜头无光学防抖且 R8 无机身防抖，弱光手持拍摄须留意安全快门。",
+      "image": "assets/photo4.webp",
+      "summary": "RF卡口（覆盖全画幅）· 50mm（等效约50mm）· F1.8 · 约160g。R8无机身防抖，弱光注意安全快门。样本价已隔离（非实时报价）。",
+      "safetyReminder": "等效视角按本表原生画幅估算，最近对焦距离从成像面计算；部分字段依据搜索摘要整理未逐项实测（待核）；搭配前务必核对卡口兼容。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Canon-RF",
+      "scenarios": [
+        "日常扫街",
+        "人像虚化",
+        "旅行轻装"
+      ],
+      "weightGrams": 160,
+      "confirmedAliases": [
+        "RF50mm F1.8 STM",
+        "RF 50mm F1.8 STM",
+        "RF50 F1.8",
+        "佳能 RF50mm F1.8 STM"
+      ],
+      "compatMeta": {
+        "coverageFormat": "全画幅",
+        "workingWeightG": 160,
+        "hasLensIS": false,
+        "nativeBodiesInTable": "R6 II / R8"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.canon.com.cn/product/rf50f18stm/"
+        }
+      ],
+      "commonSpecs": {
+        "焦距": "50 mm（按原生画幅估算 35mm 等效视角：50 mm）",
+        "最大光圈": "F1.8（最小光圈 F22）",
+        "镜头卡口": "RF 卡口（Canon-RF · 覆盖全画幅）",
+        "重量": "约 160 g（不含机身，约值）",
+        "光学结构与叶片": "5组6片 · 7 片光圈叶片",
+        "最近对焦与倍率": "最近对焦 0.30 m（从成像面计算）· 最大放大倍率 0.25×",
+        "滤镜与尺寸": "滤镜口径 43 mm · 直径×长约 69.2×40.5 mm",
+        "对焦驱动": "STM",
+        "镜头防抖": "无",
+        "原生适配本表机身": "R6 II / R8",
+        "使用说明（分析）": "R8无机身防抖，弱光注意安全快门",
+        "待核与口径提示": "仅单一官方产品页来源，部分字段依据搜索摘要整理未逐项实测（待核）；最近对焦 0.30m 从成像面计算；2 条价格样本跨越 3 年（¥1,399 京东特价 vs ¥2,099 早期电商价）。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "RF卡口 · 全画幅 · 50mm F1.8 · 5组6片 · 约 160 g",
+          "detail": "https://www.canon.com.cn/product/rf50f18stm/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "仅单一官方产品页来源，部分字段依据搜索摘要整理未逐项实测（待核）；最近对焦 0.30m 从成像面计算；2 条价格样本跨越 3 年（¥1,399 京东特价 vs ¥2,099 早期电商价）。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "搭配与使用说明（分析）",
+          "label": "R8无机身防抖，弱光注意安全快门。RF 卡口全画幅；原生适配本表 EOS R6 Mark II（合计约 830 g）/ EOS R8（合计约 621 g）；注意本镜头无光学防抖且 R8 无机身防抖，弱光手持拍摄须留意安全快门。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 160 g · Ø69.2×40.5 mm · 滤镜 43 mm",
+        "material": "5组6片 · 7 叶片 · 驱动：STM · 镜头防抖：无",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测",
+        "compatibility": "RF 卡口全画幅；原生适配本表 EOS R6 Mark II（合计约 830 g）/ EOS R8（合计约 621 g）；注意本镜头无光学防抖且 R8 无机身防抖，弱光手持拍摄须留意安全快门。",
+        "fitFor": "全画幅轻量入门标定 · R8无机身防抖，弱光注意安全快门",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销样本（观察值 ¥1399–2099），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-single",
+          "label": "RF卡口 · 单镜（RF50mm F1.8 STM）",
+          "scopeNote": "型号版本：RF50mm F1.8 STM。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "RF50mm F1.8 STM",
+            "卡口": "Canon-RF",
+            "实时报价状态": "无授权实时常规价（历史/促销样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "1399–2099",
+          "samplePrices": [
+            {
+              "amount": 1399,
+              "nature": "历史地区特价样本",
+              "condition": "京东特价",
+              "timeClue": "11 months ago",
+              "url": "https://dcdv.zol.com.cn/1115/11150726.html",
+              "sourceTitle": "佳能RF 50mm F1.8镜头京东特惠1399元_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 2099,
+              "nature": "历史观察样本",
+              "condition": "早期电商价",
+              "timeClue": "3.0 years ago",
+              "url": "https://dcdv.zol.com.cn/848/8480395.html",
+              "sourceTitle": "超值大光圈定焦 佳能RF50mm F1.8镜头_数码影音-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lens-nikon-z40f2",
+      "hobbyId": "photography",
+      "gearCategory": "微单镜头",
+      "brand": "Nikon 尼克尔",
+      "model": "NIKKOR Z 40mm f/2 普通版",
+      "name": "尼康 NIKKOR Z 40mm f/2 普通版 镜头",
+      "demandLevel": "全画幅轻便纪实定焦（普通版）",
+      "upgradeNote": "使用说明：比50mm视野更宽，适合室内纪实。Z 卡口全画幅普通版（区分于 SE 复古外观版）；原生适配本表 Z6III（合计约 930 g）/ Z5II（合计约 870 g）；亦可直装尼康 Z30（APS-C 约等效 60mm）；比 50mm 视野更宽，适合室内纪实。",
+      "image": "assets/photo5.webp",
+      "summary": "Z卡口（覆盖全画幅）· 40mm（等效约40mm）· F2 · 约170g。比50mm视野更宽，适合室内纪实。样本价已隔离（非实时报价）。",
+      "safetyReminder": "等效视角按本表原生画幅估算，最近对焦距离从成像面计算；部分字段依据搜索摘要整理未逐项实测（待核）；搭配前务必核对卡口兼容。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Nikon-Z",
+      "scenarios": [
+        "日常扫街",
+        "旅行轻装",
+        "人像虚化"
+      ],
+      "weightGrams": 170,
+      "confirmedAliases": [
+        "NIKKOR Z 40mm f/2",
+        "NIKKOR Z 40mm f/2 普通版",
+        "Z 40mm f/2",
+        "Z 40mm f/2 普通版",
+        "尼康 Z 40mm f/2"
+      ],
+      "compatMeta": {
+        "coverageFormat": "全画幅",
+        "workingWeightG": 170,
+        "hasLensIS": false,
+        "nativeBodiesInTable": "Z6III / Z5II"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.nikon.com.cn/sc_CN/product/nikkor-lenses/z-mount/single-focal-lengh/normal/z-40mm-f-2"
+        }
+      ],
+      "commonSpecs": {
+        "焦距": "40 mm（按原生画幅估算 35mm 等效视角：40 mm）",
+        "最大光圈": "F2（最小光圈 F16）",
+        "镜头卡口": "Z 卡口（Nikon-Z · 覆盖全画幅）",
+        "重量": "约 170 g（不含机身，约值）",
+        "光学结构与叶片": "4组6片 · 9 片光圈叶片",
+        "最近对焦与倍率": "最近对焦 0.29 m（从成像面计算）· 最大放大倍率 0.17×",
+        "滤镜与尺寸": "滤镜口径 52 mm · 直径×长约 70×45.5 mm",
+        "对焦驱动": "步进马达",
+        "镜头防抖": "无",
+        "原生适配本表机身": "Z6III / Z5II",
+        "使用说明（分析）": "比50mm视野更宽，适合室内纪实",
+        "待核与口径提示": "仅单一官方产品页来源，部分字段依据搜索摘要整理未逐项实测（待核）；2 条价格样本距今 2–3.1 年，历史报道未细分普通版与 SE 版（版本对应待核）。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "Z卡口 · 全画幅 · 40mm F2 · 4组6片 · 约 170 g",
+          "detail": "https://www.nikon.com.cn/sc_CN/product/nikkor-lenses/z-mount/single-focal-lengh/normal/z-40mm-f-2",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "仅单一官方产品页来源，部分字段依据搜索摘要整理未逐项实测（待核）；2 条价格样本距今 2–3.1 年，历史报道未细分普通版与 SE 版（版本对应待核）。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "搭配与使用说明（分析）",
+          "label": "比50mm视野更宽，适合室内纪实。Z 卡口全画幅普通版（区分于 SE 复古外观版）；原生适配本表 Z6III（合计约 930 g）/ Z5II（合计约 870 g）；亦可直装尼康 Z30（APS-C 约等效 60mm）；比 50mm 视野更宽，适合室内纪实。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 170 g · Ø70×45.5 mm · 滤镜 52 mm",
+        "material": "4组6片 · 9 叶片 · 驱动：步进马达 · 镜头防抖：无",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测",
+        "compatibility": "Z 卡口全画幅普通版（区分于 SE 复古外观版）；原生适配本表 Z6III（合计约 930 g）/ Z5II（合计约 870 g）；亦可直装尼康 Z30（APS-C 约等效 60mm）；比 50mm 视野更宽，适合室内纪实。",
+        "fitFor": "全画幅轻便纪实定焦（普通版） · 比50mm视野更宽，适合室内纪实",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销样本（观察值 ¥1489–1519），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-single",
+          "label": "Z卡口 · 单镜（NIKKOR Z 40mm f/2 普通版）",
+          "scopeNote": "型号版本：NIKKOR Z 40mm f/2 普通版。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "NIKKOR Z 40mm f/2 普通版",
+            "卡口": "Nikon-Z",
+            "实时报价状态": "无授权实时常规价（历史/促销样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "1489–1519",
+          "samplePrices": [
+            {
+              "amount": 1489,
+              "nature": "历史促销/活动价样本",
+              "condition": "活动价",
+              "timeClue": "3.1 years ago",
+              "url": "https://dcdv.zol.com.cn/840/8407376.html",
+              "sourceTitle": "〖手慢无〗尼康镜头大降价！尼克尔 Z 40mm f/2到手价1489元_尼康 尼克尔 Z 40mm f/2_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 1519,
+              "nature": "历史促销/活动价样本",
+              "condition": "活动价",
+              "timeClue": "2.0 years ago",
+              "url": "https://price.zol.com.cn/932/9328786.html",
+              "sourceTitle": "尼康Z 40mm f/2镜头大促销！仅售1519元-尼康 尼克尔 Z 40mm f/2_镜头行情-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lens-fuji-xf35f2",
+      "hobbyId": "photography",
+      "gearCategory": "微单镜头",
+      "brand": "FUJIFILM 富士",
+      "model": "XF35mmF2 R WR",
+      "name": "富士 XF35mmF2 R WR 镜头",
+      "demandLevel": "APS-C 轻量标准定焦",
+      "upgradeNote": "使用说明：接近全幅标准视角，WR不代表整套防水。X 卡口 APS-C（按原生 APS-C 画幅估算 35mm 等效视角约 53mm，接近全幅标准视角）；原生适配本表 X-T5（合计约 727 g）/ X-S20（合计约 661 g）；WR 防尘防滴设计不代表整套防水。",
+      "image": "assets/photo6.webp",
+      "summary": "X卡口（覆盖APS-C）· 35mm（等效约53mm）· F2 · 约170g。接近全幅标准视角，WR不代表整套防水。样本价已隔离（非实时报价）。",
+      "safetyReminder": "等效视角按本表原生画幅估算，最近对焦距离从成像面计算；部分字段依据搜索摘要整理未逐项实测（待核）；搭配前务必核对卡口兼容。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "Fujifilm-X",
+      "scenarios": [
+        "日常扫街",
+        "旅行轻装",
+        "人像虚化"
+      ],
+      "weightGrams": 170,
+      "confirmedAliases": [
+        "XF35mmF2 R WR",
+        "XF 35mm f/2 R WR",
+        "XF35F2",
+        "富士 XF35mmF2 R WR"
+      ],
+      "compatMeta": {
+        "coverageFormat": "APS-C",
+        "workingWeightG": 170,
+        "hasLensIS": false,
+        "nativeBodiesInTable": "X-T5 / X-S20"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.fujifilm-x.com/zh-cn/products/lenses/xf35mmf2-r-wr/specifications/"
+        }
+      ],
+      "commonSpecs": {
+        "焦距": "35 mm（按原生画幅估算 35mm 等效视角：53 mm）",
+        "最大光圈": "F2（最小光圈 F16）",
+        "镜头卡口": "X 卡口（Fujifilm-X · 覆盖APS-C）",
+        "重量": "约 170 g（不含机身，约值）",
+        "光学结构与叶片": "6组9片 · 9 片光圈叶片",
+        "最近对焦与倍率": "最近对焦 0.35 m（从成像面计算）· 最大放大倍率 0.135×",
+        "滤镜与尺寸": "滤镜口径 43 mm · 直径×长约 60×45.9 mm",
+        "对焦驱动": "步进马达",
+        "镜头防抖": "无",
+        "原生适配本表机身": "X-T5 / X-S20",
+        "使用说明（分析）": "接近全幅标准视角，WR不代表整套防水",
+        "待核与口径提示": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；仅 1 条 2017-04-27 历史用户购买记录样本，年代久远不可作当前市价参考。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "X卡口 · APS-C · 35mm F2 · 6组9片 · 约 170 g",
+          "detail": "https://www.fujifilm-x.com/zh-cn/products/lenses/xf35mmf2-r-wr/specifications/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "仅单一官方规格页来源，部分字段依据搜索摘要整理未逐项实测（待核）；仅 1 条 2017-04-27 历史用户购买记录样本，年代久远不可作当前市价参考。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "搭配与使用说明（分析）",
+          "label": "接近全幅标准视角，WR不代表整套防水。X 卡口 APS-C（按原生 APS-C 画幅估算 35mm 等效视角约 53mm，接近全幅标准视角）；原生适配本表 X-T5（合计约 727 g）/ X-S20（合计约 661 g）；WR 防尘防滴设计不代表整套防水。",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 170 g · Ø60×45.9 mm · 滤镜 43 mm",
+        "material": "6组9片 · 9 叶片 · 驱动：步进马达 · 镜头防抖：无",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测；WR 防滴防尘不代表整套防水",
+        "compatibility": "X 卡口 APS-C（按原生 APS-C 画幅估算 35mm 等效视角约 53mm，接近全幅标准视角）；原生适配本表 X-T5（合计约 727 g）/ X-S20（合计约 661 g）；WR 防尘防滴设计不代表整套防水。",
+        "fitFor": "APS-C 轻量标准定焦 · 接近全幅标准视角，WR不代表整套防水",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/促销样本（观察值 ¥2250），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-single",
+          "label": "X卡口 · 单镜（XF35mmF2 R WR）",
+          "scopeNote": "型号版本：XF35mmF2 R WR。当前无已核实授权实时报价；仅隔离展示 1 条历史/促销观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "XF35mmF2 R WR",
+            "卡口": "Fujifilm-X",
+            "实时报价状态": "无授权实时常规价（历史/促销样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "2250",
+          "samplePrices": [
+            {
+              "amount": 2250,
+              "nature": "历史用户购买记录",
+              "condition": "历史用户购买记录",
+              "timeClue": "2017-04-27",
+              "url": "https://detail.zol.com.cn/lens/index396822.shtml",
+              "sourceTitle": "〖富士XF 35mm f/2 R WR〗报价_参数_图片_论坛_Fujifilm XF 35mm f/2 R WR富士镜头报价-ZOL中关村",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lens-panasonic-s50",
+      "hobbyId": "photography",
+      "gearCategory": "微单镜头",
+      "brand": "Panasonic 松下",
+      "model": "LUMIX S 50mm F1.8 · S-S50",
+      "name": "松下 LUMIX S 50mm F1.8 · S-S50 镜头",
+      "demandLevel": "L 卡口全画幅标准定焦",
+      "upgradeNote": "使用说明：G9II为M4/3，不能直接安装。L 卡口全画幅；原生适配本表 LUMIX DC-S5M2（合计约 1040 g，仅含工作机身与镜头）；[重要不兼容提示] 松下 LUMIX DC-G9M2 为 M4/3 卡口，不能直接安装本 L 卡口镜头！",
+      "image": "assets/photo7.webp",
+      "summary": "L卡口（覆盖全画幅）· 50mm（等效约50mm）· F1.8 · 约300g。G9II为M4/3，不能直接安装。样本价已隔离（非实时报价）。",
+      "safetyReminder": "等效视角按本表原生画幅估算，最近对焦距离从成像面计算；部分字段依据搜索摘要整理未逐项实测（待核）；搭配前务必核对卡口兼容。",
+      "wikiTerms": [
+        "focal-length"
+      ],
+      "mount": "L-Mount",
+      "scenarios": [
+        "人像虚化",
+        "日常扫街",
+        "视频创作"
+      ],
+      "weightGrams": 300,
+      "confirmedAliases": [
+        "LUMIX S 50mm F1.8",
+        "LUMIX S 50mm F1.8 · S-S50",
+        "S-S50",
+        "S50",
+        "松下 S-S50",
+        "松下 S50"
+      ],
+      "compatMeta": {
+        "coverageFormat": "全画幅",
+        "workingWeightG": 300,
+        "hasLensIS": false,
+        "nativeBodiesInTable": "S5II"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://consumer.panasonic.cn/product/cameras-camcorders/lens/lumix-s-lens/s-s50.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://help.na.panasonic.com/answers/features-and-specifications-lumix-lens-model-s-s50/"
+        }
+      ],
+      "commonSpecs": {
+        "焦距": "50 mm（按原生画幅估算 35mm 等效视角：50 mm）",
+        "最大光圈": "F1.8（最小光圈 F22）",
+        "镜头卡口": "L 卡口（L-Mount · 覆盖全画幅）",
+        "重量": "约 300 g（不含机身，约值）",
+        "光学结构与叶片": "8组9片 · 9 片光圈叶片",
+        "最近对焦与倍率": "最近对焦 0.45 m（从成像面计算）· 最大放大倍率 0.14×",
+        "滤镜与尺寸": "滤镜口径 67 mm · 直径×长约 73.6×82 mm",
+        "对焦驱动": "线性马达",
+        "镜头防抖": "无",
+        "原生适配本表机身": "S5II",
+        "使用说明（分析）": "G9II为M4/3，不能直接安装",
+        "待核与口径提示": "部分字段依据搜索摘要整理未逐项实测（待核）；最近对焦 0.45m 从成像面计算；无镜头防抖；2 条价格样本为 2023-11-29 / 2025-01-08 ZOL 历史促销记录。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "L卡口 · 全画幅 · 50mm F1.8 · 8组9片 · 约 300 g",
+          "detail": "https://consumer.panasonic.cn/product/cameras-camcorders/lens/lumix-s-lens/s-s50.html；https://help.na.panasonic.com/answers/features-and-specifications-lumix-lens-model-s-s50/",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "部分字段依据搜索摘要整理未逐项实测（待核）；最近对焦 0.45m 从成像面计算；无镜头防抖；2 条价格样本为 2023-11-29 / 2025-01-08 ZOL 历史促销记录。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》阅读与搭配口径（部分字段依据搜索摘要整理，未逐项实测）",
+          "date": "待核"
+        },
+        {
+          "sourceType": "搭配与使用说明（分析）",
+          "label": "G9II为M4/3，不能直接安装。L 卡口全画幅；原生适配本表 LUMIX DC-S5M2（合计约 1040 g，仅含工作机身与镜头）；[重要不兼容提示] 松下 LUMIX DC-G9M2 为 M4/3 卡口，不能直接安装本 L 卡口镜头！",
+          "detail": "摄影装备样本阅读与搭配分析",
+          "date": "2026-12-22"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约 300 g · Ø73.6×82 mm · 滤镜 67 mm",
+        "material": "8组9片 · 9 叶片 · 驱动：线性马达 · 镜头防抖：无",
+        "durability": "[待核] 样本未收录第三方长期耐用性实测",
+        "compatibility": "L 卡口全画幅；原生适配本表 LUMIX DC-S5M2（合计约 1040 g，仅含工作机身与镜头）；[重要不兼容提示] 松下 LUMIX DC-G9M2 为 M4/3 卡口，不能直接安装本 L 卡口镜头！",
+        "fitFor": "L 卡口全画幅标准定焦 · G9II为M4/3，不能直接安装",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/促销样本（观察值 ¥1898–2098），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-single",
+          "label": "L卡口 · 单镜（LUMIX S 50mm F1.8 · S-S50）",
+          "scopeNote": "型号版本：LUMIX S 50mm F1.8 · S-S50。当前无已核实授权实时报价；仅隔离展示 2 条历史/促销观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本口径": "LUMIX S 50mm F1.8 · S-S50",
+            "卡口": "L-Mount",
+            "实时报价状态": "无授权实时常规价（历史/促销样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "1898–2098",
+          "samplePrices": [
+            {
+              "amount": 1898,
+              "nature": "历史促销/活动价样本",
+              "condition": "促销",
+              "timeClue": "2025-01-08",
+              "url": "https://dcdv.zol.com.cn/936/9367335.html",
+              "sourceTitle": "松下LUMIX S 50mmF1.8标准定焦镜头只要1898元_松下 LUMIX S 50mm f/1.8_数码影音-中关村在线",
+              "needsCheck": false
+            },
+            {
+              "amount": 2098,
+              "nature": "历史促销/活动价样本",
+              "condition": "促销",
+              "timeClue": "2023-11-29",
+              "url": "https://dcdv.zol.com.cn/844/8442221.html",
+              "sourceTitle": "〖手慢无〗松下LUMIX S 50mm F1.8镜头促销价仅需2098元_松下 LUMIX S 50mm f/1.8_数码影音-中关村在线",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acc-dji-rs4mini",
+      "hobbyId": "photography",
+      "gearCategory": "稳定器",
+      "brand": "DJI 大疆",
+      "model": "RS 4 Mini 标准版",
+      "name": "大疆 RS 4 Mini 手持稳定器（标准版）",
+      "demandLevel": "轻量化微单三轴稳定器",
+      "upgradeNote": "适用与限制：重量合格仍需核镜头长度、轴臂间隙、控制线及固件。",
+      "image": "assets/prod-gimbal.svg",
+      "summary": "稳定器（版本：标准版）· 测试负载 0.4–2 kg · 云台约890 g 含快装板，不含脚架。重量合格仍需核镜头长度、轴臂间隙、控制线及固件。样本价已隔离（非实时报价）。",
+      "safetyReminder": "版本与测试条件提醒：重量合格仍需核镜头长度、轴臂间隙、控制线及固件。部分字段依据官方资料搜索摘要整理，未逐项实测（待核）。",
+      "wikiTerms": [],
+      "scenarios": [
+        "视频创作",
+        "旅行轻装"
+      ],
+      "weightGrams": 890,
+      "confirmedAliases": [
+        "RS 4 Mini",
+        "RS4 Mini",
+        "RS 4 Mini 标准版",
+        "DJI RS 4 Mini",
+        "大疆 RS 4 Mini"
+      ],
+      "compatMeta": {
+        "gimbalPayloadRangeG": [
+          400,
+          2000
+        ],
+        "gimbalNeedsPhysicalCheck": true
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.dji.com/rs-4-mini/specs"
+        }
+      ],
+      "commonSpecs": {
+        "型号版本": "标准版",
+        "测试负载": "测试负载 0.4–2 kg",
+        "云台重量": "云台约890 g 含快装板，不含脚架",
+        "续航条件": "静置最长13小时",
+        "充电条件": "约2小时充满，须匹配快充",
+        "接口与规格": "三轴；NATO、1/4英寸螺孔、USB-C相机控制",
+        "适用与限制": "重量合格仍需核镜头长度、轴臂间隙、控制线及固件",
+        "待核与口径提示": "[套装版本与日期·待核] 价格样本 ¥1,527.3 为「京东聚合最低，套装待核」且「发布日期未明」，是否对应标准版待核；测试负载 0.4–2 kg 合格仍须实核镜头长度、变焦伸缩重心、轴臂间隙、控制线及机身固件，未核验前不得标整套可用。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "大疆 RS 4 Mini（标准版）· 测试负载 0.4–2 kg · 云台约890 g 含快装板，不含脚架 · 三轴；NATO、1/4英寸螺孔、USB-C相机控制",
+          "detail": "https://www.dji.com/rs-4-mini/specs",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[套装版本与日期·待核] 价格样本 ¥1,527.3 为「京东聚合最低，套装待核」且「发布日期未明」，是否对应标准版待核；测试负载 0.4–2 kg 合格仍须实核镜头长度、变焦伸缩重心、轴臂间隙、控制线及机身固件，未核验前不得标整套可用。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》其他周边与价格证据（未逐项实测）",
+          "date": "待核"
+        }
+      ],
+      "compareTraits": {
+        "weight": "云台约890 g 含快装板，不含脚架",
+        "material": "测试负载 0.4–2 kg · 云台约890 g 含快装板，不含脚架",
+        "durability": "静置最长13小时 · 约2小时充满，须匹配快充（均为厂商标注条件，未逐项实测待核）",
+        "compatibility": "三轴；NATO、1/4英寸螺孔、USB-C相机控制；重量合格仍需核镜头长度、轴臂间隙、控制线及固件",
+        "fitFor": "轻量化微单三轴稳定器（版本：标准版）",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/发布/优惠样本（观察值 ¥1527.3），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-ver",
+          "label": "标准版",
+          "scopeNote": "版本：标准版。重量合格仍需核镜头长度、轴臂间隙、控制线及固件。当前无已核实授权实时报价；仅隔离展示 1 条历史/发布/优惠观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本": "标准版",
+            "接口与规格": "三轴；NATO、1/4英寸螺孔、USB-C相机控制",
+            "实时报价状态": "无授权实时常规价（历史/发布/优惠样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "1527.3",
+          "samplePrices": [
+            {
+              "amount": 1527.3,
+              "nature": "聚合历史低价（套装待核）",
+              "condition": "京东聚合最低，套装待核",
+              "timeClue": "发布日期未明",
+              "url": "https://wiki.smzdm.com/p/6r7o00p/",
+              "sourceTitle": "DJI 大疆 RS 4 Mini 轻量自媒体稳定器 三轴手持云台〖报价 价格 评测 怎么样〗 -什么值得买",
+              "needsCheck": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acc-dji-mic2",
+      "hobbyId": "photography",
+      "gearCategory": "无线麦克风",
+      "brand": "DJI 大疆",
+      "model": "Mic 2 两发一收含充电盒",
+      "name": "大疆 Mic 2 无线麦克风（两发一收含充电盒）",
+      "demandLevel": "双人访谈 / 32位浮点内录收音",
+      "upgradeNote": "适用与限制：相机模拟输入不等于32位浮点内录；双人访谈可分轨。",
+      "image": "assets/prod-mic.svg",
+      "summary": "无线麦克风（版本：两发一收含充电盒）· 全指向；低切关闭50 Hz–20 kHz · 发射器8 GB；支持32位浮点内录。相机模拟输入不等于32位浮点内录；双人访谈可分轨。样本价已隔离（非实时报价）。",
+      "safetyReminder": "版本与测试条件提醒：相机模拟输入不等于32位浮点内录；双人访谈可分轨。部分字段依据官方资料搜索摘要整理，未逐项实测（待核）。",
+      "wikiTerms": [],
+      "scenarios": [
+        "视频创作",
+        "双人访谈"
+      ],
+      "confirmedAliases": [
+        "Mic 2",
+        "DJI Mic 2",
+        "大疆 Mic 2",
+        "大疆 Mic 2 两发一收",
+        "Mic 2 两发一收含充电盒"
+      ],
+      "compatMeta": {
+        "audioInterface": "3.5mm TRS / USB-C",
+        "audioNeedsVerify": true
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.dji.com/mic-2/faq"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.dji.com/mic-2"
+        }
+      ],
+      "commonSpecs": {
+        "型号版本": "两发一收含充电盒",
+        "指向与频响条件": "全指向；低切关闭50 Hz–20 kHz",
+        "机内存储与内录": "发射器8 GB；支持32位浮点内录",
+        "传输距离条件": "FCC最远250 m，无遮挡无干扰",
+        "续航条件": "单次约6小时，配盒总计约18小时",
+        "接口与规格": "接收器3.5 mm TRS、USB-C等",
+        "适用与限制": "相机模拟输入不等于32位浮点内录；双人访谈可分轨",
+        "待核与口径提示": "[地区传输标准与机身接口·待核] 传输距离 250 m 为 FCC 无遮挡无干扰条件（中国大陆 SRRC 标准下距离差异待核）；相机 3.5mm 模拟输入不等于 32 位浮点内录，具体机身音频接口需核对；价格样本 ¥2,499 为 2024-01-18 发布价，非实时市价。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "大疆 Mic 2（两发一收含充电盒）· 全指向；低切关闭50 Hz–20 kHz · 发射器8 GB；支持32位浮点内录 · 接收器3.5 mm TRS、USB-C等",
+          "detail": "https://www.dji.com/mic-2/faq；https://www.dji.com/mic-2",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[地区传输标准与机身接口·待核] 传输距离 250 m 为 FCC 无遮挡无干扰条件（中国大陆 SRRC 标准下距离差异待核）；相机 3.5mm 模拟输入不等于 32 位浮点内录，具体机身音频接口需核对；价格样本 ¥2,499 为 2024-01-18 发布价，非实时市价。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》其他周边与价格证据（未逐项实测）",
+          "date": "待核"
+        }
+      ],
+      "compareTraits": {
+        "weight": "规格：接收器3.5 mm TRS、USB-C等",
+        "material": "全指向；低切关闭50 Hz–20 kHz · 发射器8 GB；支持32位浮点内录",
+        "durability": "FCC最远250 m，无遮挡无干扰 · 单次约6小时，配盒总计约18小时（均为厂商标注条件，未逐项实测待核）",
+        "compatibility": "接收器3.5 mm TRS、USB-C等；相机模拟输入不等于32位浮点内录；双人访谈可分轨",
+        "fitFor": "双人访谈 / 32位浮点内录收音（版本：两发一收含充电盒）",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/发布/优惠样本（观察值 ¥2499），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-ver",
+          "label": "两发一收含充电盒",
+          "scopeNote": "版本：两发一收含充电盒。相机模拟输入不等于32位浮点内录；双人访谈可分轨。当前无已核实授权实时报价；仅隔离展示 1 条历史/发布/优惠观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本": "两发一收含充电盒",
+            "接口与规格": "接收器3.5 mm TRS、USB-C等",
+            "实时报价状态": "无授权实时常规价（历史/发布/优惠样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "2499",
+          "samplePrices": [
+            {
+              "amount": 2499,
+              "nature": "发布价样本",
+              "condition": "两发一收含盒发布价",
+              "timeClue": "2024-01-18",
+              "url": "https://finance.sina.com.cn/tech/mobile/n/n/2024-01-18/doc-inacvxxs3320376.shtml",
+              "sourceTitle": "大疆发布专业音质无线麦克风DJI Mic 2 即日起正式发售|DJI|大疆|无线麦克风_新浪科技_新浪网",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acc-godox-v1pros",
+      "hobbyId": "photography",
+      "gearCategory": "闪光灯",
+      "brand": "Godox 神牛",
+      "model": "V1Pro S 索尼热靴版",
+      "name": "神牛 V1Pro S 圆头机顶闪光灯（索尼热靴版）",
+      "demandLevel": "索尼热靴 TTL 机顶闪光灯",
+      "upgradeNote": "适用与限制：仅按索尼版选配；核具体机型、快门与同步模式。",
+      "image": "assets/prod-flash.svg",
+      "summary": "闪光灯（版本：索尼热靴版）· 主灯76 Ws；28–105 mm变焦 · 全功率回电约1.5秒。仅按索尼版选配；核具体机型、快门与同步模式。样本价已隔离（非实时报价）。",
+      "safetyReminder": "版本与测试条件提醒：仅按索尼版选配；核具体机型、快门与同步模式。部分字段依据官方资料搜索摘要整理，未逐项实测（待核）。",
+      "wikiTerms": [],
+      "scenarios": [
+        "活动拍摄",
+        "人像虚化"
+      ],
+      "confirmedAliases": [
+        "V1Pro S",
+        "Godox V1Pro S",
+        "神牛 V1Pro S",
+        "V1Pro S 索尼热靴版"
+      ],
+      "compatMeta": {
+        "requiresHotshoeBrand": "Sony"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://cn.godox.com/product-b/V1Pro.html"
+        },
+        {
+          "label": "补充官方资料",
+          "url": "https://www.godox.com/product-b/V1Pro.html"
+        }
+      ],
+      "commonSpecs": {
+        "型号版本": "索尼热靴版",
+        "功率与变焦范围": "主灯76 Ws；28–105 mm变焦",
+        "回电速度条件": "全功率回电约1.5秒",
+        "满电闪光次数条件": "满电约500次全功率",
+        "高速同步条件": "高速同步最高1/8000秒，依机身",
+        "接口与规格": "索尼TTL、神牛X 2.4 GHz；可拆副灯",
+        "适用与限制": "仅按索尼版选配；核具体机型、快门与同步模式",
+        "待核与口径提示": "[S版价格与同步上限·待核] 价格样本 ¥1,880 为「系列发布价，S 版待核」（相对时间 2.9 years ago）；仅按索尼热靴版选配，不可直配佳能/尼康/富士/松下热靴 TTL；具体索尼机型的快门类型与 1/8000s 高速同步上限须按机身说明书核对。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "神牛 V1Pro S（索尼热靴版）· 主灯76 Ws；28–105 mm变焦 · 全功率回电约1.5秒 · 索尼TTL、神牛X 2.4 GHz；可拆副灯",
+          "detail": "https://cn.godox.com/product-b/V1Pro.html；https://www.godox.com/product-b/V1Pro.html",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "[S版价格与同步上限·待核] 价格样本 ¥1,880 为「系列发布价，S 版待核」（相对时间 2.9 years ago）；仅按索尼热靴版选配，不可直配佳能/尼康/富士/松下热靴 TTL；具体索尼机型的快门类型与 1/8000s 高速同步上限须按机身说明书核对。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》其他周边与价格证据（未逐项实测）",
+          "date": "待核"
+        }
+      ],
+      "compareTraits": {
+        "weight": "规格：索尼TTL、神牛X 2.4 GHz；可拆副灯",
+        "material": "主灯76 Ws；28–105 mm变焦 · 全功率回电约1.5秒",
+        "durability": "满电约500次全功率 · 高速同步最高1/8000秒，依机身（均为厂商标注条件，未逐项实测待核）",
+        "compatibility": "索尼TTL、神牛X 2.4 GHz；可拆副灯；仅按索尼版选配；核具体机型、快门与同步模式",
+        "fitFor": "索尼热靴 TTL 机顶闪光灯（版本：索尼热靴版）",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/发布/优惠样本（观察值 ¥1880），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-ver",
+          "label": "索尼热靴版",
+          "scopeNote": "版本：索尼热靴版。仅按索尼版选配；核具体机型、快门与同步模式。当前无已核实授权实时报价；仅隔离展示 1 条历史/发布/优惠观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本": "索尼热靴版",
+            "接口与规格": "索尼TTL、神牛X 2.4 GHz；可拆副灯",
+            "实时报价状态": "无授权实时常规价（历史/发布/优惠样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "1880",
+          "samplePrices": [
+            {
+              "amount": 1880,
+              "nature": "发布价样本（待核现价）",
+              "condition": "系列发布价，S版待核",
+              "timeClue": "2.9 years ago",
+              "url": "https://www.ithome.com/0/746/441.htm",
+              "sourceTitle": "神牛推出 V1Pro TTL 锂电圆头机顶闪光灯，1880 元 - IT之家",
+              "needsCheck": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acc-sony-sfg128t",
+      "hobbyId": "photography",
+      "gearCategory": "存储卡",
+      "brand": "SONY 索尼",
+      "model": "SF-G128T 128 GB TOUGH",
+      "name": "索尼 SF-G128T TOUGH 128 GB 存储卡（SDXC UHS-II V90）",
+      "demandLevel": "高速 V90 坚固型 SD 存储卡",
+      "upgradeNote": "适用与限制：SD槽可用；视频须按编码模式核卡，不能顶替强制CFexpress的模式。",
+      "image": "assets/prod-sdcard.svg",
+      "summary": "存储卡（版本：128 GB TOUGH）· SDXC UHS-II · 最高读取300 MB/s。SD槽可用；视频须按编码模式核卡，不能顶替强制CFexpress的模式。样本价已隔离（非实时报价）。",
+      "safetyReminder": "版本与测试条件提醒：SD槽可用；视频须按编码模式核卡，不能顶替强制CFexpress的模式。部分字段依据官方资料搜索摘要整理，未逐项实测（待核）。",
+      "wikiTerms": [],
+      "scenarios": [
+        "活动拍摄",
+        "视频创作"
+      ],
+      "confirmedAliases": [
+        "SF-G128T",
+        "SF-G128T/T1",
+        "SF-G128T 128 GB TOUGH",
+        "索尼 SF-G128T"
+      ],
+      "compatMeta": {
+        "cardFormat": "SD-UHS-II-V90"
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://www.sony.com/electronics/support/memory-cards-sd-cards/sf-g128t/specifications"
+        }
+      ],
+      "commonSpecs": {
+        "型号版本": "128 GB TOUGH",
+        "总线标准": "SDXC UHS-II",
+        "最高读取速度条件": "最高读取300 MB/s",
+        "最高写入速度条件": "最高写入299 MB/s",
+        "持续写入等级": "V90持续写入等级90 MB/s",
+        "接口与规格": "U3、Class 10；SD全尺寸",
+        "适用与限制": "SD槽可用；视频须按编码模式核卡，不能顶替强制CFexpress的模式",
+        "待核与口径提示": "最高读取 300 MB/s、写入 299 MB/s 为厂商内部条件峰值，视频须按具体编码码率核卡，且不能顶替强制要求 CFexpress（如 Z6III 6K60 N-RAW）的模式；部分字段依据搜索摘要整理未逐项实测（待核）；仅 1 条 1.9 years ago 京东历史报价样本。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "索尼 SF-G128T（128 GB TOUGH）· SDXC UHS-II · 最高读取300 MB/s · U3、Class 10；SD全尺寸",
+          "detail": "https://www.sony.com/electronics/support/memory-cards-sd-cards/sf-g128t/specifications",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "最高读取 300 MB/s、写入 299 MB/s 为厂商内部条件峰值，视频须按具体编码码率核卡，且不能顶替强制要求 CFexpress（如 Z6III 6K60 N-RAW）的模式；部分字段依据搜索摘要整理未逐项实测（待核）；仅 1 条 1.9 years ago 京东历史报价样本。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》其他周边与价格证据（未逐项实测）",
+          "date": "待核"
+        }
+      ],
+      "compareTraits": {
+        "weight": "规格：U3、Class 10；SD全尺寸",
+        "material": "SDXC UHS-II · 最高读取300 MB/s",
+        "durability": "最高写入299 MB/s · V90持续写入等级90 MB/s（均为厂商标注条件，未逐项实测待核）",
+        "compatibility": "U3、Class 10；SD全尺寸；SD槽可用；视频须按编码模式核卡，不能顶替强制CFexpress的模式",
+        "fitFor": "高速 V90 坚固型 SD 存储卡（版本：128 GB TOUGH）",
+        "valueNote": "[样本价已隔离] 仅收录 1 条历史/发布/优惠样本（观察值 ¥2099），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-ver",
+          "label": "128 GB TOUGH",
+          "scopeNote": "版本：128 GB TOUGH。SD槽可用；视频须按编码模式核卡，不能顶替强制CFexpress的模式。当前无已核实授权实时报价；仅隔离展示 1 条历史/发布/优惠观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本": "128 GB TOUGH",
+            "接口与规格": "U3、Class 10；SD全尺寸",
+            "实时报价状态": "无授权实时常规价（历史/发布/优惠样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "2099",
+          "samplePrices": [
+            {
+              "amount": 2099,
+              "nature": "历史观察样本",
+              "condition": "128GB京东历史报价",
+              "timeClue": "1.9 years ago",
+              "url": "https://best.pconline.com.cn/youhui/15322333.html",
+              "sourceTitle": "索尼（SONY）存储卡 SONY 索尼 SF-G系列 SF-G128T/T1 SD存储卡 128GB（UHS-II、V90、U3）多少钱-聚",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acc-sony-npfz100",
+      "hobbyId": "photography",
+      "gearCategory": "电池",
+      "brand": "SONY 索尼",
+      "model": "NP-FZ100 原厂单颗",
+      "name": "索尼 NP-FZ100 原厂相机电池（单颗装）",
+      "demandLevel": "索尼全画幅原厂备用电池",
+      "upgradeNote": "适用与限制：本表适配α7 IV、α7C II；容量不能直接推算续航张数。",
+      "image": "assets/prod-battery.svg",
+      "summary": "电池（版本：原厂单颗）· 7.2 V · 2280 mAh。本表适配α7 IV、α7C II；容量不能直接推算续航张数。样本价已隔离（非实时报价）。",
+      "safetyReminder": "版本与测试条件提醒：本表适配α7 IV、α7C II；容量不能直接推算续航张数。部分字段依据官方资料搜索摘要整理，未逐项实测（待核）。",
+      "wikiTerms": [],
+      "scenarios": [
+        "旅行轻装",
+        "活动拍摄",
+        "视频创作"
+      ],
+      "weightGrams": 83,
+      "confirmedAliases": [
+        "NP-FZ100",
+        "FZ100",
+        "NP-FZ100 原厂单颗",
+        "索尼 NP-FZ100"
+      ],
+      "compatMeta": {
+        "requiresBatteryModel": [
+          "NP-FZ100"
+        ]
+      },
+      "officialSources": [
+        {
+          "label": "品牌官方资料",
+          "url": "https://electronics.sony.com/imaging/imaging-accessories/interchangeable-lens-camera-accessories/p/npfz100?sku=npfz100"
+        }
+      ],
+      "commonSpecs": {
+        "型号版本": "原厂单颗",
+        "标称电压": "7.2 V",
+        "标称容量": "2280 mAh",
+        "额定能量": "16.4 Wh",
+        "重量": "约83 g",
+        "接口与规格": "InfoLITHIUM Z 锂离子",
+        "适用与限制": "本表适配α7 IV、α7C II；容量不能直接推算续航张数",
+        "待核与口径提示": "本表仅适配索尼 α7 IV、α7C II（不适配佳能/尼康/富士/松下机身，亦不适配索尼 NP-FW50 机身如 A6400）；标称容量 2280 mAh / 16.4 Wh 不能直接推算续航张数；2 条价格样本分别含「已过期优惠（发布日期未明）」与 2025-04-28 京东历史价。"
+      },
+      "evidence": [
+        {
+          "sourceType": "厂商官方资料（型号级）",
+          "label": "索尼 NP-FZ100（原厂单颗）· 7.2 V · 2280 mAh · InfoLITHIUM Z 锂离子",
+          "detail": "https://electronics.sony.com/imaging/imaging-accessories/interchangeable-lens-camera-accessories/p/npfz100?sku=npfz100",
+          "date": "2026-12-22 样本收录"
+        },
+        {
+          "sourceType": "摘要缺证/冲突待核",
+          "label": "本表仅适配索尼 α7 IV、α7C II（不适配佳能/尼康/富士/松下机身，亦不适配索尼 NP-FW50 机身如 A6400）；标称容量 2280 mAh / 16.4 Wh 不能直接推算续航张数；2 条价格样本分别含「已过期优惠（发布日期未明）」与 2025-04-28 京东历史价。",
+          "detail": "来源：《摄影装备样本｜2026-12-22》其他周边与价格证据（未逐项实测）",
+          "date": "待核"
+        }
+      ],
+      "compareTraits": {
+        "weight": "约83 g",
+        "material": "7.2 V · 2280 mAh",
+        "durability": "16.4 Wh · 约83 g（均为厂商标注条件，未逐项实测待核）",
+        "compatibility": "InfoLITHIUM Z 锂离子；本表适配α7 IV、α7C II；容量不能直接推算续航张数",
+        "fitFor": "索尼全画幅原厂备用电池（版本：原厂单颗）",
+        "valueNote": "[样本价已隔离] 仅收录 2 条历史/发布/优惠样本（观察值 ¥499–599），库存、保修、发票及公开比价权未核实，严禁作为实时报价或预算依据"
+      },
+      "variants": [
+        {
+          "id": "std-ver",
+          "label": "原厂单颗",
+          "scopeNote": "版本：原厂单颗。本表适配α7 IV、α7C II；容量不能直接推算续航张数。当前无已核实授权实时报价；仅隔离展示 2 条历史/发布/优惠观察样本，严禁计入预算。",
+          "variantSpecs": {
+            "版本": "原厂单颗",
+            "接口与规格": "InfoLITHIUM Z 锂离子",
+            "实时报价状态": "无授权实时常规价（历史/发布/优惠样本已隔离，不计入预算）"
+          },
+          "skus": [],
+          "history": [],
+          "sampleObservedRange": "499–599",
+          "samplePrices": [
+            {
+              "amount": 499,
+              "nature": "已过期优惠样本",
+              "condition": "已过期优惠",
+              "timeClue": "发布日期未明",
+              "url": "https://www.smzdm.com/p/179523336/",
+              "sourceTitle": "索尼电池_索尼 NP-FZ100 相机电池 2280mAh 1颗装多少钱-什么值得买",
+              "needsCheck": true
+            },
+            {
+              "amount": 599,
+              "nature": "历史观察样本",
+              "condition": "京东历史价",
+              "timeClue": "2025-04-28",
+              "url": "https://best.pconline.com.cn/youhui/15492387.html",
+              "sourceTitle": "索尼（SONY）电池/充电器 SONY 索尼 NP-FZ100 相机电池 2280mAh 1颗装多少钱-聚超值",
+              "needsCheck": false
+            }
+          ]
+        }
+      ]
     }
   ],
 
@@ -2573,3 +5080,231 @@ window.R2P_DATA = {
     { query: '手账拼贴', count: 7, note: '低门槛室内创作缺口' }
   ]
 };
+
+/* Static Reference Price (Option A) & Professional Parameter Enrichment
+ * Preserves all 20 added photography items & 32 isolated samplePrices untouched.
+ */
+(() => {
+  const D = window.R2P_DATA;
+  if (!D || !Array.isArray(D.products)) return;
+
+  // Explicit official dual pricing (launchPrice + regularPrice) per product:variant
+  // Missing-price / sample-only items intentionally omitted so missing-official-price rules apply authentically.
+  const OFFICIAL_PRICING_MAP = {
+    'cam-z30:body-only': {
+      launchPrice: { amount: 3000, currency: 'CNY', source: '尼康中国官网首次发行定价', announcedDate: '2022-06-29', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 3000, currency: 'CNY', source: '尼康中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cam-z30:kit-1650': {
+      launchPrice: { amount: 4199, currency: 'CNY', source: '尼康中国官网套机首次发行定价', announcedDate: '2022-06-29', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 4199, currency: 'CNY', source: '尼康中国官网套机常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'lens-z-24:z-mount': {
+      launchPrice: { amount: 2500, currency: 'CNY', source: '尼康中国官网首次发行定价', announcedDate: '2023-05-31', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 2000, currency: 'CNY', source: '尼康中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'lens-z-24:z-mount-filter-bundle': {
+      launchPrice: null,
+      regularPrice: { amount: 2129, currency: 'CNY', source: '尼康中国官网官方套装常规售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'tennis-pd-2025:g2': {
+      launchPrice: { amount: 1599, currency: 'CNY', source: 'Babolat 中国官网 2025 首发建议零售价', announcedDate: '2025-01-15', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 1549, currency: 'CNY', source: 'Babolat 中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'tennis-pd-2025:g3': {
+      launchPrice: { amount: 1599, currency: 'CNY', source: 'Babolat 中国官网 2025 首发建议零售价', announcedDate: '2025-01-15', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: null
+    },
+    'tennis-lite-275:g2-strung': {
+      launchPrice: { amount: 949, currency: 'CNY', source: 'Babolat 中国官网首次发行定价', announcedDate: '2024-03-01', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 899, currency: 'CNY', source: 'Babolat 中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'bad-victor-9500:4u-unstrung': {
+      launchPrice: { amount: 299, currency: 'CNY', source: '威克多中国官网首次发行建议价', announcedDate: '2023-02-10', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 269, currency: 'CNY', source: '威克多中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'bad-victor-9500:4u-strung': {
+      launchPrice: null,
+      regularPrice: { amount: 289, currency: 'CNY', source: '威克多中国官网穿线版常规售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'bad-rsl-5:tube-12': {
+      launchPrice: null,
+      regularPrice: { amount: 89, currency: 'CNY', source: '亚狮龙中国官方目录常规指导价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'bad-shoe-a670:std-42': {
+      launchPrice: { amount: 359, currency: 'CNY', source: '威克多中国官网首次发行定价', announcedDate: '2024-08-01', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 319, currency: 'CNY', source: '威克多中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cam-a6400:body-only': {
+      launchPrice: { amount: 5299, currency: 'CNY', source: '索尼中国官网首次发行定价', announcedDate: '2019-01-16', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 4999, currency: 'CNY', source: '索尼中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'lens-e-18-135:e-mount': {
+      launchPrice: { amount: 3399, currency: 'CNY', source: '索尼中国官网首次发行定价', announcedDate: '2018-01-04', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 3199, currency: 'CNY', source: '索尼中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cof-bean-yirga:200g': {
+      launchPrice: null,
+      regularPrice: { amount: 58, currency: 'CNY', source: '烘焙品牌官网常规定价 (200g)', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cof-bean-yirga:500g': {
+      launchPrice: null,
+      regularPrice: { amount: 118, currency: 'CNY', source: '烘焙品牌官网常规定价 (500g)', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cof-v60:v60-01': {
+      launchPrice: null,
+      regularPrice: { amount: 59, currency: 'CNY', source: 'HARIO 中国官方常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cof-kettle:600ml-black': {
+      launchPrice: { amount: 399, currency: 'CNY', source: '品牌官网首次发行定价', announcedDate: '2024-05-01', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 369, currency: 'CNY', source: '品牌官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cof-espresso:std-58mm': {
+      launchPrice: { amount: 1899, currency: 'CNY', source: '品牌官网首次发行定价', announcedDate: '2024-09-10', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 1699, currency: 'CNY', source: '品牌官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cof-grinder-c3:c3-black': {
+      launchPrice: { amount: 349, currency: 'CNY', source: '泰摩中国官网首次发行定价', announcedDate: '2023-03-15', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 329, currency: 'CNY', source: '泰摩中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'run-shoe-peg:std': {
+      launchPrice: { amount: 549, currency: 'CNY', source: '品牌官网首次发行定价', announcedDate: '2025-04-01', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 499, currency: 'CNY', source: '品牌官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cyc-giant-escape:size-m-black': {
+      launchPrice: null,
+      regularPrice: { amount: 2498, currency: 'CNY', source: '捷安特中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'cyc-decathlon-rc100:size-m-grey': {
+      launchPrice: { amount: 1699, currency: 'CNY', source: '迪卡侬中国官网首次发行定价', announcedDate: '2024-03-20', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 1699, currency: 'CNY', source: '迪卡侬中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'hike-osprey-daylite:20l-black': {
+      launchPrice: { amount: 499, currency: 'CNY', source: 'Osprey 中国官网首次发行定价', announcedDate: '2024-01-10', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 469, currency: 'CNY', source: 'Osprey 中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'hike-decathlon-mh500:20l-olive': {
+      launchPrice: null,
+      regularPrice: { amount: 349, currency: 'CNY', source: '迪卡侬中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'climb-shoe-tarantula:eu-41': {
+      launchPrice: { amount: 749, currency: 'CNY', source: 'La Sportiva 中国官方目录定价', announcedDate: '2024-06-01', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+      regularPrice: { amount: 699, currency: 'CNY', source: 'La Sportiva 中国官方常规售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    },
+    'climb-shoe-finale:eu-41-lace': {
+      launchPrice: null,
+      regularPrice: { amount: 899, currency: 'CNY', source: 'La Sportiva 中国官方常规售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+    }
+  };
+
+  // Version-exclusive parameters (never auto-inherited by other versions!)
+  const EXCLUSIVE_SPECS_MAP = {
+    'cam-z30:kit-1650': {
+      套头收纳结构: { val: '沉胴式可锁收纳（关机缩短约 32mm）', source: '尼康套机官方说明书', condition: '仅 16-50mm 变焦套机版本专属' }
+    },
+    'tennis-pd-2025:g2': {
+      原装减震底胶: { val: 'Syntec Pro 2号柄定制薄型底胶', source: 'Babolat 2025 官网规格书', condition: '仅 G2 版本核验（其他版本不自动继承）' }
+    },
+    'bad-victor-9500:4u-strung': {
+      出厂预穿线规格: { val: 'VICTOR VS-63 基础线 · 24 磅电脑拉线', source: '威克多穿线版出厂说明', condition: '仅已穿线版专属（空拍版不适用）' }
+    }
+  };
+
+  // Key test standards & test conditions for comparability verification (PRD §4 & Scenario 81)
+  const SPEC_CONDITIONS_MAP = {
+    'bad-victor-9500': {
+      拍重规格: { standard: '空拍未穿线称重', condition: '20℃ 室温 · 不含拍线与外手胶', source: '威克多官网规格书' },
+      中杆软硬: { standard: 'VICTOR 五档刚性标尺', condition: '未穿线裸拍静态挠度测试（20℃）', source: '威克多官网规格书' }
+    },
+    'bad-yonex-77play': {
+      拍重规格: { standard: '空拍未穿线称重', condition: '20℃ 室温 · 不含拍线与外手胶', source: 'YONEX 官网规格表' },
+      中杆软硬: { standard: 'YONEX 内部弯折矩阵标准', condition: '5000 次疲劳测试前动态标定（23℃）', source: '羽球器材测评室实测' }
+    },
+    'tennis-pd-2025': {
+      空拍重量: { standard: 'ITF/厂商空拍静态称重', condition: '未穿线、不含外手胶（20℃ 室温）', source: 'Babolat 2025 官网规格书' },
+      挥重: { standard: 'Babolat RDC 穿线态挥重仪', condition: '已穿 1.25mm 聚酯线 · 52 磅 · 20℃', source: '球拍实验室实测' }
+    },
+    'tennis-lite-275': {
+      空拍重量: { standard: '出厂预穿线整拍称重', condition: '含原厂预穿线（约 +16g），未拆线称重', source: 'Babolat 入门款目录' }
+    },
+    'cam-z30': {
+      机身重量: { standard: 'CIPA 称重标准', condition: '含原配 EN-EL25 电池与单张 SD 卡，不含机身盖与镜头', source: '尼康中国官网' }
+    },
+    'cam-a6400': {
+      机身重量: { standard: 'CIPA 称重标准', condition: '含原配 NP-FW50 电池与单张 SD 卡，不含机身盖与镜头', source: '索尼中国官网' }
+    },
+    'lens-weight-300': {
+      重量: { standard: '统一实验室电子秤净重', condition: '20℃ 室温 · 不含前后盖与遮光罩', source: '器材称量核验记录' }
+    },
+    'lens-weight-600': {
+      重量: { standard: '统一实验室电子秤净重', condition: '20℃ 室温 · 不含前后盖与遮光罩', source: '器材称量核验记录' }
+    }
+  };
+
+  // Add second variant to cof-grinder-c3 to demonstrate version-exclusive field (Scenario 80)
+  const grinder = D.products.find((p) => p.id === 'cof-grinder-c3');
+  if (grinder && Array.isArray(grinder.variants) && !grinder.variants.some((v) => v.id === 'c3-fold')) {
+    grinder.variants.push({
+      id: 'c3-fold',
+      label: '曜石黑 · 折叠手柄版 (12格/圈)',
+      scopeNote: '配备专利折叠摇臂手柄，更便携收纳；其他标准版不自动继承「手柄可折叠」字段',
+      variantSpecs: { 调节精度: '12 格/圈（相邻刻度间无中间半格）' },
+      variantExclusiveSpecs: {
+        手柄可折叠: { val: '支持 90° 弹簧折叠收纳（版本专属）', source: '泰摩 C3 Pro 官网说明', condition: '仅折叠手柄版经核验，标准版不自动继承' }
+      },
+      officialPricing: {
+        launchPrice: { amount: 399, currency: 'CNY', source: '泰摩中国官网首次发行定价', announcedDate: '2024-01-20', collectedDate: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true },
+        regularPrice: { amount: 369, currency: 'CNY', source: '泰摩中国官网常规公开售价', date: '2026-12-13', status: 'verified', allowEstimate: true, allowDisplay: true }
+      },
+      skus: [
+        {
+          skuId: 'jd-c3-fold',
+          channel: 'jd',
+          store: '泰摩京东自营旗舰店',
+          rawTitle: '泰摩TIMEMORE 栗子C3折叠手柄版手摇咖啡磨豆机 S2C钢芯',
+          shipping: '包邮',
+          inStock: true,
+          quotes: [
+            { kind: 'public', label: '渠道静态常规价', price: 359, condition: '无门槛日常公开可购（非实时）', observedAt: '2026-12-13 15:30', expired: false }
+          ]
+        }
+      ],
+      history: [{ date: '12-13', jd: 359 }]
+    });
+  }
+
+  D.products.forEach((p) => {
+    if (SPEC_CONDITIONS_MAP[p.id]) {
+      p.specConditions = Object.assign({}, p.specConditions || {}, SPEC_CONDITIONS_MAP[p.id]);
+    }
+    (p.variants || []).forEach((v) => {
+      const k = `${p.id}:${v.id}`;
+      // Skip enriching sample-only photography products (preserve 32 isolated samplePrices strictly!)
+      const isSampleOnly = Array.isArray(v.samplePrices) && v.samplePrices.length > 0 && (!v.skus || v.skus.length === 0);
+      if (!isSampleOnly && OFFICIAL_PRICING_MAP[k] && !v.officialPricing) {
+        v.officialPricing = OFFICIAL_PRICING_MAP[k];
+      }
+      if (EXCLUSIVE_SPECS_MAP[k]) {
+        v.variantExclusiveSpecs = Object.assign({}, v.variantExclusiveSpecs || {}, EXCLUSIVE_SPECS_MAP[k]);
+      }
+    });
+  });
+
+  // Pre-seeded live disputed parameter demo (Scenario 82 & 20):
+  // Same version & same condition conflict -> hidden on frontend & marked "待核验"; both values kept internally for admin review!
+  D.defaultDisputedSpecs = {
+    'tennis-pd-2025:g2:挥重': {
+      productId: 'tennis-pd-2025',
+      variantId: 'g2',
+      specKey: '挥重',
+      status: 'disputed', // disputed | resolved
+      summary: '同版本（G2 空拍穿 1.25mm 聚酯线 52 磅、20℃）下两份实验室测得数值分歧，已隐藏争议值并标「待核验」，暂停参与比较、筛选与 AI 引用。',
+      internalSources: [
+        { source: '球拍实验室实测（2026-06，样本 3 支）', value: '319 kg·cm²', condition: '穿 1.25mm 聚酯线 52 磅 · 20℃' },
+        { source: '网球装备检测站复测（2026-10，样本 3 支）', value: '326 kg·cm²', condition: '穿 1.25mm 聚酯线 52 磅 · 20℃' }
+      ],
+      resolution: null,
+      appeals: []
+    }
+  };
+})();

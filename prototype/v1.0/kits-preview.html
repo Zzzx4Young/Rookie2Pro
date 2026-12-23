@@ -1157,23 +1157,21 @@
         const v = getVariant(g, it.variantId);
         if (g.mount) mounts.add(g.mount);
 
-        const included = g.id === 'cam-z-1650' && v.id === 'black' ? Math.min(it.qty, covered) : 0;
-        covered -= included;
-        const billableQty = it.qty - included;
-        const isDeduped = !billableQty;
+        const avail = g.id === 'cam-z-1650' && v.id === 'black' ? covered : 0;
+        const alloc = KitMath.allocateOptionA(it, avail);
+        covered -= alloc.d;
+        const billableQty = alloc.Q;
+        const isDeduped = billableQty === 0;
         const hasPrice = v.min != null;
-        const buy = KitMath.buy(it, billableQty);
+        const buy = alloc.toBuy;
         if (billableQty && !hasPrice) {
-          missingItems.push(`${g.name}（${v.label}）×${billableQty}：${v.missingReason || '缺价'}`);
+          if (buy > 0) missingItems.push(`${g.name}（${v.label}）×${buy}：${v.missingReason || '缺价'}`);
         } else if (billableQty) {
           total += v.min * billableQty;
-          if (buy == null) missingItems.push(g.name + '：套装覆盖归属待确认');
-          else {
-            credit += v.min * (billableQty - buy);
-            spend += v.min * buy;
-          }
+          credit += v.min * alloc.R;
+          spend += v.min * buy;
         }
-        return { g, v, isDeduped, billableQty, hasPrice, buy };
+        return { g, v, isDeduped, dedupedQty: alloc.d, billableQty, hasPrice, buy };
       });
 
       const incompat = mounts.size > 1;
@@ -1271,7 +1269,7 @@
               </div>
             ` : `
               ${kitState.items.map((it, idx) => {
-                const { g, v, isDeduped, billableQty, hasPrice, buy } = ev.itemMeta[idx];
+                const { g, v, isDeduped, dedupedQty, billableQty, hasPrice, buy } = ev.itemMeta[idx];
                 const isIncompatItem = ev.incompat && g.mount && g.mount !== ev.mountList[0];
                 const sameCatPeers = GEAR_POOL.filter(x => x.cat === g.cat);
                 return `
@@ -1281,9 +1279,9 @@
                       <div class="kit-item-top">
                         <span class="badge">${g.cat}</span>
                         <a class="kit-item-name" href="index.html#product/${g.productId}">${g.name}</a>
-                        ${isDeduped ? `<span class="badge badge-lime">套机已含 · 不重复计价</span>` : ''}
+                        ${isDeduped ? `<span class="badge badge-lime">套机已含 · 不重复计价</span>` : dedupedQty > 0 ? `<span class="badge badge-ok">方案 A：套机自动覆盖需购 ${dedupedQty} 件</span>` : ''}
                         ${isIncompatItem ? `<span class="badge badge-danger">卡口不兼容 (${g.mount})</span>` : ''}
-                        ${!hasPrice ? `<span class="badge badge-warn">暂无实时报价</span>` : ''}
+                        ${!hasPrice ? `<span class="badge badge-warn">暂无官网参考价</span>` : ''}
                       </div>
                       <div class="kit-item-controls">
                         ${g.variants.length > 1 ? `
@@ -1299,7 +1297,7 @@
                         <button type="button" class="kit-owned-toggle ${it.owned ? 'active' : ''}" data-owned-idx="${idx}">
                           ${it.owned ? '✓ 我已有' : '+ 标记已有'}
                         </button>
-                        ${KitMath.control(it, idx, billableQty)}
+                        ${KitMath.control(it, idx, billableQty, dedupedQty)}
                         <div class="kit-qty" aria-label="数量">
                           <button type="button" data-qty-delta="-1" data-qty-idx="${idx}">−</button>
                           <span>${it.qty}</span>
@@ -1309,12 +1307,12 @@
                     </div>
                     <div class="kit-item-right">
                       <div>
-                        ${buy == null ? '套装覆盖归属待确认' : buy === 0 && !isDeduped
-                          ? `<div class="kit-item-price is-zero">已有 · ¥0</div><div class="kit-item-subprice">原参考 ${fmtRange(v.min, v.max)}</div>`
-                          : isDeduped
-                            ? `<div class="kit-item-price is-zero">套机已含 · ¥0</div><div class="kit-item-subprice">避免重复计入</div>`
+                        ${isDeduped
+                          ? `<div class="kit-item-price is-zero">套机已含 · ¥0</div><div class="kit-item-subprice">避免重复计入</div>`
+                          : buy === 0
+                            ? `<div class="kit-item-price is-zero">${dedupedQty > 0 ? '沿用+套机覆盖 · ¥0' : '已有 · ¥0'}</div><div class="kit-item-subprice">原参考 ${fmtRange(v.min, v.max)}</div>`
                             : hasPrice
-                              ? `<div class="kit-item-price">${fmtRange(v.min * buy, v.min * buy)}</div><div class="kit-item-subprice">${billableQty > 1 ? `单件 ${fmtRange(v.min, v.max)}` : '常规公开参考区间'}</div>`
+                              ? `<div class="kit-item-price">${fmtRange(v.min * buy, v.min * buy)}</div><div class="kit-item-subprice">${buy > 1 ? `单件 ${fmtRange(v.min, v.max)}` : '官网静态参考价'}</div>`
                               : `<div class="kit-item-price is-missing">待补价</div><div class="kit-item-subprice">仅统计已知小计</div>`
                         }
                       </div>
@@ -1371,6 +1369,7 @@
               </div>
               <div class="budget-bar"><div class="budget-bar-fill ${barClass}" style="width:${pct}%"></div></div>
               <div class="budget-status-text ${barClass === 'is-over' ? 'is-over' : barClass === 'is-warn' ? 'is-warn' : ''}">${budgetStatus}</div>
+              <div class="budget-disclaimer-fixed" data-budget-disclaimer="true" style="font-size:11.5px;color:var(--ink-muted);margin-top:4px">${KitMath.BUDGET_DISCLAIMER}</div>
               ${ev.missingItems.length ? '<div>仅列已知小计 · ' + ev.missingItems.join('、') + '</div>' : ''}
             </div>
 
