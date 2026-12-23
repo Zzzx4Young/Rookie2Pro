@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <rect width="500" height="400" fill="#eeeeeb"/>
+  <path d="M168,78 L296,78 L334,116 L334,322 L168,322 Z" fill="#232623"/>
+  <rect x="184" y="138" width="134" height="162" rx="8" fill="#f7f7f5"/>
+  <rect x="184" y="138" width="134" height="40" rx="6" fill="#171915"/>
+  <text x="200" y="164" font-family="Consolas,monospace" font-size="16" font-weight="700" fill="#c8fa38">TOUGH · V90</text>
+  <text x="200" y="214" font-family="Consolas,monospace" font-size="22" font-weight="700" fill="#171915">128 GB</text>
+  <text x="200" y="242" font-family="Consolas,monospace" font-size="13" fill="#646961">SDXC II · R300 / W299</text>
+  <rect x="200" y="262" width="102" height="18" rx="4" fill="#d9ded6"/>
+  <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">SDXC UHS-II · V90 · 300/299 MB/S</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <rect width="500" height="400" fill="#eeeeeb"/>
+  <rect x="92" y="128" width="316" height="168" rx="22" fill="#232623"/>
+  <rect x="108" y="144" width="284" height="136" rx="14" fill="#323732"/>
+  <rect x="128" y="164" width="66" height="96" rx="10" fill="#171915" stroke="#646961" stroke-width="2"/>
+  <circle cx="161" cy="196" r="12" fill="#3a3f3a" stroke="#c8fa38" stroke-width="3"/>
+  <rect x="214" y="164" width="66" height="96" rx="10" fill="#171915" stroke="#646961" stroke-width="2"/>
+  <circle cx="247" cy="196" r="12" fill="#3a3f3a" stroke="#c8fa38" stroke-width="3"/>
+  <rect x="300" y="164" width="74" height="96" rx="10" fill="#171915" stroke="#c8fa38" stroke-width="2"/>
+  <rect x="312" y="178" width="50" height="36" rx="4" fill="#3a3f3a"/>
+  <circle cx="337" cy="236" r="10" fill="#b8beb6"/>
+  <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">WIRELESS MIC · 2 TX + 1 RX · 32-BIT FLOAT</text>
+</svg>

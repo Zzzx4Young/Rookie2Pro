@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <rect width="500" height="400" fill="#eeeeeb"/>
+  <rect x="160" y="96" width="180" height="224" rx="16" fill="#232623"/>
+  <rect x="176" y="114" width="148" height="32" rx="6" fill="#3a3f3a"/>
+  <rect x="192" y="122" width="18" height="16" rx="2" fill="#c8fa38"/>
+  <rect x="218" y="122" width="18" height="16" rx="2" fill="#c8fa38"/>
+  <rect x="244" y="122" width="18" height="16" rx="2" fill="#c8fa38"/>
+  <rect x="180" y="168" width="140" height="122" rx="10" fill="#171915" stroke="#646961" stroke-width="2"/>
+  <text x="196" y="206" font-family="Consolas,monospace" font-size="18" font-weight="700" fill="#f7f7f5">NP-FZ100</text>
+  <text x="196" y="236" font-family="Consolas,monospace" font-size="13" fill="#c8fa38">7.2 V · 2280 mAh</text>
+  <text x="196" y="260" font-family="Consolas,monospace" font-size="13" fill="#b8beb6">16.4 Wh · ~83 g</text>
+  <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">CAMERA BATTERY · INFOLITHIUM Z</text>
+</svg>

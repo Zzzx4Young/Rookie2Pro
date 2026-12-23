@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400">
+  <rect width="500" height="400" fill="#eeeeeb"/>
+  <rect x="234" y="218" width="32" height="122" rx="12" fill="#232623"/>
+  <rect x="240" y="236" width="20" height="28" rx="4" fill="#3a3f3a"/>
+  <circle cx="250" cy="250" r="5" fill="#c8fa38"/>
+  <path d="M250,218 L250,182 L182,182 L182,126 L296,126 L296,158" fill="none" stroke="#232623" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="250" cy="182" r="14" fill="#3a3f3a" stroke="#c8fa38" stroke-width="3"/>
+  <circle cx="182" cy="182" r="14" fill="#3a3f3a"/>
+  <circle cx="182" cy="126" r="14" fill="#3a3f3a"/>
+  <rect x="246" y="138" width="84" height="20" rx="5" fill="#646961"/>
+  <rect x="256" y="96" width="64" height="42" rx="8" fill="#171915"/>
+  <circle cx="288" cy="117" r="14" fill="#f7f7f5" stroke="#646961" stroke-width="4"/>
+  <text x="24" y="372" font-family="Consolas,monospace" font-size="13" fill="#646961">3-AXIS GIMBAL · PAYLOAD 0.4–2 KG</text>
+</svg>

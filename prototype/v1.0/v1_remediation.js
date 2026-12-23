@@ -184,15 +184,16 @@ window.R2P_REMED = {
         reuseAbuseCount: prevSame + 1
       });
 
-      // 4. Immediately revoke sessions, unbind all 3 identifiers, disable account, clear private data access
+      // 4. Immediately revoke sessions, unbind all 3 identifiers, disable account, clear private data access (incl. personal actual paid records)
       acc.deleted = true;
       acc.sessionRevoked = true;
       acc.bindings = { phone: '', email: '', wechat: '' };
       acc.aiMemory = { enabled: false, items: [] };
+      acc.ownedGearRecords = [];
       acc.notifications = [];
       state.role = 'guest';
 
-      state.remed.p02SimNote = `[场景 56–58 已启动自助注销] 账号「${authorName}」已即时停用、撤销全部会话并解除手机/邮箱/微信绑定；本人帖子/作品/回复已删除（他人回复保留并显示「原内容已删除」）；独立知识条目保留并去标识；原绑定标识满 24 小时前不可复用。`;
+      state.remed.p02SimNote = `[场景 56–58 已启动自助注销] 账号「${authorName}」已即时停用、撤销全部会话并解除手机/邮箱/微信绑定；个人实付记录已纳入注销清除队列；本人帖子/作品/回复已删除（他人回复保留并显示「原内容已删除」）；独立知识条目保留并去标识；原绑定标识满 24 小时前不可复用。`;
       saveState();
       closeModal();
       showToast(`账号「${authorName}」自助注销已启动（无需管理员批准），已退出登录`);
@@ -240,48 +241,53 @@ window.R2P_REMED = {
     return report;
   },
 
-  /* ---------- Admin Panels for M-01, P0-02, P1-02, P1-06, M-02, Scenario 54 ---------- */
+  /* ---------- Admin Panels for M-01 Static Reference Price Governance, Official Dispute Option A & Disputed Specs ---------- */
   renderChannelLedgerPanel(ctx, isAdmin) {
     const { state, esc } = ctx;
     const rem = state.remed;
     const rows = Object.entries(rem.channelLedger);
+    const z24Key = 'lens-z-24:z-mount';
+    const z24Ov = (state.officialPriceOverrides && state.officialPriceOverrides[z24Key]) || {};
+    const disputedList = Object.entries(state.disputedSpecs || {});
     return `
       <article class="panel stack">
         <div class="between">
           <div>
-            <span class="en">M-01 5-CHANNEL PERMISSION LEDGER &amp; DEGRADATION (SCENARIO 48)</span>
-            <h4>电商五渠道分项权限台账（默认关闭 · 模拟状态，不代表已获授权）</h4>
+            <span class="en">M-01 STATIC REFERENCE PRICE &amp; FIELD/PURPOSE PERMISSION LEDGER (SCENARIOS 48 &amp; 67)</span>
+            <h4>静态参考价权限台账（逐字段/逐用途授权 · 默认关闭 · 无 24h/7d 统一过期与轮询）</h4>
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
-            <span class="badge badge-ok">M-01 已确认：未注明期限时热门/普通 24h 到期、冷门 7 天到期（失败不顺延）</span>
-            <button type="button" class="btn btn-outline btn-sm" id="simQuoteExpiryBtn" ${!isAdmin ? 'disabled' : ''}>一键切换 24h 到期时刻（场景48 &amp; 67）</button>
+            <span class="badge badge-ok">方案 A：已取消 24h/7d 统一过期线与周期轮询 · 保留来源明确期限与撤权</span>
           </div>
         </div>
         <div class="panel-tint stack" style="font-size:12.5px" data-m01-clock-panel="true">
           <div class="between" style="gap:8px;flex-wrap:wrap">
             <div>
-              <strong>[模拟核验时钟 · 真实联动区间与预算]</strong> 当前基准时间：
+              <strong>[静态时效与零轮询核验时钟]</strong> 当前模拟基准时间：
               <code id="m01SimClockVal" style="font-weight:700">${esc(rem.quoteSimClock || '2026-12-13 15:45:00')}</code>
+              <span class="muted"> · 查看/保存/重开外部询价次数：<strong>0</strong></span>
             </div>
             <div class="row" style="gap:6px;flex-wrap:wrap">
-              <a class="btn btn-outline btn-sm" href="#product/cyc-giant-escape">查 Escape 2（24h 样本）↗</a>
-              <a class="btn btn-outline btn-sm" href="#product/climb-shoe-finale">查 Finale（7天样本）↗</a>
-              <a class="btn btn-outline btn-sm" href="#catalog">查装备库预算联动 ↗</a>
-              <a class="btn btn-outline btn-sm" href="#kits">查方案预算联动 ↗</a>
+              <a class="btn btn-outline btn-sm" href="#product/lens-z-24">查 Z 24mm 官网双价与方案 A ↗</a>
+              <a class="btn btn-outline btn-sm" href="#product/tennis-pd-2025">查 Pure Drive 争议待核验 ↗</a>
+              <a class="btn btn-outline btn-sm" href="#kits">查方案算价联动 ↗</a>
             </div>
           </div>
           <div class="row" style="gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn ${(rem.quoteSimClock || '2026-12-13 15:45:00') === '2026-12-13 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-13 15:45:00" ${!isAdmin ? 'disabled' : ''}>恢复默认基准 (12-13 15:45:00)</button>
-            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-14 14:29:59' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-14 14:29:59" ${!isAdmin ? 'disabled' : ''}>24h 到期前 1 秒 (12-14 14:29:59 · Escape 2 可比)</button>
-            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-14 14:30:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-14 14:30:00" ${!isAdmin ? 'disabled' : ''}>24h 到期时刻 (12-14 14:30:00 · Escape 2 失效)</button>
-            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-17 10:59:59' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-17 10:59:59" ${!isAdmin ? 'disabled' : ''}>7天到期前 1 秒 (12-17 10:59:59 · Finale 可比)</button>
-            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-17 11:00:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-17 11:00:00" ${!isAdmin ? 'disabled' : ''}>7天到期时刻 (12-17 11:00:00 · Finale 失效)</button>
+            <button type="button" class="btn ${(rem.quoteSimClock || '2026-12-13 15:45:00') === '2026-12-13 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-13 15:45:00" ${!isAdmin ? 'disabled' : ''}>默认采集基准 (12-13 15:45)</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-15 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-15 15:45:00" ${!isAdmin ? 'disabled' : ''}>模拟经过 48 小时（静态价不自动过期 · 0 轮询）</button>
+            <button type="button" class="btn ${rem.quoteSimClock === '2026-12-22 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-22 15:45:00" ${!isAdmin ? 'disabled' : ''}>模拟经过 9 天（静态价仍有效 · 仅来源明确到期失效）</button>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--line)">
+            <span class="muted"><strong>[方案原估算历史留存权 · 场景 78]</strong> 当前状态：<strong>${rem.allowKitHistorySnapshot === false ? '禁止历史留存（保存时不写入原估算快照）' : '允许历史留存（保存带日期原估算）'}</strong></span>
+            <button type="button" class="btn ${rem.allowKitHistorySnapshot !== false ? 'btn-dark' : 'btn-outline'} btn-sm" data-kit-history-retention="allow" ${!isAdmin ? 'disabled' : ''}>允许历史留存权</button>
+            <button type="button" class="btn ${rem.allowKitHistorySnapshot === false ? 'btn-danger' : 'btn-outline'} btn-sm" data-kit-history-retention="deny" ${!isAdmin ? 'disabled' : ''}>禁止历史留存权（不保存原估算）</button>
           </div>
         </div>
         <div class="matrix-wrap">
           <table class="cmp-table" style="min-width:600px">
             <thead>
-              <tr><th>候选渠道</th><th>授权与模式</th><th>历史留存</th><th>调用次数</th><th>最后成功时间</th><th>操作演练（场景 15 &amp; 48）</th></tr>
+              <tr><th>候选渠道</th><th>七项用途授权状态</th><th>历史留存</th><th>人工核对次数</th><th>最后采集日期</th><th>静态维护与撤权演练（场景 15 &amp; 48）</th></tr>
             </thead>
             <tbody>
               ${rows.map(([k, ch]) => `
@@ -289,7 +295,7 @@ window.R2P_REMED = {
                   <td><strong>${esc(ch.name)}</strong></td>
                   <td>
                     <span class="badge ${ch.mode === 'full' ? 'badge-ok' : ch.mode === 'display_only' ? 'badge-warn' : 'badge-danger'}">
-                      ${{ full: '模拟试点·比价+留存', display_only: '仅展示·禁留存/禁跨店比价', off: '无授权·默认关闭 (0调用)', revoked: '已撤权·停用并清理' }[ch.mode] || ch.mode}
+                      ${{ full: '模拟获准·展示+比较+留存（不入预算）', display_only: '仅展示·无比较权/禁留存', off: '无授权·默认关闭 (0调用)', revoked: '已撤权·停用并清理' }[ch.mode] || ch.mode}
                     </span>
                     <div class="muted" style="font-size:11.5px;margin-top:3px">${esc(ch.note)}</div>
                   </td>
@@ -298,9 +304,9 @@ window.R2P_REMED = {
                   <td>${esc(ch.lastSuccess)}</td>
                   <td>
                     <div class="row" style="gap:4px">
-                      <button type="button" class="btn btn-outline btn-sm" data-m01-act="fail_keep_ts" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>测失败不改时间戳</button>
-                      <button type="button" class="btn btn-outline btn-sm" data-m01-act="display_only" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>设为仅展示(无比价权)</button>
-                      <button type="button" class="btn btn-lime btn-sm" data-m01-act="restore_full" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>恢复模拟比价</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-m01-act="fail_keep_ts" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>来源暂不可访问(不刷新日期)</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-m01-act="display_only" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>设为仅展示(无比较权)</button>
+                      <button type="button" class="btn btn-lime btn-sm" data-m01-act="restore_full" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>人工复核后恢复</button>
                       <button type="button" class="btn btn-danger btn-sm" data-m01-act="revoke" data-m01-ch="${k}" ${!isAdmin ? 'disabled' : ''}>模拟撤权清理</button>
                     </div>
                   </td>
@@ -310,6 +316,57 @@ window.R2P_REMED = {
           </table>
         </div>
         ${rem.m01SimNote ? `<div class="panel-warn" style="font-size:12.5px" aria-live="polite">${esc(rem.m01SimNote)}</div>` : ''}
+      </article>
+
+      <article class="panel stack" style="margin-top:14px" data-option-a-governance="true">
+        <div class="between">
+          <div>
+            <span class="en">OFFICIAL DUAL-PRICE DISPUTE FALLBACK · OPTION A (SCENARIO 74)</span>
+            <h4>官网双价争议回退（方案 A）与版本归属争议演练 — 尼克尔 Z DX 24mm f/1.7 (国行标配)</h4>
+          </div>
+          <span class="badge badge-dark">发行价 ¥2,500 · 常规售价 ¥2,000</span>
+        </div>
+        <p class="muted" style="font-size:12.5px">
+          验证规则：仅官网发行价争议时隐藏争议发行价并按方案 A 自动回退至同规格官网常规售价（¥2,000）且明确告知依据；仅常规售价争议时继续使用已核实发行价（¥2,500）；双价均不可用标「未知」（渠道价绝不补缺）；版本归属争议时暂停受影响版本全部用价。
+        </p>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn ${!z24Ov.launchStatus && !z24Ov.regularStatus && !z24Ov.versionDisputed ? 'btn-dark' : 'btn-outline'} btn-sm" data-official-sim="normal" ${!isAdmin ? 'disabled' : ''}>恢复正常双价（优先发行价 ¥2,500）</button>
+          <button type="button" class="btn ${z24Ov.launchStatus === 'disputed' && !z24Ov.regularStatus ? 'btn-lime' : 'btn-outline'} btn-sm" data-official-sim="launch_disputed" ${!isAdmin ? 'disabled' : ''}>模拟发行价争议 → 方案 A 回退常规价 ¥2,000</button>
+          <button type="button" class="btn ${z24Ov.regularStatus === 'disputed' && !z24Ov.launchStatus ? 'btn-lime' : 'btn-outline'} btn-sm" data-official-sim="regular_disputed" ${!isAdmin ? 'disabled' : ''}>仅常规售价争议（仍用发行价 ¥2,500）</button>
+          <button type="button" class="btn ${z24Ov.launchStatus === 'revoked' && z24Ov.regularStatus === 'revoked' ? 'btn-danger' : 'btn-outline'} btn-sm" data-official-sim="both_revoked" ${!isAdmin ? 'disabled' : ''}>双官网价均停用/撤权（标未知·不借渠道价）</button>
+          <button type="button" class="btn ${z24Ov.versionDisputed ? 'btn-danger' : 'btn-outline'} btn-sm" data-official-sim="version_disputed" ${!isAdmin ? 'disabled' : ''}>模拟版本归属争议（暂停用价）</button>
+        </div>
+      </article>
+
+      <article class="panel stack" style="margin-top:14px" data-disputed-specs-admin="true">
+        <div class="between">
+          <div>
+            <span class="en">LIVE DISPUTED PARAMETER REVIEW &amp; REBUILD (SCENARIO 82)</span>
+            <h4>已上线争议参数后台复核、裁定重建与申诉（禁止直接恢复旧缓存）</h4>
+          </div>
+          <span class="badge badge-warn">前台隐藏争议数值 · 标「待核验」</span>
+        </div>
+        ${disputedList.length === 0 ? '<p class="muted">当前无待核验争议参数。</p>' : disputedList.map(([dk, d]) => `
+          <div class="panel-tint stack" style="font-size:12.5px">
+            <div class="between">
+              <div class="row" style="gap:6px">
+                <span class="badge ${d.status === 'disputed' ? 'badge-warn' : 'badge-ok'}">${d.status === 'disputed' ? '待核验（前台已隐藏）' : '已裁定重建生效'}</span>
+                <strong>${esc(d.productId)} · ${esc(d.variantId)} · 参数「${esc(d.specKey)}」</strong>
+              </div>
+              <a class="btn btn-outline btn-sm" href="#product/${esc(d.productId)}">查看前台展示 ↗</a>
+            </div>
+            <div>${esc(d.summary)}</div>
+            <div class="muted"><strong>后台授权留存双方原值（不取平均，前台不可见）：</strong>${(d.internalSources || []).map((s) => `${esc(s.source)} → ${esc(s.value)}（${esc(s.condition)}）`).join(' ｜ ')}</div>
+            ${d.resolution ? `<div class="badge badge-ok" style="justify-self:start;white-space:normal">裁定结论：${esc(d.resolution.finalValue)} · 来源：${esc(d.resolution.source)} · 生效日：${esc(d.resolution.effectiveDate)}（已从生效记录重建详情/对比/AI）</div>` : ''}
+            <div class="row" style="gap:6px">
+              ${d.status === 'disputed' ? `
+                <button type="button" class="btn btn-lime btn-sm" data-resolve-spec="${esc(dk)}" ${!isAdmin ? 'disabled' : ''}>核验授权并裁定重建（319 kg·cm²）</button>
+              ` : `
+                <button type="button" class="btn btn-outline btn-sm" data-reopen-spec-dispute="${esc(dk)}" ${!isAdmin ? 'disabled' : ''}>撤销裁定并重新隐藏为「待核验」</button>
+              `}
+            </div>
+          </div>
+        `).join('')}
       </article>`;
   },
 
@@ -321,26 +378,118 @@ window.R2P_REMED = {
       saveState();
       rerender();
     };
-    const expBtn = document.getElementById('simQuoteExpiryBtn');
-    if (expBtn) expBtn.addEventListener('click', () => {
-      if (!isAdmin) return;
-      applySimClock(
-        '2026-12-14 14:30:00',
-        '[场景 48 & 67 · 模拟核验时钟已推进至 2026-12-14 14:30:00] 热门/普通商品（如 Escape 2，核验于 12-13 14:30）恰好满 24h00m00s，已实时退出当前比价区间与预算；冷门商品（如 Finale，核验于 12-10 11:00）未满 7 天仍可比价。可点击下方按钮分别核对 24h/7d 到期前 1 秒与到期时刻。'
-      );
-    });
     main.querySelectorAll('[data-m01-clock]').forEach((b) => {
       b.addEventListener('click', () => {
         if (!isAdmin) return;
         const ts = b.dataset.m01Clock;
         const labelMap = {
-          '2026-12-13 15:45:00': '[模拟时钟已恢复默认 2026-12-13 15:45:00] 热门/普通与冷门样本均在有效核验期内。',
-          '2026-12-14 14:29:59': '[24h 到期前 1 秒 · 2026-12-14 14:29:59] Escape 2 距核验 23h59m59s，仍可比价（约 ¥2,498）且可参与预算判断。',
-          '2026-12-14 14:30:00': '[24h 到期时刻 · 2026-12-14 14:30:00] Escape 2 满 24h00m00s，已退出当前比价区间与预算（获准留存渠道仅标核验日期作历史参考，禁留存渠道仅提示缺价原因）。',
-          '2026-12-17 10:59:59': '[7天到期前 1 秒 · 2026-12-17 10:59:59] 冷门款 Finale 距核验 6天23h59m59s，仍可比价（约 ¥899）且可参与预算判断。',
-          '2026-12-17 11:00:00': '[7天到期时刻 · 2026-12-17 11:00:00] 冷门款 Finale 满 7天00h00m00s，已退出当前比价区间与预算。'
+          '2026-12-13 15:45:00': '[默认采集基准 · 2026-12-13 15:45:00] 静态参考价与获准渠道区间就绪，外部轮询次数 = 0。',
+          '2026-12-15 15:45:00': '[已模拟经过 48 小时 · 2026-12-15 15:45:00] MVP 已取消 24h/7d 统一过期线与周期轮询：静态官网参考价与获准渠道静态样本依然有效，外部商城询价次数 = 0。',
+          '2026-12-22 15:45:00': '[已模拟经过 9 天 · 2026-12-22 15:45:00] 不因时间自然经过自动判静态参考价失效；仅来源明确标注有效期限到期或撤权时才停用相关用途。'
         };
         applySimClock(ts, labelMap[ts] || `[模拟时钟已切换至 ${ts}]`);
+      });
+    });
+    main.querySelectorAll('[data-kit-history-retention]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const allow = b.dataset.kitHistoryRetention === 'allow';
+        state.remed.allowKitHistorySnapshot = allow;
+        state.remed.m01SimNote = allow
+          ? '[场景 78 · 已允许历史留存权] 后续保存方案将按授权留存带日期的原估算快照。'
+          : '[场景 78 · 已禁止历史留存权] 后续保存方案严格不写入 savedSnapshotTotal 或原估算快照。';
+        saveState();
+        showToast(allow ? '已允许方案原估算历史留存权' : '已禁止历史留存权：保存方案不写入原估算快照');
+        rerender();
+      });
+    });
+    main.querySelectorAll('[data-official-sim]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        if (!state.officialPriceOverrides) state.officialPriceOverrides = {};
+        const key = 'lens-z-24:z-mount';
+        const mode = b.dataset.officialSim;
+        if (mode === 'normal') {
+          delete state.officialPriceOverrides[key];
+          state.remed.m01SimNote = '[场景 74 · 恢复正常] 尼克尔 Z DX 24mm f/1.7 (国行标配) 恢复官网发行价 ¥2,500（优先）与官网常规售价 ¥2,000，历史方案重开将自动按新库内值本地重算。';
+        } else if (mode === 'launch_disputed') {
+          state.officialPriceOverrides[key] = {
+            launchStatus: 'disputed',
+            launchDisputeNote: '官网发行价存在地区版本核对分歧，已隐藏并按方案 A 回退同规格官网常规售价 ¥2,000',
+            regularStatus: null,
+            versionDisputed: false
+          };
+          state.remed.m01SimNote = '[场景 74 · 方案 A 回退生效] 已隐藏争议发行价 ¥2,500，自动采用已独立核实的同规格官网常规售价 ¥2,000 并标明依据。';
+        } else if (mode === 'regular_disputed') {
+          state.officialPriceOverrides[key] = {
+            launchStatus: null,
+            regularStatus: 'disputed',
+            regularDisputeNote: '官网常规售价存在争议已隐藏；因发行价已独立核实，预算仍优先采用官网发行价 ¥2,500',
+            versionDisputed: false
+          };
+          state.remed.m01SimNote = '[场景 74 · 仅常规价争议] 隐藏争议常规售价，预算继续采用已独立核实的同规格官网发行价 ¥2,500。';
+        } else if (mode === 'both_revoked') {
+          state.officialPriceOverrides[key] = {
+            launchStatus: 'revoked',
+            regularStatus: 'revoked',
+            versionDisputed: false
+          };
+          state.remed.m01SimNote = '[场景 74 · 双官网价停用/撤权] 官网双价均不可用，方案需购项标「未知」，绝不借用渠道静态价 ¥2,000–2,049 补缺。';
+        } else if (mode === 'version_disputed') {
+          state.officialPriceOverrides[key] = {
+            versionDisputed: true,
+            versionDisputeNote: '规格版本归属存在争议，已暂停使用受影响版本的全部价格'
+          };
+          state.remed.m01SimNote = '[场景 74 · 版本归属争议] 已暂停使用受影响规格版本的全部价格，待管理员核实归属后恢复。';
+        }
+        saveState();
+        showToast('官网双价状态已更新（详情页与方案工作台实时同步）');
+        rerender();
+      });
+    });
+    main.querySelectorAll('[data-resolve-spec]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const dk = b.dataset.resolveSpec;
+        const d = state.disputedSpecs && state.disputedSpecs[dk];
+        if (!d) return;
+        d.status = 'resolved';
+        d.resolution = {
+          finalValue: '319 kg·cm²（穿 1.25mm 聚酯线 52 磅 · 20℃ 核验裁定）',
+          source: '管理员复核球拍实验室原始校验报告（授权有效）',
+          effectiveDate: '2026-12-23'
+        };
+        const accA = state.accounts && state.accounts.member_a;
+        if (accA && Array.isArray(accA.notifications)) {
+          accA.notifications.unshift({
+            id: 'ntf-spec-res-' + Date.now(),
+            type: 'D',
+            typeLabel: '内容更新',
+            title: `参数争议裁定回执：${d.specKey} 已核验重建`,
+            body: `管理员已完成「${d.specKey}」核验并从生效记录同步重建详情、对比与 AI 引用（最终值：${d.resolution.finalValue}）。如有异议可通过原纠错入口申诉。`,
+            channels: ['站内消息'],
+            link: `#product/${d.productId}`,
+            time: '刚刚',
+            read: false,
+            privateTo: accA.id
+          });
+        }
+        saveState();
+        showToast('已核验授权并从生效记录同步重建，已向反馈用户发送回执');
+        rerender();
+      });
+    });
+    main.querySelectorAll('[data-reopen-spec-dispute]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const dk = b.dataset.reopenSpecDispute;
+        const d = state.disputedSpecs && state.disputedSpecs[dk];
+        if (!d) return;
+        d.status = 'disputed';
+        d.resolution = null;
+        saveState();
+        showToast('已撤销裁定：争议参数重新隐藏并标「待核验」');
+        rerender();
       });
     });
     main.querySelectorAll('[data-m01-act]').forEach((b) => {
@@ -351,40 +500,40 @@ window.R2P_REMED = {
         const ch = state.remed.channelLedger[chKey];
         if (!ch) return;
         if (act === 'fail_keep_ts') {
-          state.remed.m01SimNote = `[场景 15 · 采集失败时间戳核验] 「${ch.name}」本次核验失败：成功次数未增加（仍为 ${ch.calls}），最后成功时间保持「${ch.lastSuccess}」不变；若为无授权渠道（淘宝/拼多多）则保持 0 调用。`;
+          state.remed.m01SimNote = `[场景 15 & 28 · 来源暂不可访问] 「${ch.name}」本次核对不可访问：按既有许可判断已入库静态样本能否继续使用，最后采集日期保持「${ch.lastSuccess}」不刷新；无授权渠道保持 0 调用。`;
         } else if (act === 'display_only') {
           ch.mode = 'display_only';
           ch.retainHistory = false;
-          ch.note = '仅获展示权（无比价权/禁留存）：前台单列展示，不计入型号参考区间、跨店比价与预算计算。';
+          ch.note = '仅获展示权（无比较权/禁留存）：已移出商品页渠道静态参考区间，不参与比较与历史留存。';
           if (state.channels[chKey]) {
             state.channels[chKey].status = 'display_only';
             state.channels[chKey].allowCompare = false;
             state.channels[chKey].retainHistory = false;
-            state.channels[chKey].alert = '仅获展示权，不参与跨店比价、参考区间与历史留存';
+            state.channels[chKey].alert = '仅获展示权，不参与渠道静态区间与历史留存';
           }
-          state.remed.m01SimNote = `[场景 48 & 67 · 无比价权降级] 「${ch.name}」已切换为仅展示模式：已从卡片与详情可比区间中移除，不参与预算判断且不留存历史。`;
+          state.remed.m01SimNote = `[场景 48 & 67 · 仅展示降级] 「${ch.name}」已切换为仅展示（无比较权）：已从商品页渠道静态区间中移除并隐藏历史数据；独立官网预算单价不受影响。`;
         } else if (act === 'restore_full') {
           ch.mode = 'full';
           ch.retainHistory = true;
-          ch.note = '模拟试点许可（非真实平台授权）：恢复常规公开价展示、跨店比价与历史参考。';
+          ch.note = '模拟试点许可（非真实平台授权）：经管理员人工复核权限与资料后重建渠道静态参考展示。';
           if (state.channels[chKey]) {
             state.channels[chKey].status = 'active';
             state.channels[chKey].allowCompare = true;
             state.channels[chKey].retainHistory = true;
             state.channels[chKey].alert = '';
           }
-          state.remed.m01SimNote = `[场景 48 & 67 · 恢复模拟试点] 「${ch.name}」已恢复常规公开价可比与历史留存。`;
+          state.remed.m01SimNote = `[场景 48 & 67 · 人工复核恢复] 「${ch.name}」已完成权限与资料复核，从生效记录重建渠道静态区间（未直接恢复旧缓存）。`;
         } else if (act === 'revoke') {
           ch.mode = 'revoked';
           ch.retainHistory = false;
-          ch.note = '已撤权停用：清理派生价、缓存与历史引用；无可靠报价时装备参数仍可浏览，预算结论显示未知。';
+          ch.note = '已撤权停用：立即清理原值、缓存、历史快照与派生区间；独立官网参考价与规格参数不受影响。';
           if (state.channels[chKey]) {
             state.channels[chKey].status = 'revoked';
             state.channels[chKey].allowCompare = false;
             state.channels[chKey].retainHistory = false;
-            state.channels[chKey].alert = '授权已撤回，停止展示并清理派生价与历史副本';
+            state.channels[chKey].alert = '授权已撤回，已清理渠道样本、派生区间与历史副本';
           }
-          state.remed.m01SimNote = `[场景 48 & 67 · 撤权与降级验证] 「${ch.name}」已停用并清理派生价与历史副本；装备页仍可查看规格参数并标明缺价原因，方案预算结论转为未知。`;
+          state.remed.m01SimNote = `[场景 48 & 67 · 撤权清理生效] 「${ch.name}」已立即停用并清理渠道原值与历史快照，重算渠道静态区间；独立官网预算单价不受影响。`;
         }
         saveState();
         rerender();
