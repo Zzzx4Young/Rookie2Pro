@@ -648,15 +648,20 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   expectCase('B-006/B-022','detail versions & two-zone static pricing',await visible('[data-select-variant]') && await visible('[data-official-price-zone]') && await visible('[data-channel-price-zone]'));
   await click('#toggleOwnedBtn');
   await click('#addToKitBtn');
+  page.once('dialog', d => d.accept('1'));
   await click('#addToKitBtn');
   await page.locator('[data-select-variant]:not(.active)').first().click();
   for (let i=0;i<4;i++) await click('#addToKitBtn');
   const lines = (await stateOf()).activeKit.items;
-  expectCase('C-010','temporary product cap',lines.length===2 && lines[0].qty===2 && lines[1].qty===3 && lines.every(l=>l.owned));
+  expectCase('C-010','temporary product cap & exact-spec owned isolation',
+    lines.length===2 && lines[0].qty===2 && lines[0].ownedQty===1 && !lines[0].owned &&
+    lines[1].qty===3 && !lines[1].owned && (lines[1].ownedQty||0)===0);
   await gotoHash('#kits');
+  await click('[data-kit-owned-btn="0"]');
+  await click('[data-kit-owned-btn="1"]');
   await budget('0');
   expectCase('C-004','owned only',(await mainText()).includes('符合预算'));
-  await click('[data-kit-owned-btn]');
+  await click('[data-kit-owned-btn="0"]');
   expectCase('C-004','zero',(await mainText()).includes('超出预算') || (await mainText()).includes('超预算'));
   await budget('');
   expectCase('C-004','blank',(await mainText()).includes('未设预算上限'));
@@ -1087,45 +1092,52 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     s02KitPending.hasPendingBadge && s02KitPending.hasUnknownBudget && s02KitPending.hasDisclaimer && !s02KitPending.adopted2129,
     'pending=true, unknownBudget=true, disclaimer=true, adopted2129=false', JSON.stringify(s02KitPending));
 
-  // S-03: Exact-match priority deduction + remaining same-model per-item confirmation + anti-double-deduction (Scenario 76)
+  // S-03: Exact-match priority deduction + remaining same-model per-item confirmation + anti-double-deduction (Scenario 76 · real UI flow)
   await resetApp();
   await setRole('member_a');
-  await page.evaluate(() => {
-    const key = 'r2p_v1_proto_state_20261219';
-    const ls = JSON.parse(localStorage.getItem(key));
-    ls.accounts.member_a.ownedGearRecords = [
-      { recordId: 'rec-A', productId: 'lens-z-24', variantId: 'z-mount', purchasedAt: '2026-01-10', actualPaidPrice: 1900, entrySource: 'my_gear' },
-      { recordId: 'rec-B', productId: 'lens-z-24', variantId: 'z-mount-filter-bundle', purchasedAt: '2026-02-10', actualPaidPrice: 2050, entrySource: 'my_gear' }
-    ];
-    localStorage.setItem(key, JSON.stringify(ls));
-    const ss = JSON.parse(sessionStorage.getItem(key));
-    ss.activeKit = {
-      id: 'user-kit-active',
-      draftId: 'draft-s76',
-      name: '场景76精确优先与逐件确认测试',
-      hobbyId: 'photography',
-      budget: 0,
-      items: [
-        { productId: 'lens-z-24', variantId: null, pendingSpec: true, qty: 1, owned: false, ownedQty: 0, confirmedOwnedRecordIds: [], rejectedOwnedRecordIds: [] },
-        { productId: 'lens-z-24', variantId: 'z-mount', qty: 1, owned: true, ownedQty: 1 }
-      ]
-    };
-    sessionStorage.setItem(key, JSON.stringify(ss));
-  });
-  await page.goto(fileUrl + '#kits', { waitUntil: 'load' });
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForTimeout(120);
-  const s03BeforeConfirm = await page.evaluate(() => {
+  // Add rec-A (z-mount) & rec-B (z-mount-filter-bundle) via real Account Center UI
+  await gotoHash('#account');
+  await page.selectOption('#addOwnedProdSel', 'lens-z-24');
+  await page.selectOption('#addOwnedVarSel', 'z-mount');
+  await page.fill('#addOwnedPaidInp', '1900');
+  await page.click('#addOwnedGearForm button[type="submit"]');
+  await page.waitForTimeout(80);
+  await page.selectOption('#addOwnedProdSel', 'lens-z-24');
+  await page.selectOption('#addOwnedVarSel', 'z-mount-filter-bundle');
+  await page.fill('#addOwnedPaidInp', '2050');
+  await page.click('#addOwnedGearForm button[type="submit"]');
+  await page.waitForTimeout(80);
+  const s03OwnedRecs = (await stateOf()).accounts.member_a.ownedGearRecords.filter((r) => r.productId === 'lens-z-24');
+  const recAId = s03OwnedRecs.find((r) => r.variantId === 'z-mount')?.recordId;
+  const recBId = s03OwnedRecs.find((r) => r.variantId === 'z-mount-filter-bundle')?.recordId;
+  // Clear kit, set budget 0, add pending-spec lens-z-24 via real kit picker modal (no pre-seeded activeKit!)
+  await gotoHash('#kits');
+  await click('#clearKitBtn');
+  await budget('0');
+  await click('#openAddBtn');
+  await click('[data-pick-hobby="photography"]');
+  await click('[data-pick-gear="lens-z-24"]');
+  await page.waitForTimeout(80);
+  // Then add selected-spec z-mount via real Product Detail UI (must auto-reuse exact-spec rec-A without pre-seeding!)
+  await gotoHash('#product/lens-z-24');
+  await page.click('[data-select-variant="z-mount"]');
+  await page.waitForTimeout(60);
+  await page.click('#addToKitBtn');
+  await page.waitForTimeout(80);
+  await gotoHash('#kits');
+  const s03BeforeConfirm = await page.evaluate(({ recAId, recBId }) => {
     const promptBox = document.querySelector('[data-pending-deduct-prompt="0"]');
     const txt = promptBox ? promptBox.innerText : '';
     const summaryTxt = document.querySelector('.kits-summary-card')?.innerText || '';
+    const line1 = document.querySelector('[data-kit-line-total="1"]')?.innerText || '';
     return {
-      offersRecB: txt.includes('rec-B'),
-      offersRecA: txt.includes('rec-A'),
+      offersRecB: Boolean(recBId) && txt.includes(recBId),
+      offersRecA: Boolean(recAId) && txt.includes(recAId),
+      line1AutoOwnedZero: line1.includes('¥0'),
       budgetUncertain: summaryTxt.includes('暂不判定是否超预算')
     };
-  });
-  await page.click('[data-confirm-deduct="0"][data-record-id="rec-B"]');
+  }, { recAId, recBId });
+  await page.click(`[data-confirm-deduct="0"][data-record-id="${recBId}"]`);
   await page.waitForTimeout(100);
   const s03AfterConfirm = await page.evaluate(() => {
     const summaryTxt = document.querySelector('.kits-summary-card')?.innerText || '';
@@ -1139,10 +1151,10 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   await page.click('[data-kit-qty-idx="0"][data-kit-qty-delta="1"]');
   await page.waitForTimeout(100);
   const s03AntiDouble = await page.evaluate(() => !document.querySelector('[data-pending-deduct-prompt="0"]'));
-  check('S-03', 'Scenario 76: exact-spec reserves rec-A first, pending-spec offers only rec-B, unconfirmed stays uncertain, confirmed=¥0 exact pass, no double-deduction',
-    s03BeforeConfirm.offersRecB && !s03BeforeConfirm.offersRecA && s03BeforeConfirm.budgetUncertain &&
+  check('S-03', 'Scenario 76 (real UI flow): exact-spec auto-reserves rec-A first, pending-spec offers only rec-B, unconfirmed stays uncertain, confirmed=¥0 exact pass, no double-deduction',
+    Boolean(recAId && recBId) && s03BeforeConfirm.offersRecB && !s03BeforeConfirm.offersRecA && s03BeforeConfirm.line1AutoOwnedZero && s03BeforeConfirm.budgetUncertain &&
     s03AfterConfirm.line0Zero && s03AfterConfirm.exactZeroBudgetPass && s03AntiDouble,
-    'rec-B offered, rec-A reserved, confirmed=¥0 pass, no reuse', JSON.stringify({ s03BeforeConfirm, s03AfterConfirm, s03AntiDouble }));
+    'rec-B offered, rec-A auto-reserved, confirmed=¥0 pass, no reuse', JSON.stringify({ recAId, recBId, s03BeforeConfirm, s03AfterConfirm, s03AntiDouble }));
 
   // S-04: Official Launch-Price Priority & Option A Dispute Fallback & Bundle Option A (Scenarios 6, 74, 77)
   await resetApp();
@@ -1241,7 +1253,7 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     s05Reopen.hasCard && s05Reopen.hasOrig2500 && s05Reopen.hasHoldingReason && s05Reopen.newSpend5500,
     'hasCard, orig 2,500, 持有变化, newSpend 5500', JSON.stringify(s05Reopen));
 
-  // S-06: Dual-Entry Personal Actual Paid Price Isolation (Scenario 79)
+  // S-06: Dual-Entry Personal Actual Paid Price Dedupe & Complete Share Privacy Isolation (Scenario 79)
   await resetApp();
   await setRole('member_a');
   await gotoHash('#kits');
@@ -1251,21 +1263,18 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
   await page.fill('#mpActualPaidInput', '1800');
   await page.click('#markPurchasedForm button[type="submit"]');
   await page.waitForTimeout(100);
-  // Generate public share view and verify personal actual paid (2600 / 1800) NEVER leaks!
-  await page.click('#shareKitBtn');
-  await page.waitForTimeout(80);
-  await page.click('#confirmCreateShareBtn');
-  await page.waitForTimeout(120);
-  const s06Share = await page.evaluate(() => {
-    const txt = document.getElementById('appMain').innerText;
-    return {
-      leaks1800: txt.includes('1,800') || txt.includes('1800'),
-      leaks2600: txt.includes('2,600') || txt.includes('2600'),
-      hasPrivacyNotice: txt.includes('个人实付价与个人投入统计')
-    };
-  });
-  // Verify in Account Center: shared record counted once (2600 + 1800 = 4400), add 1 blank-paid -> 1 unknown (not 0!)
+  // Re-save the SAME purchase record in Account Center ("我的装备") & edit paid price to 1850 -> must dedupe (still 2 records, counted once!)
   await gotoHash('#account');
+  await page.click('[data-save-paid-idx="1"]');
+  await page.waitForTimeout(80);
+  const s06ResaveSame = await page.evaluate(() => ({
+    knownTotal: document.querySelector('[data-known-paid-total]')?.getAttribute('data-known-paid-total'),
+    recCnt: document.querySelector('[data-owned-record-count]')?.getAttribute('data-owned-record-count')
+  }));
+  await page.fill('[data-edit-paid-input="1"]', '1850');
+  await page.click('[data-save-paid-idx="1"]');
+  await page.waitForTimeout(80);
+  // Add 1 blank-paid record -> 1 unknown (not 0!), total records = 3
   await page.selectOption('#addOwnedProdSel', 'bad-rsl-5');
   await page.fill('#addOwnedPaidInp', '');
   await page.click('#addOwnedGearForm button[type="submit"]');
@@ -1275,15 +1284,65 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     unknownCnt: document.querySelector('[data-unknown-paid-count]')?.getAttribute('data-unknown-paid-count'),
     recCnt: document.querySelector('[data-owned-record-count]')?.getAttribute('data-owned-record-count')
   }));
-  // Confirm lens-z-24 public official budget price stays 2500 (unaffected by personal actual paid 1800)
+  // Re-save the SAME purchase record via Kit "标记已购" entry too -> must stay 3 records (no duplicate created!)
+  await gotoHash('#kits');
+  await page.click('[data-mark-purchased="1"]');
+  await page.waitForTimeout(80);
+  await page.click('#markPurchasedForm button[type="submit"]');
+  await page.waitForTimeout(80);
+  const s06RecCntAfterKitResave = (await stateOf()).accounts.member_a.ownedGearRecords.length;
+  // Generate public share view and verify complete privacy isolation (DOM + snapshot object + guest/member_b views)
+  await page.click('#shareKitBtn');
+  await page.waitForTimeout(80);
+  await page.click('#confirmCreateShareBtn');
+  await page.waitForTimeout(120);
+  const s06ShareHash = await page.evaluate(() => location.hash);
+  const s06ShareId = s06ShareHash.replace('#share/', '');
+  const s06SnapCheck = await page.evaluate((sid) => {
+    const ls = JSON.parse(localStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const snap = ls.sharedSnapshots && ls.sharedSnapshots[sid];
+    const raw = JSON.stringify(snap || {});
+    return {
+      hasSnap: !!snap,
+      leaksLinkedRec: raw.includes('linkedRecordId') || raw.includes('own-rec-'),
+      leaksPaid: raw.includes('actualPaidPrice') || raw.includes('1850') || raw.includes('2600'),
+      leaksPrivateNote: raw.includes('个人内部预算上限') || raw.includes('xiaoman@example.com') || raw.includes('13800138001')
+    };
+  }, s06ShareId);
+  const checkShareDomIsolation = () => page.evaluate(() => {
+    const txt = document.getElementById('appMain').innerText;
+    return {
+      leaksPaid: txt.includes('1,850') || txt.includes('1850') || txt.includes('1,800') || txt.includes('1800') || txt.includes('2,600') || txt.includes('2600') || txt.includes('4,450') || txt.includes('4450'),
+      leaksPrivate: txt.includes('个人内部预算上限') || txt.includes('xiaoman@example.com') || txt.includes('13800138001'),
+      hasPrivacyNotice: txt.includes('个人实付价与个人投入统计')
+    };
+  });
+  const s06ShareSelf = await checkShareDomIsolation();
+  await setRole('guest');
+  await gotoHash(s06ShareHash);
+  const s06ShareGuest = await checkShareDomIsolation();
+  await setRole('member_b');
+  await gotoHash(s06ShareHash);
+  const s06ShareMemberB = await checkShareDomIsolation();
+  await gotoHash('#account');
+  const s06MemberBAccountIsolated = await page.evaluate(() => {
+    const txt = document.getElementById('appMain').innerText;
+    return !txt.includes('4,450') && !txt.includes('1,850') && !txt.includes('2,600');
+  });
+  // Confirm lens-z-24 public official budget price stays 2500 (unaffected by personal actual paid 1850)
   await gotoHash('#product/lens-z-24');
   const s06PublicUnchanged = await page.getAttribute('[data-official-budget-price]', 'data-official-budget-price');
-  check('S-06', 'Scenario 79: Dual-entry actual paid counted once (2600+1800=4400), blank=1 unknown (not 0), hidden in share view, public price unchanged (2500)',
-    !s06Share.leaks1800 && !s06Share.leaks2600 && s06Share.hasPrivacyNotice &&
-    s06Account.knownTotal === '4400' && s06Account.unknownCnt === '1' && s06Account.recCnt === '3' &&
+  check('S-06', 'Scenario 79: Dual-entry re-save deduped (2->2, edited 1850 => known=4450, blank=1 unknown, kit re-save=3), share snapshot & guest/member_b views strictly isolated, public price=2500',
+    s06ResaveSame.knownTotal === '4400' && s06ResaveSame.recCnt === '2' &&
+    s06Account.knownTotal === '4450' && s06Account.unknownCnt === '1' && s06Account.recCnt === '3' &&
+    s06RecCntAfterKitResave === 3 &&
+    s06SnapCheck.hasSnap && !s06SnapCheck.leaksLinkedRec && !s06SnapCheck.leaksPaid && !s06SnapCheck.leaksPrivateNote &&
+    !s06ShareSelf.leaksPaid && !s06ShareSelf.leaksPrivate && s06ShareSelf.hasPrivacyNotice &&
+    !s06ShareGuest.leaksPaid && !s06ShareGuest.leaksPrivate &&
+    !s06ShareMemberB.leaksPaid && !s06ShareMemberB.leaksPrivate && s06MemberBAccountIsolated &&
     s06PublicUnchanged === '2500',
-    'no share leaks, known=4400, unknown=1, count=3, public=2500',
-    JSON.stringify({ s06Share, s06Account, s06PublicUnchanged }));
+    'dual-entry deduped, full share & account privacy isolation, public=2500',
+    JSON.stringify({ s06ResaveSame, s06Account, s06RecCntAfterKitResave, s06SnapCheck, s06ShareSelf, s06ShareGuest, s06ShareMemberB, s06MemberBAccountIsolated, s06PublicUnchanged }));
 
   // S-07: Professional Parameters (all 19 schemas, version-exclusive, non-comparable, disputed 待核验)
   await resetApp();
@@ -1356,6 +1415,249 @@ async function runSuite({ label, indexPath, viewport, captureScreenshots }) {
     s08G9.status === 'incompatible' && s08G9.usable === 'false' &&
     s08S5.status === 'compatible' && s08S5.usable === 'true',
     '20 items, 32 samples, G9 incompat, S5 compat', JSON.stringify({ s08Data, s08A7m4, s08G9, s08S5 }));
+
+  // S-09 (PR #4 Review Fix 1): Exact-spec ownership & auto-reuse cap (member_a holds ONLY cam-z30:body-only)
+  await resetApp();
+  await setRole('member_a');
+  await gotoHash('#product/cam-z30');
+  const s09BodyOwnedText = await page.innerText('#toggleOwnedBtn');
+  await page.click('[data-select-variant="kit-1650"]');
+  await page.waitForTimeout(80);
+  const s09KitOwnedText = await page.innerText('#toggleOwnedBtn');
+  await page.click('#addToKitBtn');
+  await page.waitForTimeout(80);
+  // Adding a 2nd cam-z30:body-only when member_a holds only 1 must NOT auto-mark the 2nd unit as owned (triggers merge prompt)
+  await page.click('[data-select-variant="body-only"]');
+  await page.waitForTimeout(80);
+  let s09PromptedFor2ndBody = false;
+  page.once('dialog', (d) => { s09PromptedFor2ndBody = true; d.accept('1'); });
+  await page.click('#addToKitBtn');
+  await page.waitForTimeout(80);
+  await gotoHash('#kits');
+  const s09Result = await page.evaluate(() => {
+    const ss = JSON.parse(sessionStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const bodyRow = ss.activeKit.items.find((i) => i.productId === 'cam-z30' && i.variantId === 'body-only');
+    const kitRow = ss.activeKit.items.find((i) => i.productId === 'cam-z30' && i.variantId === 'kit-1650');
+    const spend = document.querySelector('.summary-spend-num')?.innerText.replace(/,/g, '') || '';
+    return {
+      bodyQty: bodyRow?.qty,
+      bodyOwnedQty: bodyRow?.ownedQty,
+      kitOwned: kitRow?.owned,
+      kitOwnedQty: kitRow?.ownedQty,
+      spend
+    };
+  });
+  check('S-09', 'PR#4 Fix 1: member_a holding only cam-z30:body-only does NOT mark kit-1650 owned (newSpend includes ¥4,199 + 2nd body ¥3,000 + lens ¥2,500 = ¥9,699) and caps auto-reuse',
+    s09BodyOwnedText.includes('已标记') && !s09KitOwnedText.includes('已标记') &&
+    s09PromptedFor2ndBody && s09Result.bodyQty === 2 && s09Result.bodyOwnedQty === 1 &&
+    s09Result.kitOwned === false && s09Result.kitOwnedQty === 0 && s09Result.spend.includes('¥9699'),
+    'body owned only, kit-1650 not owned, 2nd body prompted, spend=¥9699',
+    JSON.stringify({ s09BodyOwnedText, s09KitOwnedText, s09PromptedFor2ndBody, s09Result }));
+
+  // S-10 (PR #4 Review Fix 2): Disabling history-retention prevents writing savedSnapshotTotal & savedSnapshot (PRD.cn.md:496)
+  await resetApp();
+  await setRole('admin');
+  await gotoHash('#admin');
+  await page.click('[data-ad-tab="channels"]');
+  await page.waitForTimeout(80);
+  await page.click('[data-kit-history-retention="deny"]');
+  await page.waitForTimeout(80);
+  await setRole('member_a');
+  await gotoHash('#kits');
+  await page.click('#saveKitBtn');
+  await page.waitForTimeout(100);
+  const s10SavedCheck = await page.evaluate(() => {
+    const ls = JSON.parse(localStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const sk = ls.savedKits && ls.savedKits[0];
+    return {
+      id: sk?.id,
+      hasSavedSnapshotTotal: sk ? Object.prototype.hasOwnProperty.call(sk, 'savedSnapshotTotal') : true,
+      hasSavedSnapshot: sk ? Object.prototype.hasOwnProperty.call(sk, 'savedSnapshot') : true,
+      historyRetentionAllowed: sk?.historyRetentionAllowed
+    };
+  });
+  await gotoHash('#kits/' + s10SavedCheck.id);
+  await page.waitForTimeout(100);
+  const s10ReopenUi = await page.evaluate(() => {
+    const card = document.querySelector('[data-reopen-recalc="true"]');
+    const txt = card ? card.innerText : '';
+    return {
+      hasCard: !!card,
+      mentionsNoRetention: txt.includes('无历史留存权') && txt.includes('未保留原估算快照'),
+      showsOrigEstimate: txt.includes('原估算（')
+    };
+  });
+  check('S-10', 'PR#4 Fix 2 (PRD.cn.md:496): Disallowing history retention omits savedSnapshotTotal & savedSnapshot completely and reopens with no-retention notice',
+    !s10SavedCheck.hasSavedSnapshotTotal && !s10SavedCheck.hasSavedSnapshot && s10SavedCheck.historyRetentionAllowed === false &&
+    s10ReopenUi.hasCard && s10ReopenUi.mentionsNoRetention && !s10ReopenUi.showsOrigEstimate,
+    'no savedSnapshotTotal, no savedSnapshot, reopen shows no-retention notice',
+    JSON.stringify({ s10SavedCheck, s10ReopenUi }));
+
+  // S-11 (PR #4 Review Fix 3): Multi-variant normal add in kit modal keeps pending-spec state (never silently takes variants[0])
+  await resetApp();
+  await gotoHash('#kits');
+  await click('#clearKitBtn');
+  await click('#openAddBtn');
+  await click('[data-pick-hobby="photography"]');
+  await click('[data-pick-gear="cam-z30"]');
+  await page.waitForTimeout(80);
+  const s11Multi = await page.evaluate(() => {
+    const ss = JSON.parse(sessionStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const row = ss.activeKit.items[0];
+    return {
+      productId: row?.productId,
+      pendingSpec: row?.pendingSpec,
+      variantId: row?.variantId,
+      hasPendingBadge: !!document.querySelector('[data-pending-spec-badge="true"]')
+    };
+  });
+  // Single-variant product still adds its sole variant directly
+  await click('#clearKitBtn');
+  await click('#openAddBtn');
+  await click('[data-pick-hobby="badminton"]');
+  await click('[data-pick-gear="bad-rsl-5"]');
+  await page.waitForTimeout(80);
+  const s11Single = await page.evaluate(() => {
+    const ss = JSON.parse(sessionStorage.getItem('r2p_v1_proto_state_20261219') || '{}');
+    const row = ss.activeKit.items[0];
+    return { productId: row?.productId, pendingSpec: Boolean(row?.pendingSpec), variantId: row?.variantId };
+  });
+  check('S-11', 'PR#4 Fix 3: Multi-variant normal add stays pendingSpec (variantId=null), single-variant normal add adds sole variant directly',
+    s11Multi.productId === 'cam-z30' && s11Multi.pendingSpec === true && s11Multi.variantId === null && s11Multi.hasPendingBadge &&
+    s11Single.productId === 'bad-rsl-5' && !s11Single.pendingSpec && Boolean(s11Single.variantId),
+    'multi=pendingSpec/null, single=concrete variant', JSON.stringify({ s11Multi, s11Single }));
+
+  // S-12 (PR #4 Review Fix 4): Canceling merge/spec confirmation dialog losslessly restores pendingSpec & confirmedOwnedRecordIds
+  await resetApp();
+  await setRole('member_a');
+  await gotoHash('#account');
+  await page.selectOption('#addOwnedProdSel', 'lens-z-24');
+  await page.selectOption('#addOwnedVarSel', 'z-mount');
+  await page.click('#addOwnedGearForm button[type="submit"]');
+  await page.waitForTimeout(60);
+  await page.selectOption('#addOwnedProdSel', 'lens-z-24');
+  await page.selectOption('#addOwnedVarSel', 'z-mount-filter-bundle');
+  await page.click('#addOwnedGearForm button[type="submit"]');
+  await page.waitForTimeout(60);
+  const s12RecBId = (await stateOf()).accounts.member_a.ownedGearRecords.find((r) => r.productId === 'lens-z-24' && r.variantId === 'z-mount-filter-bundle')?.recordId;
+  await gotoHash('#kits');
+  await click('#clearKitBtn');
+  await click('#openAddBtn');
+  await click('[data-pick-hobby="photography"]');
+  await click('[data-pick-gear="lens-z-24"]');
+  await gotoHash('#product/lens-z-24');
+  await page.click('[data-select-variant="z-mount"]');
+  await page.click('#addToKitBtn');
+  await gotoHash('#kits');
+  await page.click(`[data-confirm-deduct="0"][data-record-id="${s12RecBId}"]`);
+  await page.waitForTimeout(80);
+  const s12Before = JSON.stringify((await stateOf()).activeKit);
+  // Attempt to merge pending Row 0 into z-mount (Row 1) and CANCEL dialog -> must restore byte-for-byte!
+  let s12CancelMergePrompted = false;
+  page.once('dialog', (d) => { s12CancelMergePrompted = true; d.dismiss(); });
+  await page.selectOption('[data-kit-variant="0"]', 'z-mount');
+  await page.waitForTimeout(80);
+  const s12AfterCancelMerge = JSON.stringify((await stateOf()).activeKit);
+  const s12SelectValAfterCancel = await page.inputValue('[data-kit-variant="0"]');
+  // Also attempt to resolve pending Row 0 to standalone z-mount-filter-bundle and CANCEL dialog -> must also restore byte-for-byte!
+  let s12CancelStandalonePrompted = false;
+  page.once('dialog', (d) => { s12CancelStandalonePrompted = true; d.dismiss(); });
+  await page.selectOption('[data-kit-variant="0"]', 'z-mount-filter-bundle');
+  await page.waitForTimeout(80);
+  const s12AfterCancelStandalone = JSON.stringify((await stateOf()).activeKit);
+  // Now accept merge dialog with '1' -> cleanly merges to 1 row (qty=2, ownedQty=1)
+  page.once('dialog', (d) => d.accept('1'));
+  await page.selectOption('[data-kit-variant="0"]', 'z-mount');
+  await page.waitForTimeout(80);
+  const s12MergedItems = (await stateOf()).activeKit.items;
+  check('S-12', 'PR#4 Fix 4: Canceling merge or spec-resolve prompt losslessly preserves pendingSpec=true & confirmedOwnedRecordIds; accepting merges cleanly',
+    s12CancelMergePrompted && s12AfterCancelMerge === s12Before && s12SelectValAfterCancel === '' &&
+    s12CancelStandalonePrompted && s12AfterCancelStandalone === s12Before &&
+    s12MergedItems.length === 1 && s12MergedItems[0].variantId === 'z-mount' && s12MergedItems[0].qty === 2 && s12MergedItems[0].ownedQty === 1,
+    'cancel restores exact activeKit, accept merges cleanly',
+    JSON.stringify({ s12CancelMergePrompted, matchMerge: s12AfterCancelMerge === s12Before, s12SelectValAfterCancel, s12CancelStandalonePrompted, matchStandalone: s12AfterCancelStandalone === s12Before, s12MergedItems }));
+
+  // S-13 (PR #4 Review Fix 5): Pending-spec per-item bundle included confirmation (max once) + real fromBundleKey anti-double-deduction
+  await resetApp();
+  await setRole('member_a');
+  await gotoHash('#kits');
+  await click('#clearKitBtn');
+  await budget('5000');
+  // Add cam-z30:kit-1650 (includes 1x lens-z-16-50-sim:z-1650-std) + pending-spec lens-z-16-50-sim
+  await gotoHash('#product/cam-z30');
+  await page.click('[data-select-variant="kit-1650"]');
+  await page.click('#addToKitBtn');
+  await gotoHash('#kits');
+  await click('#openAddBtn');
+  await click('[data-pick-gear="lens-z-16-50-sim"]');
+  await page.waitForTimeout(80);
+  const s13BeforeBundleConfirm = await page.evaluate(() => ({
+    hasBundleConfirmBtn: !!document.querySelector('[data-confirm-bundle-deduct="1"]'),
+    budgetUncertain: (document.querySelector('.kits-summary-card')?.innerText || '').includes('暂不判定是否超预算')
+  }));
+  await page.click('[data-confirm-bundle-deduct="1"]');
+  await page.waitForTimeout(80);
+  const s13AfterBundleConfirm = await page.evaluate(() => ({
+    line1Zero: (document.querySelector('[data-kit-line-total="1"]')?.innerText || '').includes('¥0'),
+    total4199: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total') === '4199',
+    budgetPass: (document.querySelector('.budget-status-text')?.innerText || '').includes('符合预算')
+  }));
+  // Increase pending-spec qty to 2 -> same bundle unit CANNOT be reused a 2nd time!
+  await page.click('[data-kit-qty-idx="1"][data-kit-qty-delta="1"]');
+  await page.waitForTimeout(80);
+  const s13NoReuseBundle = await page.evaluate(() => ({
+    noSecondBundleBtn: !document.querySelector('[data-confirm-bundle-deduct="1"]'),
+    uncertainAgain: (document.querySelector('.kits-summary-card')?.innerText || '').includes('暂不判定是否超预算')
+  }));
+  // Real UI fromBundleKey anti-double-deduction: record lens-z-16-50-sim:z-1650-std sourced from cam-z30:kit-1650 in Account Center
+  await gotoHash('#account');
+  await page.selectOption('#addOwnedProdSel', 'lens-z-16-50-sim');
+  await page.selectOption('#addOwnedVarSel', 'z-1650-std');
+  await page.selectOption('#addOwnedFromBundleSel', 'cam-z30:kit-1650');
+  await page.click('#addOwnedGearForm button[type="submit"]');
+  await page.waitForTimeout(80);
+  const s13HasFromBundleRec = (await stateOf()).accounts.member_a.ownedGearRecords.some(
+    (r) => r.productId === 'lens-z-16-50-sim' && r.variantId === 'z-1650-std' && r.fromBundleKey === 'cam-z30:kit-1650'
+  );
+  // Load kit-1650 + selected-spec lens-z-16-50-sim (qty=2, reuse=1 using fromBundleKey record) -> same physical unit NOT double-deducted (toBuy=1, newSpend=5398!)
+  await gotoHash('#kits');
+  await page.click('.demo-drawer summary');
+  await page.click('#preset53ADedupeBtn');
+  await page.waitForTimeout(80);
+  await page.click('[data-kit-qty-idx="1"][data-kit-qty-delta="1"]');
+  await page.waitForTimeout(80);
+  await page.selectOption('[data-reuse="1"]', '1');
+  await page.waitForTimeout(80);
+  const s13AntiDoubleSelected = await page.evaluate(() => ({
+    spend: document.querySelector('.summary-spend-num')?.innerText.replace(/,/g, '') || '',
+    total: document.querySelector('[data-kit-total]')?.getAttribute('data-kit-total')
+  }));
+  // Also verify pending-spec bidirectional anti-double-deduction when fromBundleKey record & bundle unit both exist (qty=2 -> confirming owned record consumes same physical bundle unit so max 1 deducted!)
+  await click('#clearKitBtn');
+  await gotoHash('#product/cam-z30');
+  await page.click('[data-select-variant="kit-1650"]');
+  await page.click('#addToKitBtn');
+  await gotoHash('#kits');
+  await click('#openAddBtn');
+  await click('[data-pick-gear="lens-z-16-50-sim"]');
+  await page.waitForTimeout(60);
+  await page.click('[data-kit-qty-idx="1"][data-kit-qty-delta="1"]');
+  await page.waitForTimeout(60);
+  await page.click('[data-confirm-deduct="1"]');
+  await page.waitForTimeout(80);
+  const s13AntiDoublePending = await page.evaluate(() => ({
+    noBundleBtnLeft: !document.querySelector('[data-confirm-bundle-deduct="1"]'),
+    noOwnedBtnLeft: !document.querySelector('[data-confirm-deduct="1"]'),
+    stillNeeds1: (document.querySelector('[data-kit-pending-spec="true"]')?.innerText || '').includes('仍需新增 1 件')
+  }));
+  check('S-13', 'PR#4 Fix 5 (PRD.cn.md:137-138): Pending-spec confirms remaining bundle unit (max once) + real fromBundleKey prevents double-deduction on both selected & pending rows',
+    s13BeforeBundleConfirm.hasBundleConfirmBtn && s13BeforeBundleConfirm.budgetUncertain &&
+    s13AfterBundleConfirm.line1Zero && s13AfterBundleConfirm.total4199 && s13AfterBundleConfirm.budgetPass &&
+    s13NoReuseBundle.noSecondBundleBtn && s13NoReuseBundle.uncertainAgain &&
+    s13HasFromBundleRec && s13AntiDoubleSelected.spend.includes('¥5398') && s13AntiDoubleSelected.total === '6597' &&
+    s13AntiDoublePending.noBundleBtnLeft && s13AntiDoublePending.noOwnedBtnLeft && s13AntiDoublePending.stillNeeds1,
+    'bundle unit confirmed once, no 2nd reuse, fromBundleKey prevents double-deduction on selected & pending rows',
+    JSON.stringify({ s13BeforeBundleConfirm, s13AfterBundleConfirm, s13NoReuseBundle, s13HasFromBundleRec, s13AntiDoubleSelected, s13AntiDoublePending }));
 
   // Final check: no new errors during all interactive flows
   check('Health', 'Zero console/page errors across entire interactive run',

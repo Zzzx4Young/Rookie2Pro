@@ -137,6 +137,17 @@ window.R2P_V1_EXT = {
         followedHobbies: ['photography', 'badminton'],
         savedGearIds: ['cam-z30'],
         ownedGearIds: ['cam-z30'],
+        ownedGearRecords: [
+          {
+            recordId: 'own-rec-admin-z30-1',
+            productId: 'cam-z30',
+            variantId: 'body-only',
+            purchasedAt: '2025-10-12',
+            actualPaidPrice: null,
+            entrySource: 'my_gear',
+            note: '仅本人可见（不替代官网发行价 ¥3,000）'
+          }
+        ],
         savedWikiIds: ['focal-length'],
         savedPostIds: [],
         likedPostIds: [],
@@ -409,7 +420,9 @@ window.R2P_V1_EXT = {
     const knownPaidTotal = acc.ownedGearRecords.reduce((sum, rec) => sum + (typeof rec.actualPaidPrice === 'number' && !Number.isNaN(rec.actualPaidPrice) ? rec.actualPaidPrice : 0), 0);
     const knownPaidCount = acc.ownedGearRecords.filter((rec) => typeof rec.actualPaidPrice === 'number' && !Number.isNaN(rec.actualPaidPrice)).length;
     const unknownPaidCount = acc.ownedGearRecords.length - knownPaidCount;
-    const allGearOptions = (window.R2P_DATA && window.R2P_DATA.products) || [];
+    const allGearOptions = ctx.getAllCatalogProducts
+      ? ctx.getAllCatalogProducts()
+      : ((window.R2P_DATA && window.R2P_DATA.products) || []);
 
     main.innerHTML = `
       <div class="section-head" style="margin-top:8px">
@@ -572,6 +585,7 @@ window.R2P_V1_EXT = {
                         <strong>${esc(prod ? prod.name : rec.productId)}</strong>
                         <span class="badge">${esc(ver ? ver.label : rec.variantId)}</span>
                         <span class="badge ${rec.entrySource === 'kit_purchased' ? 'badge-lime' : ''}">${rec.entrySource === 'kit_purchased' ? '来自方案标记已购' : '我的装备录入'}</span>
+                        ${rec.fromBundleKey ? `<span class="badge badge-warn" data-record-from-bundle="${esc(rec.fromBundleKey)}">源自套装：${esc(rec.fromBundleKey)}（防重复抵扣）</span>` : ''}
                       </div>
                       <div class="muted" style="font-size:12px;margin-top:3px">
                         记录编号：<code>${esc(rec.recordId)}</code> · 购入日：${esc(rec.purchasedAt || '未填')} · 实付：<strong>${hasPaid ? `¥${rec.actualPaidPrice.toLocaleString()}` : '未知（未按 0 计）'}</strong>
@@ -590,11 +604,19 @@ window.R2P_V1_EXT = {
             </div>
             <form id="addOwnedGearForm" class="owned-add-form">
               <select class="form-select" id="addOwnedProdSel" aria-label="选择装备">
-                ${allGearOptions.slice(0, 26).map((p) => `<option value="${esc(p.id)}">${esc(p.brand)} ${esc(p.model)}</option>`).join('')}
+                ${allGearOptions.map((p) => `<option value="${esc(p.id)}">${esc(p.brand)} ${esc(p.model)}</option>`).join('')}
               </select>
               <select class="form-select" id="addOwnedVarSel" aria-label="选择规格版本"></select>
               <input class="form-control" type="number" min="0" step="any" id="addOwnedPaidInp" placeholder="实付价 ¥（选填，留空标未知）" aria-label="选填实付价">
               <button type="submit" class="btn btn-lime btn-sm">+ 添加到我的装备</button>
+              <div id="addOwnedBundleSourceWrap" style="grid-column:1/-1;display:none">
+                <label class="row" style="gap:8px;font-size:12.5px">
+                  <span class="muted">实物来源（防同实物重复抵扣）：</span>
+                  <select class="form-select" id="addOwnedFromBundleSel" aria-label="是否源自套装含件" style="max-width:340px">
+                    <option value="">独立购买单件（与新购套装不同实物）</option>
+                  </select>
+                </label>
+              </div>
             </form>
           </article>
 
@@ -837,15 +859,31 @@ window.R2P_V1_EXT = {
     };
     const prodSel = document.getElementById('addOwnedProdSel');
     const varSel = document.getElementById('addOwnedVarSel');
+    const bundleWrap = document.getElementById('addOwnedBundleSourceWrap');
+    const bundleSel = document.getElementById('addOwnedFromBundleSel');
+    const updateBundleSourceOptions = () => {
+      if (!bundleWrap || !bundleSel || !prodSel || !varSel) return;
+      const sources = ctx.findBundleSourcesForSpec ? ctx.findBundleSourcesForSpec(prodSel.value, varSel.value) : [];
+      if (sources.length > 0) {
+        bundleSel.innerHTML = `<option value="">独立购买单件（与新购套装不同实物）</option>` +
+          sources.map((s) => `<option value="${esc(s.bundleKey)}">源自套装含件：${esc(s.bundleLabel)}（防同实物重复抵扣）</option>`).join('');
+        bundleWrap.style.display = 'block';
+      } else {
+        bundleSel.innerHTML = `<option value="">独立购买单件</option>`;
+        bundleWrap.style.display = 'none';
+      }
+    };
     const populateOwnedVars = () => {
       if (!prodSel || !varSel) return;
       const p = getProduct(prodSel.value);
       const vars = (p && p.variants) || [];
       varSel.innerHTML = vars.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('');
+      updateBundleSourceOptions();
     };
     if (prodSel && varSel) {
       populateOwnedVars();
       prodSel.addEventListener('change', populateOwnedVars);
+      varSel.addEventListener('change', updateBundleSourceOptions);
     }
     const addOwnedForm = document.getElementById('addOwnedGearForm');
     if (addOwnedForm) {
@@ -854,9 +892,10 @@ window.R2P_V1_EXT = {
         const pid = prodSel?.value;
         const vid = varSel?.value;
         const rawPaid = document.getElementById('addOwnedPaidInp')?.value.trim();
+        const fromBundleKey = bundleSel && bundleWrap?.style.display !== 'none' ? (bundleSel.value || '') : '';
         if (!pid || !vid) return;
         const paidNum = rawPaid === '' ? null : Math.max(0, Number(rawPaid));
-        acc.ownedGearRecords.push({
+        const newRec = {
           recordId: 'own-rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
           productId: pid,
           variantId: vid,
@@ -864,7 +903,9 @@ window.R2P_V1_EXT = {
           actualPaidPrice: Number.isFinite(paidNum) ? paidNum : null,
           entrySource: 'my_gear',
           note: '我的装备录入（仅本人可见）'
-        });
+        };
+        if (fromBundleKey) newRec.fromBundleKey = fromBundleKey;
+        acc.ownedGearRecords.push(newRec);
         syncOwnedIdsFromRecords();
         saveState();
         showToast(paidNum === null ? '已添加到我的装备（实付价标为未知，不按 0 计）' : `已添加到我的装备（个人实付 ¥${paidNum.toLocaleString()}，仅本人可见）`);

@@ -166,6 +166,7 @@
         followedHobbies: ['photography', 'badminton', 'coffee'],
         savedGearIds: ['cam-z30', 'lens-z-24'],
         ownedGearIds: [],
+        ownedSpecKeys: [],
         savedWikiIds: ['focal-length'],
         savedPostIds: ['post-2'],
         browseHistory: ['摄影入门指南', '焦距 (Focal Length)', '尼康 Z30'],
@@ -221,6 +222,7 @@
     state.userProfile.name = next?.name || '游客';
     state.savedKits = next?.savedKits || [];
     state.userProfile.ownedGearIds = next?.ownedGearIds || (state.role === 'member_a' ? ['cam-z30'] : []);
+    state.userProfile.ownedSpecKeys = [];
     if (sessionRole !== 'guest') {
       kitTitleEditing = false;
       for (const key of sessionFields) state[key] = fresh[key];
@@ -825,7 +827,49 @@
     return acc.ownedGearRecords;
   }
 
-  function upsertPurchaseRecord({ recordId, productId, variantId, actualPaidPrice, entrySource }) {
+  function findBundleSourcesForSpec(productId, variantId) {
+    if (!productId || !variantId) return [];
+    const results = [];
+    Object.entries(BUNDLE_MANIFESTS).forEach(([bundleKey, manifest]) => {
+      (manifest.includedComponents || []).forEach((comp) => {
+        const hit = (comp.dedupeSpecs || []).some((sp) => sp.productId === productId && sp.variantId === variantId);
+        if (hit) results.push({ bundleKey, bundleLabel: manifest.bundleLabel, compName: comp.name });
+      });
+    });
+    return results;
+  }
+
+  function getExactOwnedRecords(productId, variantId) {
+    if (!productId || !variantId) return [];
+    return getOwnedGearRecords().filter((r) => r.productId === productId && r.variantId === variantId);
+  }
+
+  function isSpecOwned(productId, variantId) {
+    if (!productId || !variantId) return false;
+    if (currentAccount()) {
+      return getExactOwnedRecords(productId, variantId).length > 0;
+    }
+    const keys = Array.isArray(state.userProfile.ownedSpecKeys) ? state.userProfile.ownedSpecKeys : [];
+    return keys.includes(`${productId}:${variantId}`);
+  }
+
+  function getRemainingExactOwnedCount(productId, variantId, exceptIdx = -1) {
+    if (!productId || !variantId) return 0;
+    const alreadyReused = (state.activeKit?.items || []).reduce((sum, it, i) => {
+      if (i === exceptIdx) return sum;
+      if (!it.pendingSpec && it.productId === productId && it.variantId === variantId) {
+        return sum + KitMath.reuse(it);
+      }
+      return sum;
+    }, 0);
+    if (currentAccount()) {
+      return Math.max(0, getExactOwnedRecords(productId, variantId).length - alreadyReused);
+    }
+    const totalGuest = isSpecOwned(productId, variantId) ? 1 : 0;
+    return Math.max(0, totalGuest - alreadyReused);
+  }
+
+  function upsertPurchaseRecord({ recordId, productId, variantId, actualPaidPrice, entrySource, fromBundleKey }) {
     const acc = currentAccount();
     if (!acc) return null;
     if (!Array.isArray(acc.ownedGearRecords)) acc.ownedGearRecords = [];
@@ -838,6 +882,10 @@
       rec.variantId = variantId;
       rec.actualPaidPrice = paidVal;
       if (entrySource) rec.entrySource = entrySource;
+      if (fromBundleKey !== undefined) {
+        if (fromBundleKey) rec.fromBundleKey = fromBundleKey;
+        else delete rec.fromBundleKey;
+      }
     } else {
       rec = {
         recordId: 'own-rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
@@ -848,9 +896,10 @@
         entrySource: entrySource || 'kit_purchased',
         note: '仅本人可见（不替代官网预算单价）'
       };
+      if (fromBundleKey) rec.fromBundleKey = fromBundleKey;
       acc.ownedGearRecords.push(rec);
     }
-    acc.ownedGearIds = [...new Set([...(acc.ownedGearIds || []), productId])];
+    acc.ownedGearIds = [...new Set(acc.ownedGearRecords.map((r) => r.productId))];
     state.userProfile.ownedGearIds = [...acc.ownedGearIds];
     return rec;
   }
@@ -929,7 +978,7 @@
     const ownedRecords = getOwnedGearRecords();
     const consumedRecordIds = new Set();
 
-    // Pass 1: Exact-match priority reservation for selected-spec rows (PRD §4 #2 & Scenario 76)
+    // Stage 1: Exact-match priority reservation for selected-spec rows (PRD §4 #2 & Scenario 76)
     const rowMeta = (kit.items || []).map(() => ({}));
     (kit.items || []).forEach((item, idx) => {
       const prod = getProduct(item.productId);
@@ -943,19 +992,27 @@
       }
       const q = Math.max(1, Number(item.qty) || 1);
       const exactMatches = ownedRecords.filter((r) => r.productId === prod.id && r.variantId === exactVar.id && !consumedRecordIds.has(r.recordId));
-      // Reserve matching physical records for this exact-spec row FIRST so pending-spec rows cannot claim them!
+      // Reserve matching physical records for this exact-spec row FIRST so pending-spec rows cannot claim them.
+      // Auto-reserve applies when reuse is unset/auto; explicit manual settings are preserved.
+      const hasExplicitReuse = item.ownedQty !== undefined || item.owned !== undefined;
       const manualR = KitMath.reuse(item);
-      const reserveCount = Math.min(exactMatches.length, Math.max(manualR, item.autoExactReserve ? q : manualR));
+      const effectiveR = (!hasExplicitReuse || item.autoExactReserve)
+        ? Math.min(q, Math.max(manualR, exactMatches.length))
+        : manualR;
+      const reserveCount = Math.min(exactMatches.length, effectiveR);
       const reserved = exactMatches.slice(0, reserveCount);
       reserved.forEach((r) => consumedRecordIds.add(r.recordId));
+      rowMeta[idx].effectiveR = effectiveR;
       rowMeta[idx].exactReservedRecords = reserved;
       rowMeta[idx].exactUnusedAvailable = exactMatches.slice(reserveCount);
     });
 
-    // Pass 2: Identify bundle items & included components (Option A: variant- & quantity-aware, physical-unit deduped)
-    const coveredBySpecQty = {};
+    // Stage 2: Identify bundle items & build physical-unit included component pool (Option A, anti-double-deduction)
+    const bundleUnitPool = [];
+    const consumedBundleUnitIds = new Set();
     const coveredProductIds = new Set();
-    (kit.items || []).forEach((item) => {
+    const physicalBundleUsedTracker = {};
+    (kit.items || []).forEach((item, bIdx) => {
       const prod = getProduct(item.productId);
       if (!prod || item.pendingSpec || !item.variantId) return;
       const variant = (prod.variants || []).find((v) => v.id === item.variantId);
@@ -971,73 +1028,46 @@
         }
         (manifest.includedComponents || []).forEach((comp) => {
           (comp.dedupeSpecs || []).forEach((sp) => {
-            const sk = `${sp.productId}:${sp.variantId}`;
-            // Anti-double-deduction: do not double-count if same physical record already used as owned reuse
-            const samePhysicalUsed = ownedRecords.filter((r) => consumedRecordIds.has(r.recordId) && r.fromBundleKey === bKey && r.productId === sp.productId && r.variantId === sp.variantId).length;
-            const availAdd = Math.max(0, (sp.qty || 1) * bQty - samePhysicalUsed);
-            coveredBySpecQty[sk] = (coveredBySpecQty[sk] || 0) + availAdd;
+            const trackKey = `${bKey}|${sp.productId}:${sp.variantId}`;
+            const totalSamePhysicalUsed = ownedRecords.filter(
+              (r) => consumedRecordIds.has(r.recordId) && r.fromBundleKey === bKey && r.productId === sp.productId && r.variantId === sp.variantId
+            ).length;
+            const alreadyAccounted = physicalBundleUsedTracker[trackKey] || 0;
+            const remainPhysicalUsed = Math.max(0, totalSamePhysicalUsed - alreadyAccounted);
+            const rawUnits = (sp.qty || 1) * bQty;
+            const deductPhysical = Math.min(rawUnits, remainPhysicalUsed);
+            physicalBundleUsedTracker[trackKey] = alreadyAccounted + deductPhysical;
+            const availCount = Math.max(0, rawUnits - deductPhysical);
+            for (let u = 1; u <= availCount; u += 1) {
+              bundleUnitPool.push({
+                unitId: `bundle:${bIdx}:${bKey}:${sp.productId}:${sp.variantId}:${u}`,
+                bundleIdx: bIdx,
+                bundleKey: bKey,
+                bundleLabel: manifest.bundleLabel,
+                productId: sp.productId,
+                variantId: sp.variantId,
+                compName: comp.name
+              });
+            }
             coveredProductIds.add(sp.productId);
           });
         });
       }
     });
 
-    const itemDedupeInfo = [];
+    const itemDedupeInfo = new Array((kit.items || []).length);
+
+    // Stage 3: Evaluate selected-spec rows FIRST so exact-spec Option A auto-coverage claims matching bundle units before pending-spec rows
     (kit.items || []).forEach((item, idx) => {
       const prod = getProduct(item.productId);
       if (!prod) {
         itemDedupeInfo[idx] = { qty: 0, r: 0, dedupedQty: 0, billableQty: 0, toBuyQty: 0, differentVariant: false, isPendingSpec: false };
         return;
       }
-      const q = Math.max(1, Number(item.qty) || 1);
       const isPending = Boolean(item.pendingSpec || !item.variantId);
+      if (isPending) return;
 
-      // Pending-spec row handling (Items 35, 38, 40 · Scenario 75–76)
-      if (isPending) {
-        const confirmedIds = Array.isArray(item.confirmedOwnedRecordIds) ? item.confirmedOwnedRecordIds : [];
-        const rejectedIds = new Set(Array.isArray(item.rejectedOwnedRecordIds) ? item.rejectedOwnedRecordIds : []);
-        const validConfirmed = [];
-        confirmedIds.forEach((rid) => {
-          if (validConfirmed.length >= q) return;
-          if (consumedRecordIds.has(rid)) return;
-          const rec = ownedRecords.find((r) => r.recordId === rid && r.productId === prod.id);
-          if (rec) {
-            consumedRecordIds.add(rid);
-            validConfirmed.push(rec);
-          }
-        });
-        // Remaining unused same-model physical records that can be offered for per-item user confirmation
-        const candidateRecords = ownedRecords.filter((r) =>
-          r.productId === prod.id && !consumedRecordIds.has(r.recordId) && !rejectedIds.has(r.recordId)
-        );
-        const r = validConfirmed.length;
-        const toBuy = Math.max(0, q - r);
-        itemDedupeInfo[idx] = {
-          qty: q,
-          r,
-          dedupedQty: 0,
-          billableQty: q,
-          toBuyQty: toBuy,
-          differentVariant: false,
-          isPendingSpec: true,
-          confirmedRecords: validConfirmed,
-          candidateRecords,
-          rejectedRecordIds: [...rejectedIds]
-        };
-        if (toBuy > 0) {
-          pendingSpecItems.push({
-            name: `${prod.name}（待选规格）×${toBuy}`,
-            reason: '待选规格且仍有需购项，不套用筛选命中价，仅报已知小计、总预算待定'
-          });
-        }
-        // Compatibility still considers product mount if fixed across variants
-        if (prod.mount) {
-          mounts.push({ name: `${prod.name}（待选规格）`, mount: normMount(prod.mount), rawMount: prod.mount, cat: prod.gearCategory, productId: prod.id });
-        }
-        return;
-      }
-
-      // Selected-spec row: check version validity (Scenario 78)
+      const q = Math.max(1, Number(item.qty) || 1);
       const exactVar = (prod.variants || []).find((v) => v.id === item.variantId);
       if (!exactVar) {
         itemDedupeInfo[idx] = { qty: q, r: KitMath.reuse(item), dedupedQty: 0, billableQty: q, toBuyQty: Math.max(0, q - KitMath.reuse(item)), versionMismatch: true };
@@ -1050,12 +1080,19 @@
 
       const variant = exactVar;
       const qInfo = evaluateVariantQuotes(prod, variant);
-      const specKey = `${prod.id}:${variant.id}`;
-      const availCover = coveredBySpecQty[specKey] || 0;
+      const availUnits = bundleUnitPool.filter(
+        (u) => u.productId === prod.id && u.variantId === variant.id && !consumedBundleUnitIds.has(u.unitId)
+      );
 
-      // Option A (方案 A): preserve owned reuse r, auto-cover to-buy (q - r) with bundle included items!
-      const alloc = KitMath.allocateOptionA(item, availCover);
-      if (alloc.d > 0) coveredBySpecQty[specKey] = availCover - alloc.d;
+      // Option A (方案 A): preserve exact/effective owned reuse r, auto-cover to-buy (q - r) with matching bundle included units
+      const effectiveR = rowMeta[idx].effectiveR !== undefined ? rowMeta[idx].effectiveR : KitMath.reuse(item);
+      const effectiveItem = effectiveR !== KitMath.reuse(item)
+        ? { ...item, ownedQty: effectiveR, owned: effectiveR === q }
+        : item;
+      const alloc = KitMath.allocateOptionA(effectiveItem, availUnits.length);
+      for (let k = 0; k < alloc.d; k += 1) {
+        consumedBundleUnitIds.add(availUnits[k].unitId);
+      }
       const differentVariant = alloc.d === 0 && coveredProductIds.has(prod.id);
 
       itemDedupeInfo[idx] = {
@@ -1107,6 +1144,91 @@
       else if (prod.compatMeta) kitAccessories.push({ prod, variant });
       if (prod.compareTraits && prod.compareTraits.weight) {
         totalWeightNote.push(`${prod.model}: ${prod.compareTraits.weight}`);
+      }
+    });
+
+    // Stage 4: Evaluate pending-spec rows AFTER exact-spec rows (per-item confirmation for remaining owned records & remaining bundle included units, max once per physical unit)
+    (kit.items || []).forEach((item, idx) => {
+      const prod = getProduct(item.productId);
+      if (!prod) return;
+      const isPending = Boolean(item.pendingSpec || !item.variantId);
+      if (!isPending) return;
+
+      const q = Math.max(1, Number(item.qty) || 1);
+      const confirmedIds = Array.isArray(item.confirmedOwnedRecordIds) ? item.confirmedOwnedRecordIds : [];
+      const rejectedIds = new Set(Array.isArray(item.rejectedOwnedRecordIds) ? item.rejectedOwnedRecordIds : []);
+      const confirmedBundleIds = Array.isArray(item.confirmedBundleUnitIds) ? item.confirmedBundleUnitIds : [];
+      const rejectedBundleIds = new Set(Array.isArray(item.rejectedBundleUnitIds) ? item.rejectedBundleUnitIds : []);
+
+      const validConfirmed = [];
+      const validConfirmedBundles = [];
+
+      confirmedIds.forEach((rid) => {
+        if (validConfirmed.length + validConfirmedBundles.length >= q) return;
+        if (consumedRecordIds.has(rid)) return;
+        const rec = ownedRecords.find((r) => r.recordId === rid && r.productId === prod.id);
+        if (rec) {
+          consumedRecordIds.add(rid);
+          validConfirmed.push(rec);
+          // Anti-double-deduction: if this owned record physically came from a bundle in the kit, also consume 1 matching bundle unit
+          if (rec.fromBundleKey) {
+            const sameBundleUnit = bundleUnitPool.find(
+              (u) => !consumedBundleUnitIds.has(u.unitId) && u.bundleKey === rec.fromBundleKey && u.productId === rec.productId && u.variantId === rec.variantId
+            );
+            if (sameBundleUnit) consumedBundleUnitIds.add(sameBundleUnit.unitId);
+          }
+        }
+      });
+
+      confirmedBundleIds.forEach((uid) => {
+        if (validConfirmed.length + validConfirmedBundles.length >= q) return;
+        if (consumedBundleUnitIds.has(uid)) return;
+        const unit = bundleUnitPool.find((u) => u.unitId === uid && u.productId === prod.id);
+        if (unit) {
+          consumedBundleUnitIds.add(uid);
+          validConfirmedBundles.push(unit);
+          // Anti-double-deduction: if an unused owned record points to the same physical bundle item, consume it so it cannot be double-offered
+          const samePhysicalRec = ownedRecords.find(
+            (r) => !consumedRecordIds.has(r.recordId) && r.fromBundleKey === unit.bundleKey && r.productId === unit.productId && r.variantId === unit.variantId
+          );
+          if (samePhysicalRec) consumedRecordIds.add(samePhysicalRec.recordId);
+        }
+      });
+
+      // Remaining unused same-model physical records & remaining unused same-model bundle included units
+      const candidateRecords = ownedRecords.filter(
+        (r) => r.productId === prod.id && !consumedRecordIds.has(r.recordId) && !rejectedIds.has(r.recordId)
+      );
+      const candidateBundleUnits = bundleUnitPool.filter(
+        (u) => u.productId === prod.id && !consumedBundleUnitIds.has(u.unitId) && !rejectedBundleIds.has(u.unitId)
+      );
+
+      const r = validConfirmed.length;
+      const d = validConfirmedBundles.length;
+      const toBuy = Math.max(0, q - r - d);
+      itemDedupeInfo[idx] = {
+        qty: q,
+        r,
+        dedupedQty: d,
+        billableQty: Math.max(0, q - d),
+        toBuyQty: toBuy,
+        differentVariant: false,
+        isPendingSpec: true,
+        confirmedRecords: validConfirmed,
+        candidateRecords,
+        rejectedRecordIds: [...rejectedIds],
+        confirmedBundleUnits: validConfirmedBundles,
+        candidateBundleUnits,
+        rejectedBundleUnitIds: [...rejectedBundleIds]
+      };
+      if (toBuy > 0) {
+        pendingSpecItems.push({
+          name: `${prod.name}（待选规格）×${toBuy}`,
+          reason: '待选规格且仍有需购项，不套用筛选命中价，仅报已知小计、总预算待定'
+        });
+      }
+      if (prod.mount) {
+        mounts.push({ name: `${prod.name}（待选规格）`, mount: normMount(prod.mount), rawMount: prod.mount, cat: prod.gearCategory, productId: prod.id });
       }
     });
 
@@ -1209,10 +1331,10 @@
 
     // Reopen local recalculation comparison (Scenario 78: default current estimate + dated original estimate & change reasons)
     let reopenDiff = null;
-    if (kit._reopenedLocalRecalc && kit.savedSnapshot) {
-      const snap = kit.savedSnapshot;
+    if (kit._reopenedLocalRecalc && (kit.savedSnapshot || kit.historyRetentionAllowed === false)) {
+      const snap = kit.savedSnapshot || null;
       const reasons = [...(kit._reopenHoldingNotes || [])];
-      if (snap.historyRetentionAllowed !== false) {
+      if (snap && snap.historyRetentionAllowed !== false) {
         (snap.itemSnapshots || []).forEach((sItem) => {
           const curIdx = (kit.items || []).findIndex((it) => it.productId === sItem.productId && (it.variantId || null) === (sItem.variantId || null));
           const prod = getProduct(sItem.productId);
@@ -1243,7 +1365,7 @@
       } else {
         reopenDiff = {
           historyRetentionAllowed: false,
-          savedDate: snap.date,
+          savedDate: kit.savedAt || snap?.date || '',
           reasons
         };
       }
@@ -1361,7 +1483,7 @@
   }
 
   function extCtx() {
-    return { state, esc, getProduct, openModal, closeModal, saveState, showToast, renderApp, renderPostCard, isPostPublic, bindCommonButtons };
+    return { state, esc, getProduct, getAllCatalogProducts, findBundleSourcesForSpec, openModal, closeModal, saveState, showToast, renderApp, renderPostCard, isPostPublic, bindCommonButtons };
   }
 
   /* ---------- 1. Explore & Wish Finder + Global Search ---------- */
@@ -2368,7 +2490,11 @@
   function renderProductCard(p, filterMatchInfo = null) {
     const disp = getProductPriceDisplay(p, filterMatchInfo);
     const inCmp = state.compareGearIds.includes(p.id);
-    const isOwned = state.userProfile.ownedGearIds.includes(p.id);
+    const isOwned = disp.mode === 'single_variant'
+      ? isSpecOwned(p.id, disp.variant.id)
+      : (currentAccount()
+          ? getOwnedGearRecords().some((r) => r.productId === p.id)
+          : (state.userProfile.ownedSpecKeys || []).some((k) => k.startsWith(`${p.id}:`)));
     const isMultiVariant = (p.variants || []).length > 1;
     const hasExplicitSelection = Boolean(state.userSelectedVariants && state.userSelectedVariants[p.id]);
 
@@ -2944,7 +3070,7 @@
     const v = getVariant(p);
     const qInfo = evaluateVariantQuotes(p, v);
     const inCmp = state.compareGearIds.includes(p.id);
-    const isOwned = state.userProfile.ownedGearIds.includes(p.id);
+    const isOwned = isSpecOwned(p.id, v.id);
     const isSaved = state.userProfile.savedGearIds.includes(p.id);
     const relatedPosts = state.posts.filter((post) => isPostPublic(post) && (post.linkedGearIds || []).includes(p.id));
     const off = qInfo.official;
@@ -3499,13 +3625,24 @@
       if (quantityFor(p.id) >= 5) return showToast('同商品累计最多 5 件');
       const exists = state.activeKit.items.find((it) => it.productId === p.id && !it.pendingSpec && it.variantId === v.id);
       if (!state.activeKit.items.length) state.activeKit.hobbyId = p.hobbyId;
+      const availExact = getRemainingExactOwnedCount(p.id, v.id);
+      const incomingOwnedQty = availExact > 0 ? 1 : 0;
+      const incoming = { qty: 1, owned: incomingOwnedQty === 1, ownedQty: incomingOwnedQty };
       if (exists) {
-        if (!KitMath.combine(exists, { qty: 1, owned: isOwned }, p.name + v.label)) return;
+        if (!KitMath.combine(exists, incoming, p.name + v.label)) return;
         showToast('同规格数量已增加');
       } else {
-        state.activeKit.items.push({ productId: p.id, variantId: v.id, qty: 1, owned: isOwned, note: '从装备详情页加入' });
+        state.activeKit.items.push({
+          productId: p.id,
+          variantId: v.id,
+          qty: 1,
+          owned: incomingOwnedQty === 1,
+          ownedQty: incomingOwnedQty,
+          note: '从装备详情页加入'
+        });
         showToast(`已将「${p.name}」加入当前整套方案`);
       }
+      if (state.role === 'guest') state.guestDraftModified = true;
       saveState();
     });
 
@@ -3541,12 +3678,40 @@
       document.getElementById('toggleOwnedBtn').after(login);
     }
     document.getElementById('toggleOwnedBtn').addEventListener('click', () => {
-      const list = state.userProfile.ownedGearIds;
-      if (list.includes(p.id)) state.userProfile.ownedGearIds = list.filter((x) => x !== p.id);
-      else list.push(p.id);
+      const acc = currentAccount();
+      if (acc) {
+        if (!Array.isArray(acc.ownedGearRecords)) acc.ownedGearRecords = [];
+        const hasExact = acc.ownedGearRecords.some((r) => r.productId === p.id && r.variantId === v.id);
+        if (hasExact) {
+          acc.ownedGearRecords = acc.ownedGearRecords.filter((r) => !(r.productId === p.id && r.variantId === v.id));
+        } else {
+          upsertPurchaseRecord({
+            productId: p.id,
+            variantId: v.id,
+            actualPaidPrice: null,
+            entrySource: 'product_detail'
+          });
+        }
+        acc.ownedGearIds = [...new Set(acc.ownedGearRecords.map((r) => r.productId))];
+        state.userProfile.ownedGearIds = [...acc.ownedGearIds];
+      } else {
+        if (!Array.isArray(state.userProfile.ownedSpecKeys)) state.userProfile.ownedSpecKeys = [];
+        const specKey = `${p.id}:${v.id}`;
+        if (state.userProfile.ownedSpecKeys.includes(specKey)) {
+          state.userProfile.ownedSpecKeys = state.userProfile.ownedSpecKeys.filter((x) => x !== specKey);
+        } else {
+          state.userProfile.ownedSpecKeys.push(specKey);
+        }
+        state.userProfile.ownedGearIds = [...new Set(state.userProfile.ownedSpecKeys.map((k) => k.split(':')[0]))];
+      }
       saveState();
       renderProduct(main, id);
-      showToast(state.role === 'guest' ? '仅临时试算，登录后可写入个人装备库' : state.userProfile.ownedGearIds.includes(p.id) ? '已标记为我已有（加入方案时将自动勾选沿用）' : '已取消我已有标记');
+      const nowOwned = isSpecOwned(p.id, v.id);
+      showToast(state.role === 'guest'
+        ? '仅临时试算，登录后可写入个人装备库'
+        : nowOwned
+          ? '已标记当前规格为我已有（加入同规格方案时将自动沿用）'
+          : '已取消当前规格我已有标记');
     });
 
     document.getElementById('toggleSaveGearBtn').addEventListener('click', () => {
@@ -3588,6 +3753,8 @@
         ownedQty: 0,
         confirmedOwnedRecordIds: [],
         rejectedOwnedRecordIds: [],
+        confirmedBundleUnitIds: [],
+        rejectedBundleUnitIds: [],
         note: '暂不选规格加入（不套用筛选命中价）'
       });
       showToast(`已将「${prod.name}」以「待选规格」加入当前方案`);
@@ -4207,6 +4374,9 @@
               if (di.isPendingSpec) {
                 const confirmedRecs = di.confirmedRecords || [];
                 const candRecs = di.candidateRecords || [];
+                const confirmedBundles = di.confirmedBundleUnits || [];
+                const candBundles = di.candidateBundleUnits || [];
+                const totalConfirmed = di.r + di.dedupedQty;
                 return `
                   <article class="kit-item-card is-pending-spec ${di.toBuyQty === 0 ? 'is-owned' : ''}" data-kit-item-id="${esc(p.id)}" data-kit-pending-spec="true">
                     <a class="kit-thumb" href="#product/${p.id}" title="查看「${esc(p.name)}」详情">
@@ -4217,7 +4387,7 @@
                         <span class="badge">${esc(p.gearCategory)}</span>
                         <a class="kit-item-name" href="#product/${p.id}">${esc(p.name)}</a>
                         <span class="badge badge-warn" data-pending-spec-badge="true">待选规格</span>
-                        ${di.toBuyQty === 0 ? '<span class="badge badge-ok">已由确认持有全额覆盖 · 新增 ¥0</span>' : '<span class="muted" style="font-size:12px">不套用筛选命中价</span>'}
+                        ${di.toBuyQty === 0 ? '<span class="badge badge-ok">已由确认抵扣全额覆盖 · 新增 ¥0</span>' : '<span class="muted" style="font-size:12px">不套用筛选命中价</span>'}
                       </div>
                       <div class="kit-item-controls">
                         <select class="kit-mini-select" data-kit-variant="${idx}" aria-label="为待选规格选择具体版本">
@@ -4229,9 +4399,9 @@
                           <span>${di.qty}</span>
                           <button type="button" data-kit-qty-delta="1" data-kit-qty-idx="${idx}" aria-label="增加数量">+</button>
                         </div>
-                        <span class="muted" style="font-size:12px">已确认抵扣 ${di.r} 件 · 仍需新增 ${di.toBuyQty} 件</span>
+                        <span class="muted" style="font-size:12px">已确认抵扣 ${totalConfirmed} 件（持有 ${di.r} · 套装含件 ${di.dedupedQty}）· 仍需新增 ${di.toBuyQty} 件</span>
                       </div>
-                      ${confirmedRecs.length > 0 ? `
+                      ${(confirmedRecs.length > 0 || confirmedBundles.length > 0) ? `
                         <div class="deduct-confirm-box is-confirmed">
                           ${confirmedRecs.map((rec) => {
                             const rv = (p.variants || []).find((x) => x.id === rec.variantId);
@@ -4241,18 +4411,37 @@
                                 <button type="button" class="btn btn-ghost btn-sm" data-unconfirm-deduct="${idx}" data-record-id="${esc(rec.recordId)}">撤销抵扣</button>
                               </div>`;
                           }).join('')}
+                          ${confirmedBundles.map((bu) => {
+                            const rv = (p.variants || []).find((x) => x.id === bu.variantId);
+                            return `
+                              <div class="between" style="gap:6px;flex-wrap:wrap">
+                                <span>✓ 已确认使用套装含件：<strong>${esc(rv ? rv.label : bu.variantId)}</strong>（来自「${esc(bu.bundleLabel)}」，每件最多抵扣一次）</span>
+                                <button type="button" class="btn btn-ghost btn-sm" data-unconfirm-bundle-deduct="${idx}" data-bundle-unit-id="${esc(bu.unitId)}">撤销抵扣</button>
+                              </div>`;
+                          }).join('')}
                         </div>` : ''}
-                      ${di.toBuyQty > 0 && candRecs.length > 0 ? `
+                      ${di.toBuyQty > 0 && (candRecs.length > 0 || candBundles.length > 0) ? `
                         <div class="deduct-confirm-box" data-pending-deduct-prompt="${idx}">
-                          <div style="font-weight:700;margin-bottom:4px">检测到剩余同款持有（须逐件确认适用后才可抵扣待选需求）：</div>
+                          <div style="font-weight:700;margin-bottom:4px">检测到剩余可用同款持有/套装含件（须逐件确认适用后才可抵扣待选需求）：</div>
                           ${candRecs.map((rec) => {
                             const rv = (p.variants || []).find((x) => x.id === rec.variantId);
                             return `
                               <div class="between" style="gap:6px;flex-wrap:wrap;padding:4px 0">
-                                <span>剩余同款：<strong>${esc(rv ? rv.label : rec.variantId)}</strong>（记录 ${esc(rec.recordId)}）</span>
+                                <span>剩余同款持有：<strong>${esc(rv ? rv.label : rec.variantId)}</strong>（记录 ${esc(rec.recordId)}）</span>
                                 <div class="row" style="gap:4px">
                                   <button type="button" class="btn btn-lime btn-sm" data-confirm-deduct="${idx}" data-record-id="${esc(rec.recordId)}">确认适用并抵扣 1 件</button>
                                   <button type="button" class="btn btn-outline btn-sm" data-reject-deduct="${idx}" data-record-id="${esc(rec.recordId)}">不适用（不抵扣）</button>
+                                </div>
+                              </div>`;
+                          }).join('')}
+                          ${candBundles.map((bu) => {
+                            const rv = (p.variants || []).find((x) => x.id === bu.variantId);
+                            return `
+                              <div class="between" style="gap:6px;flex-wrap:wrap;padding:4px 0">
+                                <span>剩余套装含件：<strong>${esc(rv ? rv.label : bu.variantId)}</strong>（来自「${esc(bu.bundleLabel)}」）</span>
+                                <div class="row" style="gap:4px">
+                                  <button type="button" class="btn btn-lime btn-sm" data-confirm-bundle-deduct="${idx}" data-bundle-unit-id="${esc(bu.unitId)}">确认适用并抵扣 1 件</button>
+                                  <button type="button" class="btn btn-outline btn-sm" data-reject-bundle-deduct="${idx}" data-bundle-unit-id="${esc(bu.unitId)}">不适用（不抵扣）</button>
                                 </div>
                               </div>`;
                           }).join('')}
@@ -4328,13 +4517,13 @@
                           ${swapCandidates.map((c) => `<option value="${c.id}" ${c.id === p.id ? 'selected' : ''}>换：${esc(c.brand)} ${esc(c.model)}${c.mount ? ` (${c.mount})` : ''}</option>`).join('')}
                         </select>
                       ` : ''}
-                      <button type="button" class="kit-owned-toggle ${item.owned ? 'active' : ''}" data-kit-owned-btn="${idx}" aria-pressed="${Boolean(item.owned)}">
-                        ${item.owned ? '✓ 我已有' : '+ 标记已有'}
+                      <button type="button" class="kit-owned-toggle ${di.r === di.qty ? 'active' : ''}" data-kit-owned-btn="${idx}" aria-pressed="${Boolean(di.r === di.qty)}">
+                        ${di.r === di.qty ? '✓ 我已有' : '+ 标记已有'}
                       </button>
                       <button type="button" class="kit-owned-toggle is-mark-bought" data-mark-purchased="${idx}" title="标记已购并选填仅本人可见的实付价（共用同一条购买记录）">
                         ${linkedRec ? '✓ 已购·改实付' : '标记已购 / 填实付'}
                       </button>
-                      ${KitMath.control(item, idx, di.billableQty, di.dedupedQty)}
+                      ${KitMath.control({ ...item, qty: di.qty, ownedQty: di.r, owned: di.r === di.qty }, idx, di.billableQty, di.dedupedQty)}
                       <div class="kit-qty" aria-label="数量">
                         <button type="button" data-kit-qty-delta="-1" data-kit-qty-idx="${idx}" aria-label="减少数量">−</button>
                         <span>${di.qty}</span>
@@ -4550,9 +4739,9 @@
                 <div class="muted" style="font-size:12px">${isMulti ? '选规格查看官网参考价（也可暂不选规格加入）' : `${esc(v0.label)} · ${qi.hasBudgetPrice ? `官网 ¥${qi.budgetPrice.toLocaleString()}` : '暂无官网价'}`}</div>
               </div>
               <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">
-                ${isMulti ? `<button type="button" class="btn btn-outline btn-sm" data-pick-pending-gear="${p.id}">暂不选规格加入</button>` : ''}
+                ${isMulti ? `<a href="#product/${p.id}" data-close-modal-nav="1" class="btn btn-outline btn-sm">去选规格</a>` : ''}
                 <button type="button" class="btn ${inKit ? 'btn-outline' : 'btn-dark'} btn-sm" data-pick-gear="${p.id}">
-                  ${inKit ? '+ 再加一件' : '+ 加入方案'}
+                  ${isMulti ? (inKit ? '+ 再加一件（待选规格）' : '+ 加入方案（待选规格）') : (inKit ? '+ 再加一件' : '+ 加入方案')}
                 </button>
               </div>
             </div>`;
@@ -4564,25 +4753,30 @@
         listEl.querySelectorAll('[data-close-modal-nav]').forEach((a) => {
           a.onclick = () => closeModal();
         });
-        listEl.querySelectorAll('[data-pick-pending-gear]').forEach((btn) => {
-          btn.onclick = () => {
-            addPendingSpecToKit(btn.dataset.pickPendingGear);
-            syncActiveToDrafts();
-            saveState();
-            closeModal();
-            renderKits(main);
-          };
-        });
         listEl.querySelectorAll('[data-pick-gear]').forEach((btn) => {
           btn.onclick = () => {
             const prod = getProduct(btn.dataset.pickGear);
             if (!prod) return;
             if (quantityFor(prod.id) >= 5) return showToast('同商品累计最多 5 件');
-            const existing = state.activeKit.items.find((it) => it.productId === prod.id && !it.pendingSpec && it.variantId === prod.variants[0].id);
-            if (existing) {
-              if (!KitMath.combine(existing, { qty: 1, owned: state.userProfile.ownedGearIds.includes(prod.id) }, prod.name + prod.variants[0].label)) return;
+            if ((prod.variants || []).length > 1) {
+              // Multi-variant product added without selecting a spec MUST remain pending-spec (never silently adopt variants[0])
+              addPendingSpecToKit(prod.id);
+              syncActiveToDrafts();
+              saveState();
+              closeModal();
+              renderKits(main);
+              return;
             }
-            else state.activeKit.items.push({ productId: prod.id, variantId: prod.variants[0].id, qty: 1, owned: state.userProfile.ownedGearIds.includes(prod.id), note: '从方案页添加' });
+            const v0 = prod.variants[0];
+            const availExact = getRemainingExactOwnedCount(prod.id, v0.id);
+            const incomingOwnedQty = availExact > 0 ? 1 : 0;
+            const incoming = { qty: 1, owned: incomingOwnedQty === 1, ownedQty: incomingOwnedQty };
+            const existing = state.activeKit.items.find((it) => it.productId === prod.id && !it.pendingSpec && it.variantId === v0.id);
+            if (existing) {
+              if (!KitMath.combine(existing, incoming, prod.name + v0.label)) return;
+            } else {
+              state.activeKit.items.push({ productId: prod.id, variantId: v0.id, qty: 1, owned: incomingOwnedQty === 1, ownedQty: incomingOwnedQty, note: '从方案页添加' });
+            }
             state.activeKit.hobbyId = prod.hobbyId;
             if (state.role === 'guest') state.guestDraftModified = true;
             syncActiveToDrafts();
@@ -4932,7 +5126,9 @@
 
     main.querySelectorAll('[data-reuse]').forEach(sel => {
       sel.onchange = () => {
-        KitMath.set(state.activeKit.items[sel.dataset.reuse], Number(sel.value));
+        const row = state.activeKit.items[sel.dataset.reuse];
+        delete row.autoExactReserve;
+        KitMath.set(row, Number(sel.value));
         if (state.role === 'guest') state.guestDraftModified = true;
         syncActiveToDrafts();
         saveState();
@@ -4943,6 +5139,7 @@
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.kitOwnedBtn);
         const row = state.activeKit.items[idx];
+        delete row.autoExactReserve;
         KitMath.set(row, row.owned ? 0 : row.qty);
         if (state.role === 'guest') state.guestDraftModified = true;
         syncActiveToDrafts();
@@ -4972,19 +5169,46 @@
         if (!row) return;
         const nextVarId = sel.value;
         if (!nextVarId) return;
-        if (row.pendingSpec || !row.variantId || !(getProduct(row.productId)?.variants || []).some((v) => v.id === row.variantId)) {
-          // Resolving a pending-spec or version-mismatched row into a concrete variant: re-check holdings & merge if needed
-          const targetIdx = state.activeKit.items.findIndex((other, oIdx) => oIdx !== idx && other.productId === row.productId && !other.pendingSpec && other.variantId === nextVarId);
-          row.pendingSpec = false;
-          row.variantId = nextVarId;
-          row.confirmedOwnedRecordIds = [];
-          row.rejectedOwnedRecordIds = [];
-          const exactOwned = getOwnedGearRecords().filter((r) => r.productId === row.productId && r.variantId === nextVarId).length;
-          KitMath.set(row, Math.min(row.qty, exactOwned));
-          if (targetIdx >= 0) {
-            const target = state.activeKit.items[targetIdx];
-            if (!KitMath.combine(target, row, sel.selectedOptions[0].text, true)) return renderKits(main);
+        const isUnresolved = Boolean(
+          row.pendingSpec ||
+          !row.variantId ||
+          !(getProduct(row.productId)?.variants || []).some((v) => v.id === row.variantId)
+        );
+        if (isUnresolved) {
+          // Stage resolution without mutating `row` until confirmation succeeds; canceling MUST restore pending state & deductions losslessly.
+          const targetIdx = state.activeKit.items.findIndex(
+            (other, oIdx) => oIdx !== idx && other.productId === row.productId && !other.pendingSpec && other.variantId === nextVarId
+          );
+          const target = targetIdx >= 0 ? state.activeKit.items[targetIdx] : null;
+          const rowQty = Math.max(1, Number(row.qty) || 1);
+          const prevDeductCount = Math.min(
+            rowQty,
+            Math.max(
+              KitMath.reuse(row),
+              (row.confirmedOwnedRecordIds || []).length + (row.confirmedBundleUnitIds || []).length
+            )
+          );
+          const remExact = getRemainingExactOwnedCount(row.productId, nextVarId, idx);
+          const suggestedIncomingReuse = Math.min(rowQty, remExact);
+          const stagedIncoming = {
+            qty: rowQty,
+            ownedQty: prevDeductCount > 0 ? prevDeductCount : suggestedIncomingReuse,
+            owned: (prevDeductCount > 0 ? prevDeductCount : suggestedIncomingReuse) === rowQty
+          };
+          const defaultNext = (target ? KitMath.reuse(target) : 0) + suggestedIncomingReuse;
+          if (!KitMath.combine(target, stagedIncoming, sel.selectedOptions[0].text, true, defaultNext)) {
+            return renderKits(main);
+          }
+          if (target) {
             state.activeKit.items.splice(idx, 1);
+          } else {
+            row.pendingSpec = false;
+            row.variantId = nextVarId;
+            row.confirmedOwnedRecordIds = [];
+            row.rejectedOwnedRecordIds = [];
+            row.confirmedBundleUnitIds = [];
+            row.rejectedBundleUnitIds = [];
+            KitMath.set(row, stagedIncoming.ownedQty);
           }
         } else {
           if (!KitMath.replace(state.activeKit.items, idx, { productId: row.productId, variantId: nextVarId }, sel.selectedOptions[0].text)) return renderKits(main);
@@ -5041,6 +5265,51 @@
         renderKits(main);
       });
     });
+    main.querySelectorAll('[data-confirm-bundle-deduct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.confirmBundleDeduct);
+        const uid = btn.dataset.bundleUnitId;
+        const row = state.activeKit.items[idx];
+        if (!row || !uid) return;
+        if (!Array.isArray(row.confirmedBundleUnitIds)) row.confirmedBundleUnitIds = [];
+        if (!row.confirmedBundleUnitIds.includes(uid)) row.confirmedBundleUnitIds.push(uid);
+        row.rejectedBundleUnitIds = (row.rejectedBundleUnitIds || []).filter((x) => x !== uid);
+        if (state.role === 'guest') state.guestDraftModified = true;
+        syncActiveToDrafts();
+        saveState();
+        showToast('已逐件确认该套装含件适用于待选需求并抵扣 1 件（每件最多抵扣一次）');
+        renderKits(main);
+      });
+    });
+    main.querySelectorAll('[data-reject-bundle-deduct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.rejectBundleDeduct);
+        const uid = btn.dataset.bundleUnitId;
+        const row = state.activeKit.items[idx];
+        if (!row || !uid) return;
+        if (!Array.isArray(row.rejectedBundleUnitIds)) row.rejectedBundleUnitIds = [];
+        if (!row.rejectedBundleUnitIds.includes(uid)) row.rejectedBundleUnitIds.push(uid);
+        if (state.role === 'guest') state.guestDraftModified = true;
+        syncActiveToDrafts();
+        saveState();
+        showToast('已标记该套装含件不适用，不予抵扣');
+        renderKits(main);
+      });
+    });
+    main.querySelectorAll('[data-unconfirm-bundle-deduct]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.unconfirmBundleDeduct);
+        const uid = btn.dataset.bundleUnitId;
+        const row = state.activeKit.items[idx];
+        if (!row || !uid) return;
+        row.confirmedBundleUnitIds = (row.confirmedBundleUnitIds || []).filter((x) => x !== uid);
+        if (state.role === 'guest') state.guestDraftModified = true;
+        syncActiveToDrafts();
+        saveState();
+        showToast('已撤销该件套装含件抵扣');
+        renderKits(main);
+      });
+    });
 
     // Dual-entry "标记已购" + optional private actual paid price modal (Scenario 79)
     main.querySelectorAll('[data-mark-purchased]').forEach((btn) => {
@@ -5057,6 +5326,8 @@
         if (!prod || !ver) return;
         const existingRec = row.linkedRecordId ? getOwnedGearRecords().find((r) => r.recordId === row.linkedRecordId) : null;
         const existingPaid = existingRec && typeof existingRec.actualPaidPrice === 'number' ? existingRec.actualPaidPrice : '';
+        const bundleSources = findBundleSourcesForSpec(prod.id, ver.id);
+        const existingFromBundle = existingRec?.fromBundleKey || '';
         openModal('MARK PURCHASED · PRIVATE ACTUAL PAID', `标记已购：${prod.name}（${getVariantShortLabel(ver)}）`, `
           <div class="panel-tint stack" style="font-size:12.5px">
             <strong>双入口共用同一条购买记录（只统计一次 · 严格隔离）：</strong>
@@ -5071,6 +5342,15 @@
               <label for="mpActualPaidInput">个人实付价 ¥（选填 · 仅本人可见 · 留空标未知）</label>
               <input type="number" min="0" step="any" id="mpActualPaidInput" value="${esc(existingPaid)}" placeholder="例如 1800；留空则个人投入记为「未知」">
             </div>
+            ${bundleSources.length ? `
+              <div class="field">
+                <label for="mpFromBundleSel">实物来源（防同实物重复抵扣）</label>
+                <select id="mpFromBundleSel" class="form-select">
+                  <option value="">独立购买单件（与新购套装不同实物）</option>
+                  ${bundleSources.map((s) => `<option value="${esc(s.bundleKey)}" ${existingFromBundle === s.bundleKey ? 'selected' : ''}>源自套装含件：${esc(s.bundleLabel)}</option>`).join('')}
+                </select>
+              </div>
+            ` : ''}
             <div class="row" style="justify-content:flex-end">
               <button type="button" class="btn btn-outline" id="mpCancelBtn">取消</button>
               <button type="submit" class="btn btn-lime">确认标记已购并保存</button>
@@ -5082,12 +5362,14 @@
           e.preventDefault();
           const rawPaid = document.getElementById('mpActualPaidInput')?.value.trim();
           const updateReuse = document.getElementById('mpUpdateReuseChk')?.checked;
+          const fromBundleKey = document.getElementById('mpFromBundleSel')?.value || '';
           const rec = upsertPurchaseRecord({
             recordId: row.linkedRecordId || null,
             productId: prod.id,
             variantId: ver.id,
             actualPaidPrice: rawPaid,
-            entrySource: 'kit_purchased'
+            entrySource: 'kit_purchased',
+            fromBundleKey
           });
           if (rec) row.linkedRecordId = rec.recordId;
           if (updateReuse) {
@@ -5318,7 +5600,9 @@
       savedCopy.id = 'saved-kit-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
       savedCopy.idempotencyToken = token;
       savedCopy.savedAt = new Date().toISOString().slice(0, 10);
-      savedCopy.savedSnapshotTotal = curEv.totalRef;
+      delete savedCopy.savedSnapshotTotal;
+      delete savedCopy.savedSnapshot;
+      delete savedCopy.historyRetentionAllowed;
       delete savedCopy._reopenedLocalRecalc;
       delete savedCopy._reopenHoldingNotes;
 
@@ -5329,26 +5613,32 @@
         }
       });
 
-      // Respect history-retention authorization when storing original estimate snapshot (Items 44–45)
-      const historyRetentionAllowed = state.remed?.allowKitHistorySnapshot !== false;
-      savedCopy.savedSnapshot = historyRetentionAllowed ? {
-        historyRetentionAllowed: true,
-        date: savedCopy.savedAt,
-        totalRef: curEv.totalRef,
-        ownedRef: curEv.ownedRef,
-        newSpend: curEv.newSpend,
-        itemSnapshots: (savedCopy.items || []).map((it) => {
-          const prod = getProduct(it.productId);
-          const ver = prod && !it.pendingSpec && it.variantId ? (prod.variants || []).find((v) => v.id === it.variantId) : null;
-          const qi = prod && ver ? evaluateVariantQuotes(prod, ver) : null;
-          return {
-            productId: it.productId,
-            variantId: it.pendingSpec ? null : (it.variantId || null),
-            variantLabel: ver ? ver.label : '待选规格',
-            unitPrice: qi && qi.hasBudgetPrice ? qi.budgetPrice : null
-          };
-        })
-      } : { historyRetentionAllowed: false, date: savedCopy.savedAt };
+      // Respect history-retention authorization when storing original estimate snapshot (PRD.cn.md:496 / Scenario 78)
+      const historyRetentionAllowed = state.remed?.allowKitHistorySnapshot !== false
+        && state.channels?.official?.retainHistory !== false;
+      if (historyRetentionAllowed) {
+        savedCopy.savedSnapshotTotal = curEv.totalRef;
+        savedCopy.savedSnapshot = {
+          historyRetentionAllowed: true,
+          date: savedCopy.savedAt,
+          totalRef: curEv.totalRef,
+          ownedRef: curEv.ownedRef,
+          newSpend: curEv.newSpend,
+          itemSnapshots: (savedCopy.items || []).map((it) => {
+            const prod = getProduct(it.productId);
+            const ver = prod && !it.pendingSpec && it.variantId ? (prod.variants || []).find((v) => v.id === it.variantId) : null;
+            const qi = prod && ver ? evaluateVariantQuotes(prod, ver) : null;
+            return {
+              productId: it.productId,
+              variantId: it.pendingSpec ? null : (it.variantId || null),
+              variantLabel: ver ? ver.label : '待选规格',
+              unitPrice: qi && qi.hasBudgetPrice ? qi.budgetPrice : null
+            };
+          })
+        };
+      } else {
+        savedCopy.historyRetentionAllowed = false;
+      }
 
       state.savedKits.unshift(savedCopy);
       state.guestDraftModified = false;

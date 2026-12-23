@@ -278,6 +278,11 @@ window.R2P_REMED = {
             <button type="button" class="btn ${rem.quoteSimClock === '2026-12-15 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-15 15:45:00" ${!isAdmin ? 'disabled' : ''}>模拟经过 48 小时（静态价不自动过期 · 0 轮询）</button>
             <button type="button" class="btn ${rem.quoteSimClock === '2026-12-22 15:45:00' ? 'btn-dark' : 'btn-outline'} btn-sm" data-m01-clock="2026-12-22 15:45:00" ${!isAdmin ? 'disabled' : ''}>模拟经过 9 天（静态价仍有效 · 仅来源明确到期失效）</button>
           </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--line)">
+            <span class="muted"><strong>[方案原估算历史留存权 · 场景 78]</strong> 当前状态：<strong>${rem.allowKitHistorySnapshot === false ? '禁止历史留存（保存时不写入原估算快照）' : '允许历史留存（保存带日期原估算）'}</strong></span>
+            <button type="button" class="btn ${rem.allowKitHistorySnapshot !== false ? 'btn-dark' : 'btn-outline'} btn-sm" data-kit-history-retention="allow" ${!isAdmin ? 'disabled' : ''}>允许历史留存权</button>
+            <button type="button" class="btn ${rem.allowKitHistorySnapshot === false ? 'btn-danger' : 'btn-outline'} btn-sm" data-kit-history-retention="deny" ${!isAdmin ? 'disabled' : ''}>禁止历史留存权（不保存原估算）</button>
+          </div>
         </div>
         <div class="matrix-wrap">
           <table class="cmp-table" style="min-width:600px">
@@ -383,6 +388,19 @@ window.R2P_REMED = {
           '2026-12-22 15:45:00': '[已模拟经过 9 天 · 2026-12-22 15:45:00] 不因时间自然经过自动判静态参考价失效；仅来源明确标注有效期限到期或撤权时才停用相关用途。'
         };
         applySimClock(ts, labelMap[ts] || `[模拟时钟已切换至 ${ts}]`);
+      });
+    });
+    main.querySelectorAll('[data-kit-history-retention]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!isAdmin) return;
+        const allow = b.dataset.kitHistoryRetention === 'allow';
+        state.remed.allowKitHistorySnapshot = allow;
+        state.remed.m01SimNote = allow
+          ? '[场景 78 · 已允许历史留存权] 后续保存方案将按授权留存带日期的原估算快照。'
+          : '[场景 78 · 已禁止历史留存权] 后续保存方案严格不写入 savedSnapshotTotal 或原估算快照。';
+        saveState();
+        showToast(allow ? '已允许方案原估算历史留存权' : '已禁止历史留存权：保存方案不写入原估算快照');
+        rerender();
       });
     });
     main.querySelectorAll('[data-official-sim]').forEach((b) => {

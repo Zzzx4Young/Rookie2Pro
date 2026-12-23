@@ -17,18 +17,21 @@ const KitMath = (() => {
   }
 
   // Stage changes until the user confirms which units still apply to this spec.
-  function combine(target, incoming, label, changingSpec = false) {
+  function combine(target, incoming, label, changingSpec = false, defaultNext) {
     const qty = (target?.qty || 0) + incoming.qty;
     const retained = target ? reuse(target) : 0;
     const count = retained + reuse(incoming);
-    let next = changingSpec ? retained : count;
+    let next = typeof defaultNext === 'number'
+      ? Math.max(0, Math.min(qty, defaultNext))
+      : (changingSpec ? retained : count);
     if ((changingSpec && reuse(incoming)) || (target && count && count < qty)) {
       const choices = Array.from({ length: qty + 1 }, (_, n) => `沿用 ${n} → 需购 ${qty - n}`).join('，');
       for (;;) {
         const answer = window.prompt(`${label} · ${choices}。需求 ${qty} 件，原有 ${count} 件。请确认目标规格沿用数量（0–${qty} 的整数），其余需购。取消保留原方案。`, String(next));
         if (answer === null) return false;
-        if (/^\d+$/.test(answer.trim()) && Number(answer) <= qty) {
-          next = Number(answer);
+        const trimmed = answer.trim();
+        if (/^\d+$/.test(trimmed) && Number(trimmed) <= qty) {
+          next = Number(trimmed);
           break;
         }
       }
@@ -41,7 +44,7 @@ const KitMath = (() => {
 
   function replace(items, idx, spec, label) {
     const row = items[idx];
-    const target = items.find((other) => other !== row && Object.keys(spec).every((k) => other[k] === spec[k]));
+    const target = items.find((other) => other !== row && !other.pendingSpec && Object.keys(spec).every((k) => other[k] === spec[k]));
     if (!combine(target, row, label, true)) return false;
     if (target) items.splice(idx, 1);
     else Object.assign(row, spec);
