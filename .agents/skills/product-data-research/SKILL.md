@@ -1,0 +1,34 @@
+---
+name: product-data-research
+description: Collect, enrich, and verify cross-category product data. Use when building a product catalog by brand, model, or category; researching prices online; extracting technical specifications from official websites, manuals, test reports, or images; and producing spec comparisons, compatibility mappings, and traceable Excel or JSON datasets. Do not invoke for copyediting or UI design alone.
+---
+
+# Cross-Category Product Data Research
+
+Start from the user's buying question or catalog gaps, and deliver product records traceable to primary sources. Follow the user's requested language, market, channels, brand count, models per brand, and output format. When unspecified, follow project context and state assumptions explicitly. For both new catalogs and updates to existing ones, check existing schemas, versions, and collection constraints first.
+
+## Define Scope and Schema
+
+1. Separate interest/domain, gear subcategory, standard model, specific variant, store SKU, and price quote. Confirm identity using brand, manufacturer part number (MPN), generation, regional version, pack size, and options that affect performance or price. Preserve aliases and raw listing titles. Color/size variants typically count as the same model; deduplicate by the user's specified counting unit.
+2. Compare official spec sheets of at least two models in the same subcategory to extract the core differentiating attributes; if only one model exists, create a temporary template from available sources. Expand by applicable conditions and avoid blindly copying fields from other subcategories. Read [Fields and Examples](references/records.md) when designing technical schemas, delivering batches, or ingesting into a catalog.
+3. Distinguish general info, technical attributes, conditional performance, component relationships, and channel quotes. Record each metric's meaning, data type, unit, applicable conditions, comparability prerequisites, and impact on buying decisions. Prioritize filling missing core metrics.
+
+## Evidence Collection and Cross-Verification
+
+- For web-enabled tasks, actually search and open primary pages. Prioritize official brand sites, support pages, model manuals, and test reports; follow with authorized retailers, independent reviews, and historical price trackers. Choose sources based on the question, keeping lab measurements and manufacturer claims separate. Treat search snippets, forums, and aggregators as leads only, and log why any page could not be opened or was restricted.
+- Use targeted queries such as `"exact MPN + metric alias + unit"` or `"original model name + specifications/manual + region or generation"`. Re-check model suffixes after switching language or region. For missing metrics, try alternate evidence such as PDF table footnotes, long product detail images, packaging, or user-provided tags. Use available vision tools to read original images, verifying decimals, bounds, units, rows/columns, and versions item by item. Leave unreadable values as unknown.
+- Link every key fact to its source URL or file, section/page/image region, observation date, and applicable variant. Preserve both raw and normalized values. Multiple sites republishing the same source count as one source. On conflicts, check generation, test standard, mode, and region first; if unresolved, keep both values side by side and flag the conflict. Never populate measured fields using adjacent models, material names, or AI guesses.
+- Use only authorized sources and respect channel restrictions. Stop accessing a source upon encountering verification challenges or denials, and pause per rate-limit rules. Redact personal information from user screenshots. Verify permissions separately for access, public display, image reuse, price comparison, retention, and AI processing, and follow the current project's channel onboarding rules.
+
+## Pricing and Comparison
+
+- Query local currency and market per variant, recording channel, seller, pack quantity, condition, stock status, taxes/shipping, discount thresholds, observation timestamp, price validity window, and raw URL. Separate official release price/MSRP, official regular price, channel regular public price, promotional/subsidized price, historical/static observations, and personal transaction prices. Index dates or article dates cannot substitute for successful collection timestamps.
+- Price ranges must aggregate only regular, qualifying public prices for the exact same variant and conditions that are permitted for both display and comparison (and in-stock/valid when live pricing applies). Deduplicate, take the min and max, and link each endpoint to its evidence; list a single number if only one value or identical prices exist. If no qualifying price exists, explain why, keep known subtotals, and mark the budget conclusion as unknown. Label static reference samples with their collection date and non-real-time status, and list historical or promotional samples with their conditions—never present sample prices as real-time quotes or mix them into current prices. List normalized unit prices across pack sizes separately while retaining full-pack cost.
+- Check the current project's PRD, e-commerce integration docs, and pricing/freshness rules first (e.g., static reference catalogs using official prices for budgets and non-real-time channel samples for display, or project-defined TTL and channel-expiry rules where live pricing is used; never refresh collection timestamps or extend TTL on failed checks); state assumptions if unspecified. Downgrade observations whose freshness or status cannot be verified to historical/observational records.
+- Compare metrics only when definitions, test conditions, and units match or convert losslessly. For gear compatibility, check interfaces, versions, dimensions, capacity/payload, power, protocols, and required accessories. Mark each condition as compatible, incompatible, or unknown. Passing one condition does not imply full-system compatibility.
+
+## Delivery and Self-Check
+
+Deliver filterable comparisons, per-model notes, and traceable evidence as requested. Separate facts, derived formulas, usage recommendations, and data gaps. When updating an existing catalog, provide lists of additions, corrections, and conflicts, and prevent lower-confidence values from overwriting verified records. Write to production catalogs or send externally only when authorized.
+
+Verify brand and model counts, duplicate SKUs, required-field coverage, units and ranges, citation attribution, price range endpoints, and expiration status. Compute coverage using applicable samples as the denominator, reporting candidate and verified counts separately. Re-open generated files to verify row counts, columns, links, and cross-table references. Explicitly call out anything untested, unconfirmed, or unavailable.
